@@ -110,8 +110,10 @@ export function ScoresView() {
   return (
     <div className="scores">
       <section className="page-head">
-        <div>
-          <h1>Games</h1>
+        <div className="games-head">
+          <h1 className="games-title">
+            Games <span className="games-title-sub">– Find Players To Track</span>
+          </h1>
           <p className="muted">Every game {isToday ? "today" : `on ${day.toLocaleDateString([], { weekday: "long", month: "long", day: "numeric" })}`}, across the leagues StatLine covers. Tap one for the box score.</p>
         </div>
       </section>

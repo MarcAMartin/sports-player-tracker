@@ -864,3 +864,8 @@ body { -webkit-tap-highlight-color: transparent; }
 .install-steps { margin: 0; font-size: 0.84rem; padding: 8px 10px; border-radius: 10px; background: var(--surface); border: 1px solid var(--border); }
 .install-actions { display: flex; justify-content: flex-end; gap: 8px; }
 .install-actions .btn.ghost { align-self: auto; }
+
+/* Games title: one line, shrinks with the column width. */
+.games-head { container-type: inline-size; width: 100%; }
+.games-title { white-space: nowrap; font-size: min(2.6rem, 6cqi); }
+.games-title-sub { color: var(--accent); }
