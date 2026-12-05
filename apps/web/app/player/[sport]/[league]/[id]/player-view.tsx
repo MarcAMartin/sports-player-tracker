@@ -2,10 +2,10 @@
 
 import { useParams } from "next/navigation";
 import { useEffect } from "react";
-import { buildRadar, describeGame, formatGameDate, leagueLabel, teamColor } from "@player-radar/shared";
+import { buildRadar, describeGame, leagueLabel, teamColor } from "@player-radar/shared";
 import { Avatar, TeamLogo } from "@/components/Avatar";
 import { FollowButton } from "@/components/FollowButton";
-import { GameLogChart } from "@/components/GameLogChart";
+import { PlayerGames } from "@/components/PlayerGames";
 import { InjuryBanner } from "@/components/InjuryBanner";
 import { RadarChart } from "@/components/RadarChart";
 import { StatTable } from "@/components/StatTable";
@@ -116,44 +116,7 @@ export function PlayerView() {
         </section>
       </div>
 
-      {log.data && log.data.games.length > 0 && (
-        <section className="card">
-          <h2 className="section-title">Last {Math.min(10, log.data.games.length)} games · {log.data.season}</h2>
-          <GameLogChart log={log.data} />
-          <div className="table-wrap">
-            <table className="stat-table">
-              <thead>
-                <tr>
-                  <th>Date</th>
-                  <th>Opp</th>
-                  <th>Result</th>
-                  {log.data.labels.map((l, i) => (
-                    <th key={i} title={log.data!.displayNames[i]}>
-                      {l}
-                    </th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody>
-                {log.data.games.slice(0, 15).map((g) => (
-                  <tr key={g.eventId}>
-                    <td>{formatGameDate(g.date)}</td>
-                    <td className="opp">
-                      {g.atVs} <TeamLogo src={g.opponent?.logo} alt="" size={16} /> {g.opponent?.abbreviation}
-                    </td>
-                    <td className={g.result === "W" ? "win" : g.result === "L" ? "loss" : ""}>
-                      {g.result} {g.score}
-                    </td>
-                    {g.values.map((v, i) => (
-                      <td key={i}>{v}</td>
-                    ))}
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </section>
-      )}
+      <PlayerGames player={p} log={log.data ?? null} logLoading={log.loading} />
 
       {p.stats && (
         <section className="card">

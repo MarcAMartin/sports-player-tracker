@@ -508,3 +508,10 @@ body { -webkit-tap-highlight-color: transparent; }
 .injury-note { margin: 0; color: var(--muted); line-height: 1.4; }
 .feed-card .injury-banner { margin: 10px 0 2px; }
 .player-hero + .injury-banner { margin: -4px 0 16px; }
+
+/* ---------- player page games tabs */
+.player-tabs { margin: 0 0 16px; align-items: center; }
+.player-tabs-note { padding: 0 10px; }
+.next-games td.left, .next-games th.left { text-align: left; }
+.next-link { color: var(--accent); font-weight: 600; }
+.next-foot { margin: 10px 0 0; }
