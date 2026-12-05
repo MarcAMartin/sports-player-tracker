@@ -59,7 +59,7 @@ test('player data is public (guests can browse); the account watchlist needs a s
   assert.equal((await get('/api/watchlist')).status, 401);
   assert.equal((await get('/api/feed')).status, 401);
   assert.equal((await get('/api/timeline', 'bogus')).status, 401);
-  assert.equal((await get('/api/news')).status, 404);
+  assert.equal((await get('/api/does-not-exist')).status, 404);
 });
 
 test('guest feed and timeline validate the posted player list', async () => {
