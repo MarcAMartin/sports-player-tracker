@@ -143,3 +143,39 @@ export interface Roster {
 export interface ApiError {
   error: string;
 }
+
+// ---------------------------------------------------------------- auth
+
+export interface User {
+  id: string;
+  email: string;
+  name: string;
+  createdAt: string;
+}
+
+/** Returned after a correct password (or sign-up / reset request): a code was emailed. */
+export interface AuthChallenge {
+  challengeId: string;
+  /** Masked address the code went to, e.g. "m•••@gmail.com". */
+  sentTo: string;
+  expiresAt: string;
+  purpose: 'login' | 'signup' | 'reset';
+}
+
+export interface AuthSession {
+  token: string;
+  user: User;
+}
+
+// ---------------------------------------------------------------- timeline
+
+export interface TimelineEvent {
+  id: string;
+  type: 'game' | 'news';
+  date: string;
+  player: PlayerSummary;
+  game?: GameLogEntry;
+  /** Column labels for `game.values`. */
+  labels?: string[];
+  news?: NewsItem;
+}

@@ -45,3 +45,35 @@ export function primaryStatIndex(log: Pick<GameLog, 'labels' | 'names'>): number
   }
   return Math.max(0, log.labels.length - 1);
 }
+
+const BOX_SCORE = ['PTS', 'REB', 'AST', 'YDS', 'TD', 'CMP', 'CAR', 'REC', 'G', 'A', 'H', 'HR', 'RBI', 'K', 'SOG', 'SV', 'SHOT'];
+
+/** The handful of box-score columns worth showing for one game (points/rebounds, yards/TDs, goals...). */
+export function boxScore(labels: string[] = [], values: string[] = [], max = 4): { label: string; value: string }[] {
+  const picks = BOX_SCORE.map((w) => labels.indexOf(w)).filter((i) => i >= 0 && values[i] != null);
+  const idx = picks.length ? picks.slice(0, max) : labels.slice(0, max).map((_, i) => i);
+  return idx.map((i) => ({ label: labels[i], value: values[i] }));
+}
+
+/** "Today", "Yesterday", or "Mon, Dec 1" - for grouping timeline events by day. */
+export function dayLabel(iso: string, now = new Date()): string {
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return '';
+  const startOf = (x: Date) => new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime();
+  const diff = Math.round((startOf(now) - startOf(d)) / 86_400_000);
+  if (diff === 0) return 'Today';
+  if (diff === 1) return 'Yesterday';
+  if (diff === -1) return 'Tomorrow';
+  return d.toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric', year: d.getFullYear() === now.getFullYear() ? undefined : 'numeric' });
+}
+
+export function groupByDay<T extends { date: string }>(items: T[]): { day: string; items: T[] }[] {
+  const groups: { day: string; items: T[] }[] = [];
+  for (const item of items) {
+    const day = dayLabel(item.date);
+    const last = groups[groups.length - 1];
+    if (last && last.day === day) last.items.push(item);
+    else groups.push({ day, items: [item] });
+  }
+  return groups;
+}

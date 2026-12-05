@@ -11,10 +11,12 @@ import { toGameLog, toRoster } from './espn';
 let server: Server;
 let base: string;
 let dir: string;
+const sent: { to: string; code: string; purpose: string }[] = [];
 
 before(async () => {
   dir = await mkdtemp(path.join(os.tmpdir(), 'radar-'));
-  server = createApp({ dataDir: dir, apiToken: 'secret' }).listen(0);
+  const mailer = { configured: true, sendCode: async (to: string, code: string, purpose: string) => void sent.push({ to, code, purpose }) };
+  server = createApp({ dataDir: dir, mailer, log: false }).listen(0);
   await new Promise((r) => server.once('listening', r));
   base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
 });
@@ -24,37 +26,98 @@ after(async () => {
   await rm(dir, { recursive: true, force: true });
 });
 
-const auth = { Authorization: 'Bearer secret', 'Content-Type': 'application/json' };
+const json = { 'Content-Type': 'application/json' };
+const post = (p: string, body: unknown, token?: string) =>
+  fetch(`${base}${p}`, { method: 'POST', headers: { ...json, ...(token ? { Authorization: `Bearer ${token}` } : {}) }, body: JSON.stringify(body) });
+const get = (p: string, token?: string) => fetch(`${base}${p}`, { headers: token ? { Authorization: `Bearer ${token}` } : {} });
+const lastCode = () => sent[sent.length - 1].code;
 
-test('health is public, other routes need the token', async () => {
-  assert.equal((await fetch(`${base}/api/health`)).status, 200);
-  assert.equal((await fetch(`${base}/api/leagues`)).status, 401);
-  assert.equal((await fetch(`${base}/api/leagues`, { headers: auth })).status, 200);
+async function signUp(email: string, password = 'correct horse') {
+  const ch = await (await post('/api/auth/signup', { name: 'Test', email, password })).json();
+  const res = await post('/api/auth/verify', { challengeId: ch.challengeId, code: lastCode() });
+  assert.equal(res.status, 200);
+  return (await res.json()) as { token: string; user: { id: string; email: string } };
+}
+
+test('health is public, data routes need a session', async () => {
+  assert.equal((await get('/api/health')).status, 200);
+  assert.equal((await get('/api/leagues')).status, 401);
+  assert.equal((await get('/api/leagues', 'bogus')).status, 401);
 });
 
-test('watchlist add / list / remove persists to disk', async () => {
+test('sign-up emails a code and creates the account only after it is confirmed', async () => {
+  const res = await post('/api/auth/signup', { name: 'Marc', email: 'Fan@Example.com', password: 'hunter22hunter' });
+  assert.equal(res.status, 200);
+  const ch = await res.json();
+  assert.equal(ch.sentTo, 'f••@example.com');
+  assert.equal(sent.at(-1)!.to, 'fan@example.com');
+  assert.equal(sent.at(-1)!.purpose, 'signup');
+  // Not usable yet: password login fails until the email is confirmed.
+  assert.equal((await post('/api/auth/login', { email: 'fan@example.com', password: 'hunter22hunter' })).status, 401);
+
+  const bad = await post('/api/auth/verify', { challengeId: ch.challengeId, code: '000000' === lastCode() ? '111111' : '000000' });
+  assert.equal(bad.status, 400);
+  const ok = await post('/api/auth/verify', { challengeId: ch.challengeId, code: lastCode() });
+  assert.equal(ok.status, 200);
+  const session = await ok.json();
+  assert.equal(session.user.email, 'fan@example.com');
+  assert.equal((await get('/api/auth/me', session.token)).status, 200);
+  // Codes are single-use.
+  assert.equal((await post('/api/auth/verify', { challengeId: ch.challengeId, code: lastCode() })).status, 400);
+});
+
+test('login needs the right password and then the emailed code', async () => {
+  await signUp('two@example.com', 'password123');
+  assert.equal((await post('/api/auth/login', { email: 'two@example.com', password: 'nope-nope' })).status, 401);
+  const ch = await (await post('/api/auth/login', { email: 'two@example.com', password: 'password123' })).json();
+  assert.equal(sent.at(-1)!.purpose, 'login');
+  const res = await post('/api/auth/verify', { challengeId: ch.challengeId, code: lastCode() });
+  assert.equal(res.status, 200);
+});
+
+test('a challenge locks after too many wrong codes', async () => {
+  await signUp('three@example.com');
+  const ch = await (await post('/api/auth/login', { email: 'three@example.com', password: 'correct horse' })).json();
+  const wrong = lastCode() === '123456' ? '654321' : '123456';
+  for (let i = 0; i < 5; i++) await post('/api/auth/verify', { challengeId: ch.challengeId, code: wrong });
+  assert.equal((await post('/api/auth/verify', { challengeId: ch.challengeId, code: lastCode() })).status, 400);
+});
+
+test('password reset uses an emailed code and signs out other sessions', async () => {
+  const { token } = await signUp('four@example.com');
+  const ch = await (await post('/api/auth/forgot', { email: 'four@example.com' })).json();
+  assert.equal(sent.at(-1)!.purpose, 'reset');
+  const res = await post('/api/auth/reset', { challengeId: ch.challengeId, code: lastCode(), password: 'brand-new-pass' });
+  assert.equal(res.status, 200);
+  assert.equal((await get('/api/auth/me', token)).status, 401);
+  // Unknown emails get a decoy response, so accounts can't be enumerated.
+  const before = sent.length;
+  assert.equal((await post('/api/auth/forgot', { email: 'nobody@example.com' })).status, 200);
+  assert.equal(sent.length, before);
+});
+
+test('watchlists are per user and persist', async () => {
+  const a = await signUp('a@example.com');
+  const b = await signUp('b@example.com');
   const player = { id: '1966', sport: 'basketball', league: 'nba', name: 'LeBron James' };
-  let res = await fetch(`${base}/api/watchlist`, { method: 'POST', headers: auth, body: JSON.stringify(player) });
-  assert.equal(res.status, 201);
-  // Adding twice keeps a single entry.
-  await fetch(`${base}/api/watchlist`, { method: 'POST', headers: auth, body: JSON.stringify(player) });
-  res = await fetch(`${base}/api/watchlist`, { headers: auth });
-  const list = await res.json();
-  assert.equal(list.length, 1);
-  assert.equal(list[0].name, 'LeBron James');
-
-  res = await fetch(`${base}/api/watchlist/nba/1966`, { method: 'DELETE', headers: auth });
+  assert.equal((await post('/api/watchlist', player, a.token)).status, 201);
+  await post('/api/watchlist', player, a.token);
+  assert.equal((await (await get('/api/watchlist', a.token)).json()).length, 1);
+  assert.equal((await (await get('/api/watchlist', b.token)).json()).length, 0);
+  const res = await fetch(`${base}/api/watchlist/nba/1966`, { method: 'DELETE', headers: { Authorization: `Bearer ${a.token}` } });
   assert.deepEqual(await res.json(), []);
+  assert.equal((await post('/api/watchlist', {}, a.token)).status, 400);
 });
 
-test('bad watchlist body is a 400', async () => {
-  const res = await fetch(`${base}/api/watchlist`, { method: 'POST', headers: auth, body: '{}' });
-  assert.equal(res.status, 400);
+test('logout ends the session', async () => {
+  const { token } = await signUp('five@example.com');
+  assert.equal((await post('/api/auth/logout', {}, token)).status, 200);
+  assert.equal((await get('/api/auth/me', token)).status, 401);
 });
 
 test('unknown league is a 404', async () => {
-  const res = await fetch(`${base}/api/leagues/xyz/teams`, { headers: auth });
-  assert.equal(res.status, 404);
+  const { token } = await signUp('six@example.com');
+  assert.equal((await get('/api/leagues/xyz/teams', token)).status, 404);
 });
 
 test('toGameLog flattens monthly categories newest first', () => {

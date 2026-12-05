@@ -1,25 +1,21 @@
 import cors from 'cors';
 import express, { type NextFunction, type Request, type Response } from 'express';
-import { LEAGUES, findLeague, type FeedCard, type PlayerSummary } from '@player-radar/shared';
+import { LEAGUES, findLeague, type FeedCard, type PlayerSummary, type TimelineEvent } from '@player-radar/shared';
+import { createAuth } from './auth';
+import { HttpError } from './errors';
 import { UpstreamError, getGameLog, getNews, getPlayer, getRoster, getTeams, searchPlayers } from './espn';
-import { WatchlistStore } from './watchlist';
+import { createMailer, type Mailer } from './mailer';
+import { Watchlists } from './watchlist';
 
 export interface AppOptions {
   dataDir: string;
-  apiToken?: string;
   corsOrigins?: string[];
+  mailer?: Mailer;
+  /** Log one line per request (on by default; off in tests). */
+  log?: boolean;
 }
 
-const VERSION = '0.1.0';
-
-class HttpError extends Error {
-  constructor(
-    public status: number,
-    message: string,
-  ) {
-    super(message);
-  }
-}
+const VERSION = '0.2.0';
 
 function leagueOr404(key: string) {
   const league = findLeague(key);
@@ -41,11 +37,20 @@ async function mapLimit<T, R>(items: T[], limit: number, fn: (item: T) => Promis
   return out;
 }
 
-export function createApp({ dataDir, apiToken, corsOrigins }: AppOptions) {
+export function createApp({ dataDir, corsOrigins, mailer = createMailer(), log = true }: AppOptions) {
   const app = express();
-  const watchlist = new WatchlistStore(dataDir);
+  const watchlists = new Watchlists(dataDir);
+  const auth = createAuth(dataDir, mailer);
 
   app.disable('x-powered-by');
+  app.set('trust proxy', 'loopback');
+  if (log) {
+    app.use((req, res, next) => {
+      const start = Date.now();
+      res.on('finish', () => console.log(`${req.method} ${req.originalUrl} → ${res.statusCode} (${Date.now() - start}ms)`));
+      next();
+    });
+  }
   app.use(cors(corsOrigins?.length ? { origin: corsOrigins } : undefined));
   app.use(express.json({ limit: '100kb' }));
 
@@ -54,15 +59,13 @@ export function createApp({ dataDir, apiToken, corsOrigins }: AppOptions) {
   });
 
   app.get('/api/health', (_req, res) => {
-    res.json({ ok: true, version: VERSION, auth: Boolean(apiToken) });
+    res.json({ ok: true, version: VERSION, email: mailer.configured ? 'smtp' : 'console' });
   });
 
-  // Optional bearer-token guard for everything below.
-  app.use('/api', (req, _res, next) => {
-    if (!apiToken) return next();
-    if (req.headers.authorization === `Bearer ${apiToken}`) return next();
-    next(new HttpError(401, 'Missing or invalid API token'));
-  });
+  app.use('/api/auth', auth.router);
+
+  // Everything below needs a signed-in user.
+  app.use('/api', auth.requireUser);
 
   app.get('/api/leagues', (_req, res) => {
     res.json(LEAGUES);
@@ -109,8 +112,8 @@ export function createApp({ dataDir, apiToken, corsOrigins }: AppOptions) {
     res.json(all.slice(0, 30));
   });
 
-  app.get('/api/watchlist', async (_req, res) => {
-    res.json(await watchlist.list());
+  app.get('/api/watchlist', async (req, res) => {
+    res.json(await watchlists.list(req.user!.id));
   });
 
   app.post('/api/watchlist', async (req, res) => {
@@ -118,15 +121,15 @@ export function createApp({ dataDir, apiToken, corsOrigins }: AppOptions) {
     if (!p?.id || !p.sport || !p.league || !p.name) {
       throw new HttpError(400, 'Body must include id, sport, league and name');
     }
-    res.status(201).json(await watchlist.add(p as PlayerSummary));
+    res.status(201).json(await watchlists.add(req.user!.id, p as PlayerSummary));
   });
 
   app.delete('/api/watchlist/:league/:id', async (req, res) => {
-    res.json(await watchlist.remove(req.params.league, req.params.id));
+    res.json(await watchlists.remove(req.user!.id, req.params.league, req.params.id));
   });
 
-  app.get('/api/feed', async (_req, res) => {
-    const list = await watchlist.list();
+  app.get('/api/feed', async (req, res) => {
+    const list = await watchlists.list(req.user!.id);
     const cards = await mapLimit(list, 4, async (player): Promise<FeedCard> => {
       try {
         const [detail, log] = await Promise.all([
@@ -147,6 +150,40 @@ export function createApp({ dataDir, apiToken, corsOrigins }: AppOptions) {
       }
     });
     res.json(cards);
+  });
+
+  // Recent games and news for every tracked player, newest first.
+  app.get('/api/timeline', async (req, res) => {
+    const list = await watchlists.list(req.user!.id);
+    const perPlayer = await mapLimit(list, 4, async (player): Promise<TimelineEvent[]> => {
+      const [detail, log] = await Promise.all([
+        getPlayer(player.sport, player.league, player.id).catch(() => null),
+        getGameLog(player.sport, player.league, player.id).catch(() => null),
+      ]);
+      const who: PlayerSummary = { ...player, headshot: detail?.headshot ?? player.headshot, team: detail?.team ?? player.team };
+      const games: TimelineEvent[] = (log?.games ?? []).slice(0, 6).map((g) => ({
+        id: `game:${player.league}:${player.id}:${g.eventId}`,
+        type: 'game',
+        date: g.date,
+        player: who,
+        game: g,
+        labels: log!.labels,
+      }));
+      const news: TimelineEvent[] = (detail?.news ?? []).slice(0, 4).map((n) => ({
+        id: `news:${player.league}:${player.id}:${n.id}`,
+        type: 'news',
+        date: n.published ?? '',
+        player: who,
+        news: n,
+      }));
+      return [...games, ...news];
+    });
+    const events = perPlayer
+      .flat()
+      .filter((e) => e.date)
+      .sort((a, b) => b.date.localeCompare(a.date))
+      .slice(0, 80);
+    res.json(events);
   });
 
   app.use((_req, _res, next) => next(new HttpError(404, 'Not found')));

@@ -1,5 +1,5 @@
-import { RadarHome } from "./radar-home";
+import { TimelineView } from "./timeline-view";
 
-export default function Home() {
-  return <RadarHome />;
+export default function TimelinePage() {
+  return <TimelineView />;
 }

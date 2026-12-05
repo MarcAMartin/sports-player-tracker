@@ -1,5 +1,9 @@
 import type {
+  AuthChallenge,
+  AuthSession,
   FeedCard,
+  TimelineEvent,
+  User,
   GameLog,
   League,
   NewsItem,
@@ -13,8 +17,12 @@ import type {
 
 export interface ApiClientOptions {
   baseUrl: string;
-  /** Optional shared secret, sent as `Authorization: Bearer <token>` when the server requires it. */
-  token?: string;
+  /** Returns the current session token (sent as `Authorization: Bearer <token>`). */
+  getToken?: () => string | null | undefined;
+  /** Called when the server rejects the session (401) so the app can return to the login screen. */
+  onUnauthorized?: () => void;
+  /** Abort requests that take longer than this, so a blocked connection shows an error instead of spinning forever. */
+  timeoutMs?: number;
   fetchImpl?: typeof fetch;
 }
 
@@ -28,25 +36,39 @@ export class ApiRequestError extends Error {
   }
 }
 
-export function createApiClient({ baseUrl, token, fetchImpl }: ApiClientOptions) {
+export function createApiClient({ baseUrl, getToken, onUnauthorized, timeoutMs = 15_000, fetchImpl }: ApiClientOptions) {
   const root = baseUrl.replace(/\/+$/, '');
   const doFetch = fetchImpl ?? ((...args: Parameters<typeof fetch>) => fetch(...args));
 
   async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
     const headers: Record<string, string> = { Accept: 'application/json' };
     if (init.body) headers['Content-Type'] = 'application/json';
+    const token = getToken?.();
     if (token) headers.Authorization = `Bearer ${token}`;
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), timeoutMs);
     let res: Response;
     try {
-      res = await doFetch(`${root}${path}`, { ...init, headers: { ...headers, ...(init.headers as Record<string, string>) } });
+      res = await doFetch(`${root}${path}`, {
+        ...init,
+        signal: init.signal ?? controller.signal,
+        headers: { ...headers, ...(init.headers as Record<string, string>) },
+      });
     } catch (err) {
-      throw new ApiRequestError(
-        `Can't reach the Player Radar server at ${root}. Is it running? (${(err as Error).message})`,
-        0,
-      );
+      if ((err as Error).name === 'AbortError' && init.signal?.aborted) throw err;
+      const reason = controller.signal.aborted ? `no answer after ${Math.round(timeoutMs / 1000)}s` : (err as Error).message;
+      throw new ApiRequestError(`Can't reach the Player Radar server at ${root}. Is it running? (${reason})`, 0);
+    } finally {
+      clearTimeout(timer);
     }
     const text = await res.text();
-    const data = text ? JSON.parse(text) : undefined;
+    let data: { error?: string } | undefined;
+    try {
+      data = text ? JSON.parse(text) : undefined;
+    } catch {
+      throw new ApiRequestError(`Unexpected response from ${root}${path} (${res.status}). Is the API URL right?`, res.status);
+    }
+    if (res.status === 401 && token) onUnauthorized?.();
     if (!res.ok) throw new ApiRequestError(data?.error ?? `Request failed (${res.status})`, res.status);
     return data as T;
   }
@@ -56,10 +78,12 @@ export function createApiClient({ baseUrl, token, fetchImpl }: ApiClientOptions)
 
   return {
     baseUrl: root,
-    health: () => request<{ ok: boolean; version: string }>('/api/health'),
+    health: () => request<{ ok: boolean; version: string; email: 'smtp' | 'console' }>('/api/health'),
     leagues: () => request<League[]>('/api/leagues'),
-    search: (q: string, league?: string) =>
-      request<PlayerSummary[]>(`/api/search?q=${encodeURIComponent(q)}${league ? `&league=${encodeURIComponent(league)}` : ''}`),
+    search: (q: string, league?: string, signal?: AbortSignal) =>
+      request<PlayerSummary[]>(`/api/search?q=${encodeURIComponent(q)}${league ? `&league=${encodeURIComponent(league)}` : ''}`, {
+        signal,
+      }),
     player: (ref: PlayerRef) => request<PlayerDetail>(p(ref)),
     gamelog: (ref: PlayerRef) => request<GameLog>(`${p(ref)}/gamelog`),
     teams: (league: string) => request<TeamRef[]>(`/api/leagues/${encodeURIComponent(league)}/teams`),
@@ -74,6 +98,24 @@ export function createApiClient({ baseUrl, token, fetchImpl }: ApiClientOptions)
         method: 'DELETE',
       }),
     feed: () => request<FeedCard[]>('/api/feed'),
+    timeline: () => request<TimelineEvent[]>('/api/timeline'),
+
+    auth: {
+      signup: (body: { name: string; email: string; password: string }) =>
+        request<AuthChallenge>('/api/auth/signup', { method: 'POST', body: JSON.stringify(body) }),
+      login: (body: { email: string; password: string }) =>
+        request<AuthChallenge>('/api/auth/login', { method: 'POST', body: JSON.stringify(body) }),
+      verify: (body: { challengeId: string; code: string }) =>
+        request<AuthSession>('/api/auth/verify', { method: 'POST', body: JSON.stringify(body) }),
+      resend: (challengeId: string) =>
+        request<AuthChallenge>('/api/auth/resend', { method: 'POST', body: JSON.stringify({ challengeId }) }),
+      forgot: (email: string) => request<AuthChallenge>('/api/auth/forgot', { method: 'POST', body: JSON.stringify({ email }) }),
+      reset: (body: { challengeId: string; code: string; password: string }) =>
+        request<AuthSession>('/api/auth/reset', { method: 'POST', body: JSON.stringify(body) }),
+      me: () => request<User>('/api/auth/me'),
+      updateMe: (body: { name: string }) => request<User>('/api/auth/me', { method: 'PATCH', body: JSON.stringify(body) }),
+      logout: () => request<{ ok: true }>('/api/auth/logout', { method: 'POST' }),
+    },
   };
 }
 
@@ -81,4 +123,17 @@ export type ApiClient = ReturnType<typeof createApiClient>;
 
 export function playerKey(ref: PlayerRef): string {
   return `${ref.league}:${ref.id}`;
+}
+
+/**
+ * Holds the current session token in memory so the API client can read it synchronously.
+ * The React AuthProvider keeps it in sync with persistent storage.
+ */
+export interface SessionHolder {
+  token: string | null;
+  onExpired: () => void;
+}
+
+export function createSessionHolder(): SessionHolder {
+  return { token: null, onExpired: () => {} };
 }
