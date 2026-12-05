@@ -12,6 +12,9 @@ const BLUE = "#5B8CFF";
 const TEXT = "#EAF0FA";
 const MUTED = "#8B98AE";
 
+/** Width of "Your players. Every stat." at 84px: the text column lines up with it. */
+const HEADLINE_W = 860;
+
 const LEAGUES = ["NBA", "WNBA", "NFL", "MLB", "NHL", "NCAA", "Soccer"];
 
 export default function OpengraphImage() {
@@ -41,13 +44,16 @@ export default function OpengraphImage() {
         </div>
 
         <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
-          <div style={{ fontSize: 72, fontWeight: 800, letterSpacing: -3, lineHeight: 1.02, display: "flex", flexWrap: "wrap" }}>
-            <span>Your players.&nbsp;</span>
-            <span style={{ color: ACCENT }}>Every stat.&nbsp;</span>
+          {/* Two lines; the first spans the same width as the text below (HEADLINE_W). */}
+          <div style={{ fontSize: 84, fontWeight: 800, letterSpacing: -3, lineHeight: 1.0, display: "flex", flexDirection: "column" }}>
+            <div style={{ display: "flex" }}>
+              <span>Your players.&nbsp;</span>
+              <span style={{ color: ACCENT }}>Every stat.</span>
+            </div>
             <span style={{ color: BLUE }}>One feed.</span>
           </div>
-          <div style={{ fontSize: 34, color: TEXT, fontWeight: 600, letterSpacing: -0.5 }}>For Card Collectors, Fantasy Owners and Sports Fans</div>
-          <div style={{ fontSize: 26, color: MUTED, lineHeight: 1.35, maxWidth: 1000 }}>
+          <div style={{ fontSize: 36, color: TEXT, fontWeight: 600, letterSpacing: -0.5 }}>For Card Collectors, Fantasy Owners and Sports Fans</div>
+          <div style={{ fontSize: 25, color: MUTED, lineHeight: 1.35, maxWidth: HEADLINE_W }}>
             Live scores, game logs, next games and season-vs-career radar charts for the athletes you follow.
           </div>
         </div>
@@ -63,7 +69,7 @@ export default function OpengraphImage() {
               </div>
             ))}
           </div>
-          <div style={{ fontSize: 26, color: MUTED, fontWeight: 600 }}>mystatline.com</div>
+          <div style={{ fontSize: 25, color: MUTED, fontWeight: 600 }}>mystatline.com</div>
         </div>
       </div>
     ),

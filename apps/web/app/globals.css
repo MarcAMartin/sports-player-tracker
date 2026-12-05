@@ -645,22 +645,24 @@ body { -webkit-tap-highlight-color: transparent; }
 @media (prefers-reduced-motion: reduce) { .demo-scene, .demo-chip.fresh, .demo-caret { animation: none; } .demo-result, .demo-toast, .demo-track, .demo-steps i { transition: none; } }
 
 /* ---------- landing pitch (share-card design) */
-.hero-copy { display: flex; flex-direction: column; gap: 18px; max-width: 560px; }
+.hero-copy { display: flex; flex-direction: column; gap: 18px; width: 100%; max-width: 560px; container-type: inline-size; }
 .hero-brand { display: flex; align-items: center; gap: 16px; }
 .hero-logo { display: flex; border-radius: 16px; border: 1px solid color-mix(in srgb, var(--accent) 35%, transparent); }
 .hero-logo svg { display: block; }
 .hero-brand strong { display: block; font-size: 1.9rem; font-weight: 700; letter-spacing: -0.03em; line-height: 1.05; }
 .hero-brand em { display: block; font-style: normal; color: var(--accent); font-weight: 600; font-size: 1rem; margin-top: 4px; }
-.hero-headline { margin: 0; font-size: clamp(2.2rem, 3.6vw, 3.3rem); font-weight: 800; letter-spacing: -0.04em; line-height: 1.04; }
+/* Sized from the column width so "Your players. Every stat." spans exactly the text below it. */
+.hero-headline { margin: 0; font-size: 9.8cqi; font-weight: 800; letter-spacing: -0.04em; line-height: 1.04; }
 .hero-headline .accent { color: var(--accent); }
 .hero-headline .accent2 { color: var(--accent2); }
-.hero-copy p { margin: 0; color: var(--muted); font-size: 1.05rem; line-height: 1.5; max-width: 500px; }
+.hero-copy p { margin: 0; color: var(--muted); font-size: 1.05rem; line-height: 1.5; }
 .hero-leagues { display: flex; flex-wrap: wrap; gap: 8px; }
 .hero-leagues span { padding: 5px 12px; border-radius: 999px; border: 1px solid var(--border); background: var(--surface); font-size: 0.8rem; font-weight: 700; }
 .auth-demo-mobile { flex-direction: column; align-items: center; gap: 24px; padding-top: 12px; border-top: 1px solid var(--border); }
 .hero-copy.compact { align-items: center; text-align: center; gap: 12px; padding-top: 20px; }
-.hero-copy.compact .hero-headline { font-size: 2rem; }
 .hero-copy.compact p { font-size: 0.95rem; }
 .hero-copy.compact .hero-leagues { justify-content: center; }
 .hero-copy .hero-tagline { color: var(--text); font-size: 1.2rem; font-weight: 600; letter-spacing: -0.01em; margin-top: -6px; }
 .hero-copy.compact .hero-tagline { font-size: 1.05rem; margin-top: -2px; }
+/* Small sizes round glyphs up a touch, so leave a little room for the first line on phones. */
+.hero-copy.compact .hero-headline { font-size: 9.4cqi; }
