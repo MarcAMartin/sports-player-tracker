@@ -1,0 +1,203 @@
+import { router } from 'expo-router';
+import * as WebBrowser from 'expo-web-browser';
+import { useState } from 'react';
+import { Alert, TextInput, View } from 'react-native';
+import Constants from 'expo-constants';
+import { useAuth, useWatchlist } from '@player-radar/shared/react';
+import { Screen } from '@/components/screen';
+import { Button, Row, s, T } from '@/components/ui';
+import { api, clearDeviceData } from '@/lib/api';
+import { c } from '@/lib/theme';
+
+const SITE = 'https://www.mystatline.com';
+
+export default function Settings() {
+  const { user, status, setUser, signOut } = useAuth();
+  const { entries } = useWatchlist();
+  const guest = status === 'guest';
+  const [name, setName] = useState(user?.name ?? '');
+  const [saving, setSaving] = useState(false);
+  const [message, setMessage] = useState<string>();
+
+  const save = async () => {
+    setSaving(true);
+    setMessage(undefined);
+    try {
+      setUser(await api.auth.updateMe({ name: name.trim() }));
+      setMessage('Saved');
+    } catch (e) {
+      setMessage((e as Error).message);
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <Screen title="Settings">
+      {guest ? (
+        <Section title="Account">
+          <T tone="muted" size="sm">
+            You&apos;re browsing as a guest. The {entries.length || ''} player{entries.length === 1 ? '' : 's'} you track {entries.length === 1 ? 'is' : 'are'} saved
+            on this phone only. Create a free account to keep them on every device; they&apos;ll move over automatically.
+          </T>
+          <Button title="Create account or sign in" kind="primary" onPress={() => router.push('/login')} />
+          <Button title="Leave guest mode" kind="ghost" onPress={() => signOut()} />
+        </Section>
+      ) : (
+        <Section title="Account">
+          <T size="xs" tone="muted" bold>
+            NAME
+          </T>
+          <Row>
+            <TextInput
+              value={name}
+              onChangeText={setName}
+              maxLength={80}
+              style={input}
+              placeholderTextColor={c.textDim}
+              autoComplete="name"
+              accessibilityLabel="Name"
+            />
+            <Button title="Save" size="sm" busy={saving} disabled={!name.trim() || name === user?.name} onPress={save} />
+          </Row>
+          {message ? (
+            <T size="xs" tone="muted">
+              {message}
+            </T>
+          ) : null}
+          <KV k="Email" v={user?.email} />
+          <KV k="Sign-in" v="Password + emailed 6-digit code" />
+          <KV k="Member since" v={user ? new Date(user.createdAt).toLocaleDateString() : ''} />
+          <KV k="Players tracked" v={String(entries.length)} />
+          <Button title="Sign out" kind="danger" onPress={() => signOut()} />
+        </Section>
+      )}
+
+      {!guest && <DeleteAccount />}
+
+      <Section title="About">
+        <T tone="muted" size="sm">
+          Player stats, game logs and schedules come from ESPN&apos;s public data feeds and refresh every few minutes. Betting lines are for information only.
+        </T>
+        <Row style={{ flexWrap: 'wrap' }}>
+          <Button title="Privacy policy" size="sm" kind="ghost" onPress={() => WebBrowser.openBrowserAsync(`${SITE}/privacy`)} />
+          <Button title="Support" size="sm" kind="ghost" onPress={() => WebBrowser.openBrowserAsync(`${SITE}/support`)} />
+        </Row>
+        <T tone="dim" size="xs">
+          StatLine {Constants.expoConfig?.version ?? ''}
+        </T>
+      </Section>
+    </Screen>
+  );
+}
+
+/** Permanently deletes the account after the password is re-entered, then wipes this phone. */
+function DeleteAccount() {
+  const { signOut } = useAuth();
+  const [open, setOpen] = useState(false);
+  const [password, setPassword] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string>();
+
+  const run = async () => {
+    setBusy(true);
+    setError(undefined);
+    try {
+      await api.auth.deleteAccount(password);
+      // The server already ended every session: wipe local data and go back to the login screen.
+      await clearDeviceData();
+      await signOut();
+    } catch (e) {
+      setError((e as Error).message);
+      setBusy(false);
+    }
+  };
+
+  const confirm = () =>
+    Alert.alert('Delete your account?', 'This permanently deletes your account, your tracked players and every signed-in session. It can’t be undone.', [
+      { text: 'Cancel', style: 'cancel' },
+      { text: 'Delete', style: 'destructive', onPress: run },
+    ]);
+
+  return (
+    <Section title="Delete account" danger>
+      {!open ? (
+        <>
+          <T tone="muted" size="sm">
+            Permanently delete your StatLine account and the players you track. This can&apos;t be undone.
+          </T>
+          <Button title="Delete account…" kind="danger" onPress={() => setOpen(true)} />
+        </>
+      ) : (
+        <>
+          <T tone="warn" size="sm">
+            Enter your password to confirm.
+          </T>
+          <TextInput
+            value={password}
+            onChangeText={setPassword}
+            secureTextEntry
+            autoComplete="current-password"
+            textContentType="password"
+            autoFocus
+            style={input}
+            placeholder="Password"
+            placeholderTextColor={c.textDim}
+            accessibilityLabel="Password"
+          />
+          {error ? (
+            <T tone="loss" size="sm">
+              {error}
+            </T>
+          ) : null}
+          <Button title="Permanently delete my account" kind="danger" busy={busy} disabled={!password} onPress={confirm} />
+          <Button
+            title="Cancel"
+            kind="ghost"
+            onPress={() => {
+              setOpen(false);
+              setPassword('');
+              setError(undefined);
+            }}
+          />
+        </>
+      )}
+    </Section>
+  );
+}
+
+function Section({ title, danger, children }: { title: string; danger?: boolean; children: React.ReactNode }) {
+  return (
+    <View style={[s.card, { gap: 10, padding: 14 }, danger && { borderColor: 'rgba(255,92,122,0.4)' }]}>
+      <T bold size="lg" tone={danger ? 'loss' : 'default'}>
+        {title}
+      </T>
+      {children}
+    </View>
+  );
+}
+
+function KV({ k, v }: { k: string; v?: string }) {
+  return (
+    <Row style={{ justifyContent: 'space-between' }}>
+      <T tone="muted" size="sm">
+        {k}
+      </T>
+      <T size="sm" style={{ flexShrink: 1, textAlign: 'right' }}>
+        {v}
+      </T>
+    </Row>
+  );
+}
+
+const input = {
+  flex: 1,
+  height: 44,
+  color: c.text,
+  fontSize: 16,
+  backgroundColor: c.sunken,
+  borderRadius: 10,
+  borderWidth: 1,
+  borderColor: c.border,
+  paddingHorizontal: 12,
+} as const;

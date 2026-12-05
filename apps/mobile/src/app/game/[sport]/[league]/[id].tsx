@@ -1,0 +1,447 @@
+import { Link, Stack, useLocalSearchParams } from 'expo-router';
+import { useState } from 'react';
+import { Pressable, View } from 'react-native';
+import {
+  fantasyBoard,
+  formatGameDate,
+  leagueLabel,
+  teamColor,
+  type BoxScore,
+  type BoxScoreCategory,
+  type BoxScoreTeam,
+  type PlayerSummary,
+  type PreviewTeam,
+  type TeamRef,
+} from '@player-radar/shared';
+import { useAsync, useWatchlist } from '@player-radar/shared/react';
+import { Avatar, TeamLogo } from '@/components/avatar';
+import { BetLine } from '@/components/bet-line';
+import { FollowButton } from '@/components/follow-button';
+import { Screen } from '@/components/screen';
+import { Table } from '@/components/table';
+import { Button, ErrorState, LiveDot, Row, s, Seg, SectionTitle, Spinner, T } from '@/components/ui';
+import { api } from '@/lib/api';
+import { playerHref } from '@/lib/links';
+import { c } from '@/lib/theme';
+import { useRefresh } from '@/lib/use-refresh';
+
+function periodLabels(sport: string, n: number): string[] {
+  const regulation = sport === 'hockey' ? 3 : sport === 'soccer' ? 2 : sport === 'baseball' ? Infinity : 4;
+  return Array.from({ length: n }, (_, i) => {
+    if (sport === 'soccer') return i < 2 ? `${i + 1}H` : `ET${i - 1}`;
+    if (i < regulation) return String(i + 1);
+    const ot = i - regulation + 1;
+    return sport === 'hockey' && ot > 1 ? 'SO' : ot === 1 ? 'OT' : `${ot}OT`;
+  });
+}
+
+/** Box score (live / final) or match preview (before the start), with track buttons on every player. */
+export default function GameScreen() {
+  const { sport, league, id, player } = useLocalSearchParams<{ sport: string; league: string; id: string; player?: string }>();
+  const game = useAsync(() => api.boxScore({ sport, league, eventId: id }), [sport, league, id], { keepPrevious: true });
+  const live = game.data?.state === 'in';
+  useRefresh(game.reload, live ? 20_000 : null);
+  const [a, h] = game.data?.teams ?? [];
+  const title = a && h ? `${a.team.abbreviation} @ ${h.team.abbreviation}` : 'Game';
+
+  return (
+    <>
+      <Stack.Screen options={{ title }} />
+      {game.error && !game.data ? (
+        <ErrorState error={game.error} onRetry={game.reload} />
+      ) : !game.data ? (
+        <Spinner label="Loading box score" />
+      ) : (
+        <Screen stacked onRefresh={async () => game.reload()}>
+          <Scoreboard g={game.data} />
+          {game.data.state === 'pre' ? <MatchPreview g={game.data} /> : <BoxScoreTables g={game.data} highlight={player} />}
+        </Screen>
+      )}
+    </>
+  );
+}
+
+function Scoreboard({ g }: { g: BoxScore }) {
+  const [away, home] = g.teams;
+  const labels = periodLabels(g.sport, Math.max(away?.linescores.length ?? 0, home?.linescores.length ?? 0));
+  const when = g.state === 'pre' ? formatGameDate(g.date, true) : g.statusText;
+  return (
+    <View style={[s.card, g.state === 'in' && { borderColor: 'rgba(255,92,122,0.45)' }]}>
+      <Row style={{ justifyContent: 'space-between' }}>
+        <TeamSide t={away} final={g.state === 'post'} />
+        <View style={{ alignItems: 'center', gap: 2, flexShrink: 1 }}>
+          <Row gap={5}>
+            {g.state === 'in' && <LiveDot />}
+            <T bold size="sm" tone={g.state === 'in' ? 'loss' : 'default'} style={{ textAlign: 'center' }}>
+              {when}
+            </T>
+          </Row>
+          <T size="xs" tone="muted">
+            {leagueLabel(g.league)}
+          </T>
+        </View>
+        <TeamSide t={home} final={g.state === 'post'} right />
+      </Row>
+      {labels.length > 0 && (
+        <Table
+          firstWidth={56}
+          cellWidth={34}
+          head={[...labels, g.sport === 'baseball' ? 'R' : 'T']}
+          rows={[away, home]
+            .filter((t): t is BoxScoreTeam => !!t)
+            .map((t) => ({
+              key: t.team.id,
+              first: (
+                <T bold size="sm">
+                  {t.team.abbreviation}
+                </T>
+              ),
+              cells: [...labels.map((_, i) => t.linescores[i] ?? ''), t.score ?? ''],
+            }))}
+        />
+      )}
+      <BetLine
+        game={{
+          state: g.state,
+          odds: g.odds,
+          competitors: g.teams.map((t) => ({ id: t.team.id, abbreviation: t.team.abbreviation, score: t.score, homeAway: t.homeAway })),
+        }}
+        showProvider
+      />
+      {g.venue || g.state !== 'pre' ? (
+        <T size="xs" tone="dim">
+          {[g.state !== 'pre' ? formatGameDate(g.date) : null, g.venue].filter(Boolean).join(' · ')}
+        </T>
+      ) : null}
+    </View>
+  );
+}
+
+function TeamSide({ t, final, right }: { t?: BoxScoreTeam; final: boolean; right?: boolean }) {
+  if (!t) return <View />;
+  const lost = final && t.winner === false;
+  return (
+    <View style={{ flexDirection: right ? 'row-reverse' : 'row', alignItems: 'center', gap: 8, opacity: lost ? 0.55 : 1 }}>
+      <View style={{ alignItems: 'center', gap: 2 }}>
+        <TeamLogo src={t.team.logo} size={40} />
+        <T bold size="sm">
+          {t.team.abbreviation}
+        </T>
+        {t.record ? (
+          <T size="xs" tone="dim">
+            {t.record}
+          </T>
+        ) : null}
+      </View>
+      <T bold="heavy" style={{ fontSize: 30 }}>
+        {t.score ?? ''}
+      </T>
+    </View>
+  );
+}
+
+function BoxScoreTables({ g, highlight }: { g: BoxScore; highlight?: string }) {
+  const { isFollowing } = useWatchlist();
+  const withHighlight = g.teams.findIndex((t) => t.categories.some((cat) => cat.athletes.some((x) => x.id === highlight)));
+  const [tab, setTab] = useState(String(Math.max(0, withHighlight)));
+  const team = g.teams[+tab];
+  const isMine = (pid: string) => pid === highlight || isFollowing({ id: pid, league: g.league });
+  if (!g.teams.some((t) => t.categories.length)) {
+    return (
+      <View style={s.card}>
+        <T tone="muted">No box score available for this game.</T>
+      </View>
+    );
+  }
+  return (
+    <>
+      <FantasyBoard g={g} isMine={isMine} />
+      <View style={s.card}>
+        <Seg options={g.teams.map((t, i) => ({ key: String(i), label: t.team.abbreviation ?? t.team.name }))} value={tab} onChange={setTab} />
+        {team?.categories.map((cat, i) => (
+          <CategoryTable key={`${team.team.id}-${i}`} cat={cat} sport={g.sport} league={g.league} team={team.team} isMine={isMine} />
+        ))}
+      </View>
+    </>
+  );
+}
+
+function FantasyBoard({ g, isMine }: { g: BoxScore; isMine: (id: string) => boolean }) {
+  const [all, setAll] = useState(false);
+  const rows = fantasyBoard(g);
+  if (!rows.length) return null;
+  const shown = all ? rows : rows.filter((r, i) => i < 8 || isMine(r.athlete.id));
+  const live = g.state === 'in';
+  return (
+    <View style={[s.card, live && { borderColor: 'rgba(43,245,166,0.4)' }]}>
+      <Row gap={6}>
+        {live && <LiveDot />}
+        <T bold size="lg">
+          Fantasy points{live ? ' · live' : ''}
+        </T>
+      </Row>
+      <Table
+        head={['STD', 'HALF', 'PPR']}
+        firstHead="Player"
+        cellWidth={54}
+        firstWidth={170}
+        rows={shown.map(({ athlete: a, team, points }) => ({
+          key: a.id,
+          highlight: isMine(a.id),
+          first: (
+            <Link href={playerHref({ id: a.id, sport: g.sport, league: g.league })} asChild>
+              <Pressable>
+                <T size="sm" bold numberOfLines={1}>
+                  {a.shortName ?? a.name}{' '}
+                  <T size="xs" tone="dim">
+                    {[team.abbreviation, a.position].filter(Boolean).join(' · ')}
+                  </T>
+                </T>
+              </Pressable>
+            </Link>
+          ),
+          cells: [points.standard.toFixed(1), points.half.toFixed(1), points.ppr.toFixed(1)],
+        }))}
+      />
+      {rows.length > shown.length || all ? <Button title={all ? 'Show top players' : `Show all ${rows.length}`} size="sm" kind="ghost" onPress={() => setAll((v) => !v)} /> : null}
+    </View>
+  );
+}
+
+function CategoryTable({
+  cat,
+  sport,
+  league,
+  team,
+  isMine,
+}: {
+  cat: BoxScoreCategory;
+  sport: string;
+  league: string;
+  team: TeamRef;
+  isMine: (id: string) => boolean;
+}) {
+  const splitBench = cat.athletes.some((a) => a.starter) && cat.athletes.some((a) => a.starter === false);
+  const rows = cat.athletes.map((a, i) => {
+    const p: PlayerSummary = { id: a.id, sport, league, name: a.name, shortName: a.shortName, headshot: a.headshot, position: a.position, jersey: a.jersey, team };
+    const dnp = a.didNotPlay || !a.stats.length;
+    return {
+      key: a.id + i,
+      highlight: isMine(a.id),
+      divider: splitBench && i > 0 && cat.athletes[i - 1].starter && !a.starter ? 'Bench' : undefined,
+      span: dnp ? (a.reason ? `DNP · ${a.reason.toLowerCase()}` : 'Did not play') : undefined,
+      cells: a.stats,
+      first: (
+        <Row gap={6}>
+          <FollowButton player={p} compact />
+          <Link href={playerHref(p)} asChild>
+            <Pressable style={{ flex: 1 }}>
+              <T size="sm" bold numberOfLines={1}>
+                {a.shortName ?? a.name}
+              </T>
+              {a.position ? (
+                <T size="xs" tone="dim">
+                  {a.position}
+                </T>
+              ) : null}
+            </Pressable>
+          </Link>
+        </Row>
+      ),
+    };
+  });
+  if (cat.totals) rows.push({ key: 'totals', highlight: false, divider: undefined, span: undefined, cells: cat.totals, first: <T size="sm" bold tone="muted">Team</T> });
+  return (
+    <View style={{ gap: 4, marginTop: 6 }}>
+      {cat.name ? <SectionTitle>{cat.name}</SectionTitle> : null}
+      <Table head={cat.labels} firstHead={splitBench ? 'Starters' : 'Player'} rows={rows} />
+    </View>
+  );
+}
+
+// ---------------------------------------------------------------- match preview
+
+function MatchPreview({ g }: { g: BoxScore }) {
+  const p = g.preview;
+  const [away, home] = g.teams;
+  const sides = g.teams.map((t, i) => ({ t, pv: p?.teams.find((x) => x.teamId === t.team.id) ?? p?.teams[i] }));
+  const a = sides[0]?.pv?.winChance;
+  const h = sides[1]?.pv?.winChance;
+  return (
+    <>
+      {(away && home && a != null && h != null) || p?.series || p?.broadcast ? (
+        <View style={s.card}>
+          {away && home && a != null && h != null && (
+            <View style={{ gap: 6 }}>
+              <Row style={{ justifyContent: 'space-between' }}>
+                <T size="sm">
+                  <T bold>{Math.round((a / (a + h || 100)) * 100)}%</T> {away.team.abbreviation}
+                </T>
+                <T size="xs" tone="dim">
+                  Win chance (ESPN)
+                </T>
+                <T size="sm">
+                  {home.team.abbreviation} <T bold>{Math.round((h / (a + h || 100)) * 100)}%</T>
+                </T>
+              </Row>
+              <View style={{ flexDirection: 'row', height: 8, borderRadius: 4, overflow: 'hidden', backgroundColor: c.sunken }}>
+                <View style={{ flex: a || 1, backgroundColor: teamColor(away.team.color) }} />
+                <View style={{ flex: h || 1, backgroundColor: teamColor(home.team.color) }} />
+              </View>
+            </View>
+          )}
+          {p?.broadcast ? (
+            <T size="sm" tone="muted">
+              Watch: <T size="sm">{p.broadcast}</T>
+            </T>
+          ) : null}
+          {p?.series ? (
+            <T size="sm" tone="muted">
+              Season series: <T size="sm">{p.series}</T>
+            </T>
+          ) : null}
+        </View>
+      ) : null}
+      {p?.headline ? (
+        <View style={s.card}>
+          <T bold size="lg">
+            {p.headline}
+          </T>
+          {p.description ? (
+            <T tone="muted" size="sm">
+              {p.description}
+            </T>
+          ) : null}
+        </View>
+      ) : null}
+      {sides.map(({ t, pv }) => (
+        <TeamPanel key={t.team.id} t={t} pv={pv} />
+      ))}
+      <Rosters g={g} />
+    </>
+  );
+}
+
+function TeamPanel({ t, pv }: { t: BoxScoreTeam; pv?: PreviewTeam }) {
+  return (
+    <View style={[s.card, { borderTopWidth: 3, borderTopColor: teamColor(t.team.color) }]}>
+      <Row>
+        <TeamLogo src={t.team.logo} size={32} />
+        <View style={{ flex: 1 }}>
+          <T bold>{t.team.name || t.team.abbreviation}</T>
+          <T size="xs" tone="muted">
+            {[t.record, pv?.splitRecord && `${pv.splitRecord} ${t.homeAway === 'home' ? 'home' : 'away'}`].filter(Boolean).join(' · ')}
+          </T>
+        </View>
+      </Row>
+      {pv && pv.lastFive.length > 0 && (
+        <>
+          <SectionTitle>Last {pv.lastFive.length}</SectionTitle>
+          <Row gap={5}>
+            {pv.lastFive.map((e, i) => (
+              <View
+                key={i}
+                style={{
+                  flex: 1,
+                  alignItems: 'center',
+                  paddingVertical: 4,
+                  borderRadius: 8,
+                  backgroundColor: e.result === 'W' ? c.accentSoft : e.result === 'L' ? 'rgba(255,92,122,0.14)' : c.sunken,
+                }}
+              >
+                <T bold size="sm" tone={e.result === 'W' ? 'win' : e.result === 'L' ? 'loss' : 'muted'}>
+                  {e.result ?? '–'}
+                </T>
+                <T size="xs" tone="dim" numberOfLines={1}>
+                  {e.atVs === '@' ? '@' : ''}
+                  {e.opponent}
+                </T>
+              </View>
+            ))}
+          </Row>
+        </>
+      )}
+      {pv && pv.leaders.length > 0 && (
+        <>
+          <SectionTitle>Season leaders</SectionTitle>
+          {pv.leaders.map((l) => (
+            <PreviewPlayer key={l.label} player={l.player}>
+              <T size="sm">
+                <T bold>{l.value}</T> <T size="xs" tone="muted">{l.label}</T>
+              </T>
+            </PreviewPlayer>
+          ))}
+        </>
+      )}
+      <SectionTitle>Injuries</SectionTitle>
+      {pv && pv.injuries.length > 0 ? (
+        pv.injuries.map((i) => (
+          <PreviewPlayer key={i.player.id} player={i.player}>
+            <T size="xs" bold tone={/out/i.test(i.status) ? 'loss' : 'warn'}>
+              {i.status}
+            </T>
+          </PreviewPlayer>
+        ))
+      ) : (
+        <T size="sm" tone="muted">
+          None reported.
+        </T>
+      )}
+    </View>
+  );
+}
+
+function PreviewPlayer({ player, children }: { player: PlayerSummary; children?: React.ReactNode }) {
+  return (
+    <Row>
+      <Link href={playerHref(player)} asChild>
+        <Pressable style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+          <Avatar name={player.name} src={player.headshot} color={player.team?.color} size={32} />
+          <View style={{ flex: 1 }}>
+            <T bold size="sm" numberOfLines={1}>
+              {player.name}
+            </T>
+            <T size="xs" tone="dim">
+              {[player.position, player.jersey && `#${player.jersey}`].filter(Boolean).join(' · ')}
+            </T>
+          </View>
+        </Pressable>
+      </Link>
+      {children}
+      <FollowButton player={player} compact />
+    </Row>
+  );
+}
+
+function Rosters({ g }: { g: BoxScore }) {
+  const [tab, setTab] = useState('0');
+  const team = g.teams[+tab];
+  const roster = useAsync(() => (team ? api.roster(g.league, team.team.id) : Promise.resolve(null)), [g.league, team?.team.id]);
+  if (!team) return null;
+  return (
+    <View style={s.card}>
+      <T bold size="lg">
+        Rosters · track anyone
+      </T>
+      <Seg options={g.teams.map((t, i) => ({ key: String(i), label: t.team.abbreviation ?? t.team.name }))} value={tab} onChange={setTab} />
+      {roster.error ? (
+        <T size="sm" tone="muted">
+          Couldn&apos;t load the roster.
+        </T>
+      ) : !roster.data ? (
+        <T size="sm" tone="muted">
+          Loading roster…
+        </T>
+      ) : (
+        roster.data.groups.map((grp) => (
+          <View key={grp.name} style={{ gap: 8 }}>
+            {roster.data!.groups.length > 1 && <SectionTitle>{grp.name}</SectionTitle>}
+            {grp.players.map((pl) => (
+              <PreviewPlayer key={pl.id} player={{ ...pl, team: pl.team ?? team.team }} />
+            ))}
+          </View>
+        ))
+      )}
+    </View>
+  );
+}

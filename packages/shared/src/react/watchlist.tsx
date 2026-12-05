@@ -158,9 +158,9 @@ export function WatchlistProvider({
     [api, local, setEntries],
   );
 
-  // Another tab (guest list) changed: pick it up.
+  // Another tab (guest list) changed: pick it up. (Browsers only: React Native has no window events.)
   useEffect(() => {
-    if (!local) return;
+    if (!local || typeof window === "undefined" || typeof window.addEventListener !== "function") return;
     const onStorage = () => {
       const list = local.load();
       setEntries(list);
