@@ -16,6 +16,7 @@ import {
 import { useAsync, useWatchlist } from "@player-radar/shared/react";
 import { Avatar, TeamLogo } from "@/components/Avatar";
 import { Empty, ErrorState, SkeletonCards } from "@/components/States";
+import { BetLine } from "@/components/BetLine";
 import { FilterBar } from "@/components/FilterBar";
 import { gameHref, playerHref } from "@/lib/links";
 import { matchesFilter, useFilter } from "@/lib/use-filter";
@@ -26,9 +27,19 @@ export function GamesView() {
   const timeline = useAsync(() => loadTimeline(), [signature], {
     keepPrevious: true,
   });
-  const today = useAsync(() => loadToday(), [signature], {
-    keepPrevious: true,
-  });
+  // Start of today to the end of tomorrow, in this browser's time zone. `dayKey` rolls the
+  // window over at local midnight.
+  const [dayKey, setDayKey] = useState(() => new Date().toDateString());
+  useEffect(() => {
+    const id = setInterval(() => setDayKey(new Date().toDateString()), 60_000);
+    return () => clearInterval(id);
+  }, []);
+  const win = useMemo(() => localWindow(new Date(dayKey)), [dayKey]);
+  const today = useAsync(
+    () => loadToday({ from: win.start.toISOString(), to: win.end.toISOString() }),
+    [signature, dayKey],
+    { keepPrevious: true },
+  );
   const todayGames = today.data ?? [];
   const anyLive = todayGames.some((g) => g.state === "in");
   const reloadToday = today.reload;
@@ -55,9 +66,9 @@ export function GamesView() {
   const finals = todayGames.filter(
     (g) => g.state === "post" && inLeague(g.player),
   );
-  const later = todayGames.filter(
-    (g) => g.state === "pre" && inLeague(g.player),
-  );
+  const upcoming = todayGames.filter((g) => g.state === "pre" && inLeague(g.player));
+  const later = upcoming.filter((g) => new Date(g.date) < win.tomorrow);
+  const tomorrow = upcoming.filter((g) => new Date(g.date) >= win.tomorrow);
   const liveKeys = new Set(live.map((g) => playerKey(g.player)));
   // Players in a live game first, then most recently active.
   const shown = groups
@@ -75,8 +86,8 @@ export function GamesView() {
           <h1>Games</h1>
           <p className="muted">
             The {entries.length || ""} player{entries.length === 1 ? "" : "s"}{" "}
-            you track, live games first, then today&apos;s finals and recent
-            games. Tap a game for the full box score.
+            you track, live games first, then today&apos;s finals, what&apos;s
+            coming up today and tomorrow, and recent games. Tap a game for the full box score.
           </p>
         </div>
       </section>
@@ -126,6 +137,15 @@ export function GamesView() {
               ))}
             </TodaySection>
           )}
+          {tomorrow.length > 0 && (
+            <TodaySection
+              title={`Tomorrow · ${win.tomorrow.toLocaleDateString([], { weekday: "short", month: "short", day: "numeric" })}`}
+            >
+              {tomorrow.map((g) => (
+                <TodayCard key={g.id} g={g} />
+              ))}
+            </TodaySection>
+          )}
           <section className="tl-section">
             {todayGames.length > 0 && (
               <h2 className="tl-section-title">Recent games</h2>
@@ -144,6 +164,12 @@ export function GamesView() {
       )}
     </>
   );
+}
+
+/** Local midnight today, tomorrow, and the day after (the end of tomorrow). */
+function localWindow(d: Date) {
+  const at = (days: number) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + days);
+  return { start: at(0), tomorrow: at(1), end: at(2) };
 }
 
 interface PlayerGroup {
@@ -285,6 +311,7 @@ function TodayCard({ g }: { g: TodayGame }) {
           {g.state === "in" ? "No stats yet" : "No box score available"}
         </p>
       )}
+      <BetLine game={g} />
     </Link>
   );
 }

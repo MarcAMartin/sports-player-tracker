@@ -3,16 +3,30 @@
 import Link from "next/link";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
 import { Fragment, useEffect, useState } from "react";
-import { formatGameDate, leagueLabel, type BoxScore, type BoxScoreCategory, type BoxScoreTeam } from "@player-radar/shared";
+import {
+  formatGameDate,
+  leagueLabel,
+  type BoxScore,
+  type BoxScoreCategory,
+  type BoxScoreTeam,
+} from "@player-radar/shared";
 import { useAsync, useWatchlist } from "@player-radar/shared/react";
 import { Avatar, TeamLogo } from "@/components/Avatar";
+import { BetLine } from "@/components/BetLine";
 import { ErrorState, Spinner } from "@/components/States";
 import { api } from "@/lib/api";
 import { playerHref } from "@/lib/links";
 
 /** Column headers for the line score: quarters, periods, innings or halves (+ overtime). */
 function periodLabels(sport: string, n: number): string[] {
-  const regulation = sport === "hockey" ? 3 : sport === "soccer" ? 2 : sport === "baseball" ? Infinity : 4;
+  const regulation =
+    sport === "hockey"
+      ? 3
+      : sport === "soccer"
+        ? 2
+        : sport === "baseball"
+          ? Infinity
+          : 4;
   return Array.from({ length: n }, (_, i) => {
     if (sport === "soccer") return i < 2 ? `${i + 1}H` : `ET${i - 1}`;
     if (i < regulation) return String(i + 1);
@@ -22,10 +36,18 @@ function periodLabels(sport: string, n: number): string[] {
 }
 
 export function GameView() {
-  const { sport, league, id } = useParams<{ sport: string; league: string; id: string }>();
+  const { sport, league, id } = useParams<{
+    sport: string;
+    league: string;
+    id: string;
+  }>();
   const highlight = useSearchParams().get("player") ?? undefined;
   const router = useRouter();
-  const game = useAsync(() => api.boxScore({ sport, league, eventId: id }), [sport, league, id], { keepPrevious: true });
+  const game = useAsync(
+    () => api.boxScore({ sport, league, eventId: id }),
+    [sport, league, id],
+    { keepPrevious: true },
+  );
   const { reload } = game;
   const live = game.data?.state === "in";
 
@@ -38,15 +60,22 @@ export function GameView() {
 
   useEffect(() => {
     const [a, h] = game.data?.teams ?? [];
-    if (a && h) document.title = `${a.team.abbreviation} ${a.score ?? ""} @ ${h.team.abbreviation} ${h.score ?? ""} · Player Radar`;
+    if (a && h)
+      document.title = `${a.team.abbreviation} ${a.score ?? ""} @ ${h.team.abbreviation} ${h.score ?? ""} · Player Radar`;
   }, [game.data]);
 
-  if (game.error && !game.data) return <ErrorState error={game.error} onRetry={reload} />;
+  if (game.error && !game.data)
+    return <ErrorState error={game.error} onRetry={reload} />;
   if (!game.data) return <Spinner label="Loading box score" />;
 
   return (
     <article className="game-page">
-      <button className="link back-link" onClick={() => (window.history.length > 1 ? router.back() : router.push("/"))}>
+      <button
+        className="link back-link"
+        onClick={() =>
+          window.history.length > 1 ? router.back() : router.push("/")
+        }
+      >
         ← Back
       </button>
       <Scoreboard g={game.data} />
@@ -57,7 +86,10 @@ export function GameView() {
 
 function Scoreboard({ g }: { g: BoxScore }) {
   const [away, home] = g.teams;
-  const labels = periodLabels(g.sport, Math.max(away?.linescores.length ?? 0, home?.linescores.length ?? 0));
+  const labels = periodLabels(
+    g.sport,
+    Math.max(away?.linescores.length ?? 0, home?.linescores.length ?? 0),
+  );
   const when = g.state === "pre" ? formatGameDate(g.date, true) : g.statusText;
 
   return (
@@ -102,14 +134,37 @@ function Scoreboard({ g }: { g: BoxScore }) {
           </table>
         </div>
       )}
+      <BetLine
+        game={{
+          state: g.state,
+          odds: g.odds,
+          competitors: g.teams.map((t) => ({
+            id: t.team.id,
+            abbreviation: t.team.abbreviation,
+            score: t.score,
+            homeAway: t.homeAway,
+          })),
+        }}
+        showProvider
+      />
       <p className="muted small sb-foot">
-        {[g.state !== "pre" ? formatGameDate(g.date) : null, g.venue].filter(Boolean).join(" · ")}
+        {[g.state !== "pre" ? formatGameDate(g.date) : null, g.venue]
+          .filter(Boolean)
+          .join(" · ")}
       </p>
     </section>
   );
 }
 
-function TeamSide({ t, final, right = false }: { t?: BoxScoreTeam; final: boolean; right?: boolean }) {
+function TeamSide({
+  t,
+  final,
+  right = false,
+}: {
+  t?: BoxScoreTeam;
+  final: boolean;
+  right?: boolean;
+}) {
   if (!t) return <div />;
   const lost = final && t.winner === false;
   return (
@@ -126,7 +181,9 @@ function TeamSide({ t, final, right = false }: { t?: BoxScoreTeam; final: boolea
 
 function BoxScoreTables({ g, highlight }: { g: BoxScore; highlight?: string }) {
   const { isFollowing } = useWatchlist();
-  const withHighlight = g.teams.findIndex((t) => t.categories.some((c) => c.athletes.some((a) => a.id === highlight)));
+  const withHighlight = g.teams.findIndex((t) =>
+    t.categories.some((c) => c.athletes.some((a) => a.id === highlight)),
+  );
   const [tab, setTab] = useState(Math.max(0, withHighlight));
   const team = g.teams[tab];
   const hasStats = g.teams.some((t) => t.categories.length);
@@ -134,7 +191,11 @@ function BoxScoreTables({ g, highlight }: { g: BoxScore; highlight?: string }) {
   if (!hasStats) {
     return (
       <section className="card">
-        <p className="muted">{g.state === "pre" ? "The box score shows up here once the game starts." : "No box score available for this game."}</p>
+        <p className="muted">
+          {g.state === "pre"
+            ? "The box score shows up here once the game starts."
+            : "No box score available for this game."}
+        </p>
       </section>
     );
   }
@@ -143,8 +204,15 @@ function BoxScoreTables({ g, highlight }: { g: BoxScore; highlight?: string }) {
     <section className="card boxscore">
       <div className="seg" role="tablist" aria-label="Team">
         {g.teams.map((t, i) => (
-          <button key={t.team.id} role="tab" aria-selected={tab === i} className={tab === i ? "active" : ""} onClick={() => setTab(i)}>
-            <TeamLogo src={t.team.logo} alt="" size={20} /> {t.team.name || t.team.abbreviation}
+          <button
+            key={t.team.id}
+            role="tab"
+            aria-selected={tab === i}
+            className={tab === i ? "active" : ""}
+            onClick={() => setTab(i)}
+          >
+            <TeamLogo src={t.team.logo} alt="" size={20} />{" "}
+            {t.team.name || t.team.abbreviation}
           </button>
         ))}
       </div>
@@ -154,7 +222,9 @@ function BoxScoreTables({ g, highlight }: { g: BoxScore; highlight?: string }) {
           cat={cat}
           sport={g.sport}
           league={g.league}
-          isMine={(id) => id === highlight || isFollowing({ id, league: g.league })}
+          isMine={(id) =>
+            id === highlight || isFollowing({ id, league: g.league })
+          }
         />
       ))}
     </section>
@@ -172,7 +242,9 @@ function CategoryTable({
   league: string;
   isMine: (id: string) => boolean;
 }) {
-  const splitBench = cat.athletes.some((a) => a.starter) && cat.athletes.some((a) => a.starter === false);
+  const splitBench =
+    cat.athletes.some((a) => a.starter) &&
+    cat.athletes.some((a) => a.starter === false);
   const cols = cat.labels.length + 1;
   return (
     <div className="box-cat">
@@ -192,24 +264,34 @@ function CategoryTable({
           <tbody>
             {cat.athletes.map((a, i) => (
               <Fragment key={a.id + i}>
-                {splitBench && i > 0 && cat.athletes[i - 1].starter && !a.starter && (
-                  <tr className="box-divider">
-                    <th scope="row" colSpan={cols}>
-                      Bench
-                    </th>
-                  </tr>
-                )}
+                {splitBench &&
+                  i > 0 &&
+                  cat.athletes[i - 1].starter &&
+                  !a.starter && (
+                    <tr className="box-divider">
+                      <th scope="row" colSpan={cols}>
+                        Bench
+                      </th>
+                    </tr>
+                  )}
                 <tr className={isMine(a.id) ? "mine" : ""}>
                   <th scope="row">
-                    <Link href={playerHref({ id: a.id, sport, league })} className="box-player">
+                    <Link
+                      href={playerHref({ id: a.id, sport, league })}
+                      className="box-player"
+                    >
                       <Avatar name={a.name} src={a.headshot} size={26} />
                       <span>{a.shortName ?? a.name}</span>
-                      {a.position && <span className="muted">{a.position}</span>}
+                      {a.position && (
+                        <span className="muted">{a.position}</span>
+                      )}
                     </Link>
                   </th>
                   {a.didNotPlay || !a.stats.length ? (
                     <td colSpan={cat.labels.length} className="muted dnp">
-                      {a.reason ? `DNP · ${a.reason.toLowerCase()}` : "Did not play"}
+                      {a.reason
+                        ? `DNP · ${a.reason.toLowerCase()}`
+                        : "Did not play"}
                     </td>
                   ) : (
                     a.stats.map((v, j) => <td key={j}>{v}</td>)

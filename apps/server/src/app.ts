@@ -3,7 +3,7 @@ import express, { type NextFunction, type Request, type Response } from 'express
 import { LEAGUES, findLeague, type FeedCard, type PlayerSummary, type TimelineEvent, type TodayGame } from '@player-radar/shared';
 import { createAuth } from './auth';
 import { HttpError } from './errors';
-import { UpstreamError, getBoxScore, getGameLog, getPlayer, getRoster, getTeams, getTodayGame, searchPlayers } from './espn';
+import { UpstreamError, getBoxScore, getGameLog, getPlayer, getRoster, getGamesInWindow, getTeams, searchPlayers } from './espn';
 import { createMailer, type Mailer } from './mailer';
 import { Watchlists } from './watchlist';
 
@@ -117,17 +117,30 @@ async function buildTimeline(list: PlayerSummary[]): Promise<TimelineEvent[]> {
     .slice(0, 400);
 }
 
-/** Tracked players whose team plays today: live first, then finished, then later today. */
-async function buildToday(list: PlayerSummary[]): Promise<TodayGame[]> {
-  const games = await mapLimit(list, 8, async (player) => {
+/**
+ * The window the Games page asks for: by default the start of today to the end of tomorrow in
+ * the viewer's time zone (the browser sends both ends). Anything missing or odd falls back to
+ * the last 24 hours and next 48 hours.
+ */
+export function parseWindow(from: unknown, to: unknown, now = Date.now()): { from: Date; to: Date } {
+  const f = typeof from === 'string' ? new Date(from) : null;
+  const t = typeof to === 'string' ? new Date(to) : null;
+  const ok = f && t && !Number.isNaN(f.getTime()) && !Number.isNaN(t.getTime()) && t > f && t.getTime() - f.getTime() <= 4 * 86_400_000;
+  if (ok) return { from: f, to: t };
+  return { from: new Date(now - 86_400_000), to: new Date(now + 2 * 86_400_000) };
+}
+
+/** Tracked players' games in the window: live first, then finished (newest first), then upcoming (soonest first). */
+async function buildToday(list: PlayerSummary[], window: { from: Date; to: Date }): Promise<TodayGame[]> {
+  const perPlayer = await mapLimit(list, 8, async (player) => {
     // The player's current team (trades happen), falling back to what was saved.
     const detail = await getPlayer(player.sport, player.league, player.id).catch(() => null);
     const who: PlayerSummary = { ...player, headshot: detail?.headshot ?? player.headshot, team: detail?.team ?? player.team };
-    return getTodayGame(who, who.team?.id).catch(() => null);
+    return getGamesInWindow(who, who.team?.id, window.from, window.to).catch(() => []);
   });
   const order = { in: 0, post: 1, pre: 2 } as const;
-  return games
-    .filter((g): g is TodayGame => !!g)
+  return perPlayer
+    .flat()
     .sort((a, b) => order[a.state] - order[b.state] || (a.state === 'post' ? b.date.localeCompare(a.date) : a.date.localeCompare(b.date)));
 }
 
@@ -207,7 +220,7 @@ export function createApp({ dataDir, corsOrigins, mailer = createMailer(), log =
     res.json(await buildTimeline(playersFromBody(req.body)));
   });
   app.post('/api/public/today', guestLimiter, async (req, res) => {
-    res.json(await buildToday(playersFromBody(req.body)));
+    res.json(await buildToday(playersFromBody(req.body), parseWindow(req.body?.from, req.body?.to)));
   });
 
   // ---- Account watchlist: needs a signed-in user.
@@ -236,9 +249,9 @@ export function createApp({ dataDir, corsOrigins, mailer = createMailer(), log =
     res.json(await buildTimeline(await watchlists.list(req.user!.id)));
   });
 
-  // Live, finished and upcoming games today for the tracked players.
+  // Live, finished and upcoming games in the viewer's window (?from=&to=, ISO times).
   app.get('/api/today', requireUser, async (req, res) => {
-    res.json(await buildToday(await watchlists.list(req.user!.id)));
+    res.json(await buildToday(await watchlists.list(req.user!.id), parseWindow(req.query.from, req.query.to)));
   });
 
   app.use((_req, _res, next) => next(new HttpError(404, 'Not found')));

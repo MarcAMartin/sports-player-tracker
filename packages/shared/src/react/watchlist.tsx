@@ -20,7 +20,8 @@ interface WatchlistValue {
   /** Feed cards / timeline for the tracked players, from whichever endpoint fits the mode. */
   loadFeed: () => Promise<FeedCard[]>;
   loadTimeline: () => Promise<TimelineEvent[]>;
-  loadToday: () => Promise<TodayGame[]>;
+  /** Games in a window, e.g. the start of today to the end of tomorrow in the viewer's time zone. */
+  loadToday: (window?: { from: string; to: string }) => Promise<TodayGame[]>;
 }
 
 const Ctx = createContext<WatchlistValue | null>(null);
@@ -130,7 +131,8 @@ export function WatchlistProvider({
   );
 
   const loadToday = useCallback(
-    () => (local ? (entries.length ? api.publicToday(entries) : Promise.resolve([])) : api.today()),
+    (window?: { from: string; to: string }) =>
+      local ? (entries.length ? api.publicToday(entries, window) : Promise.resolve([])) : api.today(window),
     [api, local, entries],
   );
 

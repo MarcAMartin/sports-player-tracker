@@ -1,4 +1,4 @@
-import type { GameInfo, GameLog } from './types';
+import type { GameCompetitor, GameInfo, GameLog, GameOdds } from './types';
 
 export function formatGameDate(iso: string | undefined, withTime = false): string {
   if (!iso) return '';
@@ -90,4 +90,83 @@ export function liveLine(labels: string[] = [], values: string[] = [], max = 6):
   const picks = LIVE_COLS.map((w) => labels.indexOf(w)).filter((i) => i >= 0 && values[i] != null && values[i] !== '');
   const idx = picks.length ? picks.slice(0, max) : labels.slice(0, max).map((_, i) => i);
   return idx.map((i) => ({ label: labels[i], value: values[i] }));
+}
+
+const signed = (n?: number) => (n == null ? '' : n > 0 ? `+${n}` : String(n));
+const num = (v?: string) => (v == null || v === '' ? NaN : Number(v));
+
+export interface BetChip {
+  label: string;
+  value: string;
+  /** Colors the chip: went over, stayed under, or a push. */
+  tone?: 'over' | 'under' | 'push';
+}
+
+/**
+ * Game total vs the over/under, spread (and who covered) and, before tip-off, moneylines.
+ * Works for live games too ("Over by 3 so far" / "12 to go").
+ */
+export function bettingLine(
+  g: { state: 'pre' | 'in' | 'post'; competitors: GameCompetitor[]; odds?: GameOdds },
+): BetChip[] {
+  const chips: BetChip[] = [];
+  const o = g.odds;
+  const away = g.competitors.find((c) => c.homeAway === 'away') ?? g.competitors[0];
+  const home = g.competitors.find((c) => c.homeAway === 'home') ?? g.competitors[1];
+  const a = num(away?.score);
+  const h = num(home?.score);
+  const scored = g.state !== 'pre' && !Number.isNaN(a) && !Number.isNaN(h);
+  const total = scored ? a + h : undefined;
+
+  if (total != null) chips.push({ label: 'Total', value: String(total) });
+
+  if (o?.overUnder != null) {
+    let tone: BetChip['tone'];
+    let note = '';
+    if (total != null) {
+      const diff = Math.round((total - o.overUnder) * 10) / 10;
+      if (g.state === 'post') {
+        tone = diff > 0 ? 'over' : diff < 0 ? 'under' : 'push';
+        note = diff > 0 ? ` · Over by ${diff}` : diff < 0 ? ` · Under by ${-diff}` : ' · Push';
+      } else {
+        // Live: how far past the line, or how many more points the over needs.
+        note = diff > 0 ? ` · Over by ${diff}` : ` · ${Math.floor(o.overUnder - total) + 1} to go`;
+        if (diff > 0) tone = 'over';
+      }
+    }
+    chips.push({ label: 'O/U', value: `${o.overUnder}${note}`, tone });
+  }
+
+  if (o?.spreadText) {
+    let value = o.spreadText;
+    let tone: BetChip['tone'];
+    if (scored && o.favorite && o.spread != null) {
+      const fav = away?.abbreviation === o.favorite ? away : home?.abbreviation === o.favorite ? home : undefined;
+      const dog = fav === away ? home : away;
+      if (fav && dog) {
+        const margin = num(fav.score) - num(dog.score) - o.spread;
+        const leader = margin > 0 ? fav.abbreviation : margin < 0 ? dog.abbreviation : undefined;
+        if (g.state === 'post') {
+          value += leader ? ` · ${leader} covered` : ' · Push';
+          tone = leader ? undefined : 'push';
+        } else if (leader) {
+          value += ` · ${leader} covering`;
+        }
+      }
+    }
+    chips.push({ label: 'Spread', value, tone });
+  }
+
+  if (g.state === 'pre' && (o?.awayMoneyline != null || o?.homeMoneyline != null)) {
+    chips.push({
+      label: 'ML',
+      value: [
+        o.awayMoneyline != null ? `${away?.abbreviation ?? 'Away'} ${signed(o.awayMoneyline)}` : '',
+        o.homeMoneyline != null ? `${home?.abbreviation ?? 'Home'} ${signed(o.homeMoneyline)}` : '',
+      ]
+        .filter(Boolean)
+        .join(' / '),
+    });
+  }
+  return chips;
 }

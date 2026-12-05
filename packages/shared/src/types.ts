@@ -177,6 +177,22 @@ export interface TodayStatLine {
   values: string[];
 }
 
+/** Sportsbook lines for a game (DraftKings via ESPN), when available. */
+export interface GameOdds {
+  provider?: string;
+  /** e.g. "SA -8.5" */
+  spreadText?: string;
+  /** Points the favorite gives (positive). */
+  spread?: number;
+  /** Abbreviation of the favorite. */
+  favorite?: string;
+  overUnder?: number;
+  overOdds?: number;
+  underOdds?: number;
+  awayMoneyline?: number;
+  homeMoneyline?: number;
+}
+
 /** A tracked player's game today: live, finished or still to come. */
 export interface TodayGame {
   id: string;
@@ -192,6 +208,7 @@ export interface TodayGame {
   teamId?: string;
   stats: TodayStatLine[];
   didNotPlay?: boolean;
+  odds?: GameOdds;
   url?: string;
 }
 
@@ -242,5 +259,6 @@ export interface BoxScore {
   venue?: string;
   /** Away team first, then home. */
   teams: BoxScoreTeam[];
+  odds?: GameOdds;
   url?: string;
 }

@@ -5,8 +5,8 @@ import os from 'node:os';
 import path from 'node:path';
 import type { AddressInfo } from 'node:net';
 import type { Server } from 'node:http';
-import { createApp } from './app';
-import { athleteLines, toGameLog, toRoster } from './espn';
+import { createApp, parseWindow } from './app';
+import { athleteLines, scoreboardDates, toGameLog, toRoster } from './espn';
 
 let server: Server;
 let base: string;
@@ -196,4 +196,20 @@ test('athleteLines finds a player in single- and multi-category box scores', () 
   const dnp = { boxscore: { players: [{ statistics: [{ labels: ['MIN'], athletes: [{ athlete: { id: '9' }, didNotPlay: true, stats: [] }] }] }] } };
   assert.equal(athleteLines(dnp, '9').didNotPlay, true);
   assert.equal(athleteLines(nba, 'nope').found, false);
+});
+
+test('parseWindow accepts the browser window and falls back on bad input', () => {
+  const ok = parseWindow('2026-12-05T08:00:00.000Z', '2026-12-07T08:00:00.000Z');
+  assert.equal(ok.from.toISOString(), '2026-12-05T08:00:00.000Z');
+  assert.equal(ok.to.toISOString(), '2026-12-07T08:00:00.000Z');
+  const now = Date.parse('2026-12-05T12:00:00Z');
+  for (const [f, t] of [[undefined, undefined], ['nope', 'x'], ['2026-12-07T00:00Z', '2026-12-05T00:00Z'], ['2026-12-01T00:00Z', '2026-12-30T00:00Z']]) {
+    const w = parseWindow(f, t, now);
+    assert.equal(w.to.getTime() - w.from.getTime(), 3 * 86_400_000);
+  }
+});
+
+test('scoreboardDates covers every US-Eastern day the window touches', () => {
+  // Pacific "today + tomorrow" for Dec 4–5 runs 08:00Z Dec 4 → 08:00Z Dec 6 = ET Dec 4 03:00 → Dec 6 03:00.
+  assert.deepEqual(scoreboardDates(new Date('2026-12-04T08:00:00Z'), new Date('2026-12-06T08:00:00Z')), ['20261204', '20261205', '20261206']);
 });

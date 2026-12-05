@@ -45,3 +45,20 @@ test('radarVertices puts first axis at top', () => {
 test('primaryStatIndex prefers points', () => {
   assert.equal(primaryStatIndex({ labels: ['MIN', 'PTS'], names: ['minutes', 'points'] }), 1);
 });
+
+test('bettingLine: total vs O/U, cover, live and pre-game', async () => {
+  const { bettingLine } = await import('./format');
+  const odds = { spreadText: 'SA -8.5', spread: 8.5, favorite: 'SA', overUnder: 224.5, awayMoneyline: -327, homeMoneyline: 263 };
+  const teams = (a?: string, h?: string) => [
+    { abbreviation: 'SA', homeAway: 'away' as const, score: a },
+    { abbreviation: 'DAL', homeAway: 'home' as const, score: h },
+  ];
+  const post = bettingLine({ state: 'post', competitors: teams('125', '116'), odds });
+  assert.deepEqual(post.map((c) => `${c.label} ${c.value}`), ['Total 241', 'O/U 224.5 · Over by 16.5', 'Spread SA -8.5 · SA covered']);
+  assert.equal(post[1].tone, 'over');
+  const live = bettingLine({ state: 'in', competitors: teams('100', '110'), odds });
+  assert.deepEqual(live.map((c) => c.value), ['210', '224.5 · 15 to go', 'SA -8.5 · DAL covering']);
+  const pre = bettingLine({ state: 'pre', competitors: teams(), odds });
+  assert.deepEqual(pre.map((c) => `${c.label} ${c.value}`), ['O/U 224.5', 'Spread SA -8.5', 'ML SA -327 / DAL +263']);
+  assert.deepEqual(bettingLine({ state: 'post', competitors: teams('1', '0') }), [{ label: 'Total', value: '1' }]);
+});

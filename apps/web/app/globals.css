@@ -475,3 +475,13 @@ body { -webkit-tap-highlight-color: transparent; }
   .picker { position: static; }
   .picker-panel { left: 14px; right: 14px; width: auto; top: auto; margin-top: 8px; position: absolute; }
 }
+
+/* ---------- betting lines */
+.bet-line { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.scoreboard .bet-line { justify-content: center; }
+.bet-chip { display: inline-flex; align-items: baseline; gap: 5px; padding: 4px 9px; border-radius: 8px; background: var(--surface-raised); border: 1px solid var(--border); font-size: 0.8rem; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.bet-label { color: var(--dim); font-size: 0.68rem; text-transform: uppercase; letter-spacing: 0.06em; }
+.bet-chip.over { border-color: color-mix(in srgb, var(--win) 50%, var(--border)); color: var(--win); }
+.bet-chip.under { border-color: color-mix(in srgb, var(--accent2) 55%, var(--border)); color: var(--accent2); }
+.bet-chip.push { color: var(--warn, #ffc24b); }
+.bet-provider { margin-left: 4px; }

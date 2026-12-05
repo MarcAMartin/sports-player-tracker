@@ -9,6 +9,7 @@ import type {
   BoxScoreAthlete,
   BoxScoreCategory,
   BoxScoreTeam,
+  GameOdds,
   GameInfo,
   GameLog,
   GameLogEntry,
@@ -322,32 +323,86 @@ export function athleteLines(summary: Json, athleteId: string): { stats: TodaySt
   return { stats, didNotPlay, found };
 }
 
-/** Today's game (live, final or upcoming) for a player, or null if their team doesn't play today. */
-export async function getTodayGame(player: PlayerSummary, teamId: string | undefined): Promise<TodayGame | null> {
-  if (!teamId) return null;
+/** Lines from a scoreboard `competitions[0].odds[0]` or a summary `pickcenter[0]` entry. */
+export function toOdds(o: Json, competitors: Json[] = []): GameOdds | undefined {
+  if (!o || (o.overUnder == null && !o.details)) return undefined;
+  const abbrFor = (side: Json) =>
+    side?.team?.abbreviation ??
+    competitors.find((c: Json) => String(c.team?.id ?? c.id) === String(side?.teamId ?? side?.team?.id))?.team?.abbreviation;
+  const fav = o.awayTeamOdds?.favorite ? o.awayTeamOdds : o.homeTeamOdds?.favorite ? o.homeTeamOdds : undefined;
+  const even = o.details === 'EVEN';
+  const details: string | undefined = even ? 'Even' : o.details;
+  const spreadNum = details && !even ? Number(details.split(' ').pop()) : NaN;
+  return {
+    provider: o.provider?.displayName ?? o.provider?.name,
+    spreadText: details,
+    spread: even ? 0 : Number.isNaN(spreadNum) ? undefined : Math.abs(spreadNum),
+    favorite: even ? undefined : (details?.split(' ')[0] ?? (fav ? abbrFor(fav) : undefined)),
+    overUnder: typeof o.overUnder === 'number' ? o.overUnder : undefined,
+    overOdds: o.overOdds,
+    underOdds: o.underOdds,
+    awayMoneyline: o.awayTeamOdds?.moneyLine,
+    homeMoneyline: o.homeTeamOdds?.moneyLine,
+  };
+}
+
+/** ESPN scoreboard dates (US Eastern, YYYYMMDD) that overlap a time window. */
+export function scoreboardDates(from: Date, to: Date): string[] {
+  const fmt = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York', year: 'numeric', month: '2-digit', day: '2-digit' });
+  const days = new Set<string>();
+  for (let t = from.getTime(); t <= to.getTime(); t += 3 * HOUR) days.add(fmt.format(new Date(t)).replaceAll('-', ''));
+  days.add(fmt.format(to).replaceAll('-', ''));
+  return [...days];
+}
+
+/**
+ * A player's games in a time window (e.g. the start of today to the end of tomorrow, in the
+ * viewer's time zone): live ones always, finished and upcoming ones when they start inside it.
+ */
+export async function getGamesInWindow(player: PlayerSummary, teamId: string | undefined, from: Date, to: Date): Promise<TodayGame[]> {
+  if (!teamId) return [];
   const { sport, league } = player;
-  const board = await cached(`${SITE}/${seg(sport)}/${seg(league)}/scoreboard`, 20_000);
-  const now = Date.now();
-  const ev = (board?.events ?? []).find((e: Json) => {
-    const comp = e.competitions?.[0];
-    if (!comp?.competitors?.some((c: Json) => String(c.team?.id ?? c.id) === teamId)) return false;
-    const state = e.status?.type?.state;
-    const t = new Date(e.date).getTime();
-    // Weekly scoreboards (NFL) list several days: keep only what's live or within today's window.
-    if (state === 'in') return true;
-    if (state === 'post') return now - t < 18 * HOUR;
-    return t - now < 16 * HOUR;
-  });
-  if (!ev) return null;
+  const boards = await Promise.all(
+    scoreboardDates(from, to).map((d) =>
+      cached(`${SITE}/${seg(sport)}/${seg(league)}/scoreboard?dates=${d}`, 30_000).catch(() => null),
+    ),
+  );
+  const seen = new Set<string>();
+  const events: Json[] = [];
+  for (const b of boards) {
+    for (const e of b?.events ?? []) {
+      if (seen.has(String(e.id))) continue;
+      seen.add(String(e.id));
+      const comp = e.competitions?.[0];
+      if (!comp?.competitors?.some((c: Json) => String(c.team?.id ?? c.id) === teamId)) continue;
+      const t = new Date(e.date).getTime();
+      if (e.status?.type?.state === 'in' || (t >= from.getTime() && t < to.getTime())) events.push(e);
+    }
+  }
+  return Promise.all(events.map((ev) => toTodayGame(player, teamId, ev)));
+}
+
+async function toTodayGame(player: PlayerSummary, teamId: string, ev: Json): Promise<TodayGame> {
+  const { sport, league } = player;
   const comp = ev.competitions[0];
   const state: TodayGame['state'] = ev.status?.type?.state === 'in' ? 'in' : ev.status?.type?.state === 'post' ? 'post' : 'pre';
   let lines: ReturnType<typeof athleteLines> = { stats: [], found: false };
+  let odds = toOdds(comp.odds?.[0], comp.competitors);
+  if (state === 'pre' && odds && odds.awayMoneyline == null) {
+    // Scoreboards omit moneylines; the game summary's pick center has them.
+    const summary = await cached(`${SITE}/${seg(sport)}/${seg(league)}/summary?event=${seg(String(ev.id))}`, 10 * MINUTE).catch(() => null);
+    odds = toOdds(summary?.pickcenter?.[0], summary?.header?.competitions?.[0]?.competitors) ?? odds;
+  }
   if (state !== 'pre') {
     const summary = await cached(
       `${SITE}/${seg(sport)}/${seg(league)}/summary?event=${seg(String(ev.id))}`,
       state === 'in' ? 15_000 : 10 * MINUTE,
     ).catch(() => null);
-    if (summary) lines = athleteLines(summary, player.id);
+    if (summary) {
+      lines = athleteLines(summary, player.id);
+      // Once a game starts the scoreboard drops its lines; the summary keeps the closing ones.
+      odds ??= toOdds(summary.pickcenter?.[0], summary.header?.competitions?.[0]?.competitors);
+    }
   }
   return {
     id: `${league}:${player.id}:${ev.id}`,
@@ -368,6 +423,7 @@ export async function getTodayGame(player: PlayerSummary, teamId: string | undef
     teamId,
     stats: lines.stats,
     didNotPlay: lines.didNotPlay || (state !== 'pre' && lines.found && !lines.stats.length) || undefined,
+    odds,
     url: ev.links?.[0]?.href,
   };
 }
@@ -456,6 +512,7 @@ export function toBoxScore(summary: Json, sport: string, league: string, eventId
     date: comp.date ?? summary?.header?.date ?? '',
     venue: summary?.gameInfo?.venue?.fullName,
     teams,
+    odds: toOdds(summary?.pickcenter?.[0], comp.competitors),
     url: summary?.header?.links?.[0]?.href,
   };
 }
