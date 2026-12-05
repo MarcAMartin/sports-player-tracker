@@ -77,16 +77,28 @@ export function ScoresView() {
     const next = days?.[key]?.find((d) => d > date) ?? days?.[key]?.find((d) => d >= ymd(today));
     if (next) setDay(new Date(+next.slice(0, 4), +next.slice(4, 6) - 1, +next.slice(6, 8)));
   };
-  // A remembered league with nothing today opens on its next game day (once per visit).
+  // A filtered league with no games on the shown day falls back to All, so the page is never empty
+  // by accident. The one exception: a remembered league opens on its next game day (once per visit).
   const autoJumped = useRef(false);
   useEffect(() => {
-    if (autoJumped.current || !league || !board.data || !days || date !== ymd(today)) return;
-    autoJumped.current = true;
-    if (counts[league]) return;
-    const next = days[league]?.find((d) => d > date);
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- one-time jump once the data is in
-    if (next) setDay(new Date(+next.slice(0, 4), +next.slice(4, 6) - 1, +next.slice(6, 8)));
-  }, [league, board.data, days, date, today, counts]);
+    if (!league || !board.data || counts[league]) return;
+    if (!autoJumped.current && date === ymd(today)) {
+      if (!days) return; // wait for the game days before deciding
+      autoJumped.current = true;
+      const next = days[league]?.find((d) => d > date && d <= soon);
+      if (next) {
+        // eslint-disable-next-line react-hooks/set-state-in-effect -- one-time jump once the data is in
+        setDay(new Date(+next.slice(0, 4), +next.slice(4, 6) - 1, +next.slice(6, 8)));
+        return;
+      }
+    }
+    setLeague("");
+  }, [league, board.data, days, date, today, counts, soon]);
+  // Keep the picked chip on screen (the row scrolls sideways on phones).
+  const chipRow = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    chipRow.current?.querySelector<HTMLElement>(".chip.active")?.scrollIntoView({ inline: "nearest", block: "nearest" });
+  }, [league]);
   const byTeam = useMemo(() => trackedByTeam(entries), [entries]);
   const shown = games.filter((g) => !league || g.league === league);
   const groups = ORDERED.map((l) => ({ league: l, games: sortGames(shown.filter((g) => g.league === l.key)) })).filter((x) => x.games.length);
@@ -106,7 +118,7 @@ export function ScoresView() {
 
       <DateStrip day={day} today={today} onPick={setDay} />
 
-      <div className="chip-row scores-sports" role="group" aria-label="League">
+      <div className="chip-row scores-sports" ref={chipRow} role="group" aria-label="League">
         <button className={`chip ${league === "" ? "active" : ""}`} aria-pressed={league === ""} onClick={() => pickLeague("")}>
           All {games.length > 0 && <span className="chip-count">{games.length}</span>}
         </button>
