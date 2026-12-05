@@ -309,6 +309,31 @@ export interface BoxScoreTeam {
   categories: BoxScoreCategory[];
 }
 
+/** One team's side of a match preview (before kickoff / tip-off). */
+export interface PreviewTeam {
+  teamId: string;
+  /** ESPN's matchup predictor, 0-100. */
+  winChance?: number;
+  /** Home or road record, e.g. "6-4". */
+  splitRecord?: string;
+  /** Season leaders: points, assists, rebounds / passing, rushing… */
+  leaders: { label: string; value: string; player: PlayerSummary }[];
+  injuries: { player: PlayerSummary; status: string; detail?: string }[];
+  /** Most recent first. */
+  lastFive: { result?: string; score?: string; opponent?: string; atVs?: string; date?: string }[];
+}
+
+/** Pre-game extras on a box score: shown as the match preview until the game starts. */
+export interface GamePreview {
+  headline?: string;
+  description?: string;
+  /** e.g. "DET leads series 1-0" */
+  series?: string;
+  broadcast?: string;
+  /** Away first, then home (same order as BoxScore.teams). */
+  teams: PreviewTeam[];
+}
+
 export interface BoxScore {
   eventId: string;
   sport: string;
@@ -322,6 +347,8 @@ export interface BoxScore {
   teams: BoxScoreTeam[];
   odds?: GameOdds;
   url?: string;
+  /** Only before the game starts. */
+  preview?: GamePreview;
 }
 
 /** A scheduled game for a player's team (the Upcoming tab). */

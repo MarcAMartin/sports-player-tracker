@@ -15,6 +15,7 @@ import { useAsync, useWatchlist } from "@player-radar/shared/react";
 import { Avatar, TeamLogo } from "@/components/Avatar";
 import { BetLine } from "@/components/BetLine";
 import { FollowButton } from "@/components/FollowButton";
+import { MatchPreview } from "./match-preview";
 import { ErrorState, Spinner } from "@/components/States";
 import { api } from "@/lib/api";
 import { playerHref } from "@/lib/links";
@@ -81,7 +82,7 @@ export function GameView() {
         ← Back
       </button>
       <Scoreboard g={game.data} />
-      <BoxScoreTables g={game.data} highlight={highlight} />
+      {game.data.state === "pre" ? <MatchPreview g={game.data} /> : <BoxScoreTables g={game.data} highlight={highlight} />}
     </article>
   );
 }

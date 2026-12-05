@@ -798,3 +798,41 @@ body { -webkit-tap-highlight-color: transparent; }
 .news-text strong { font-size: 0.82rem; line-height: 1.3; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .news-tag { font-size: 0.66rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: var(--dim); }
 .news-card.injury .news-tag { color: var(--loss); }
+
+/* ---------- Match preview (game not started) */
+.preview { display: flex; flex-direction: column; gap: 16px; }
+.win-chance { display: flex; flex-direction: column; gap: 8px; }
+.win-chance-labels { display: flex; justify-content: space-between; align-items: baseline; font-weight: 600; }
+.win-chance-labels b { font-size: 1.3rem; }
+.win-chance-bar { display: flex; height: 10px; border-radius: 999px; overflow: hidden; gap: 2px; background: var(--surface-raised); }
+.win-chance-bar i { display: block; height: 100%; }
+.preview-facts { display: flex; flex-wrap: wrap; gap: 8px 22px; font-size: 0.9rem; }
+.preview-facts span { display: flex; flex-direction: column; gap: 2px; }
+.preview-facts small { font-size: 0.68rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--dim); font-weight: 700; }
+.preview-story h2 { margin: 0; font-size: 1.2rem; line-height: 1.3; }
+.preview-story p { margin: 0; }
+.preview-teams { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); gap: 16px; }
+.preview-team { border-top: 3px solid var(--accent2); gap: 16px; }
+.preview-team-head { display: flex; align-items: center; gap: 12px; }
+.preview-team-head > div { display: flex; flex-direction: column; gap: 2px; }
+.preview-team-head strong { font-size: 1.1rem; }
+.preview-block { display: flex; flex-direction: column; gap: 8px; }
+.preview-block .section-title { margin: 0; }
+.form-row { display: flex; gap: 6px; }
+.form-pill { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 1px; padding: 6px 2px; border-radius: 10px; background: var(--surface-raised); font-size: 0.8rem; }
+.form-pill small { font-size: 0.66rem; color: var(--dim); }
+.form-pill.win b { color: var(--win); }
+.form-pill.loss b { color: var(--loss); }
+.preview-player { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.preview-player-who { flex: 1; display: flex; align-items: center; gap: 10px; min-width: 0; color: inherit; }
+.preview-player-who:hover strong { color: var(--accent); }
+.preview-player-who > span { display: flex; flex-direction: column; min-width: 0; }
+.preview-player-who strong { font-size: 0.92rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.preview-player-who small { font-size: 0.72rem; }
+.preview-player-info { display: flex; flex-direction: column; align-items: flex-end; gap: 2px; flex-shrink: 0; }
+.preview-stat b { font-size: 1rem; font-variant-numeric: tabular-nums; }
+.preview-stat small { font-size: 0.72rem; color: var(--muted); }
+.preview-detail { font-size: 0.7rem; }
+.preview-player .follow-btn.compact { width: 30px; height: 30px; font-size: 0.95rem; }
+.preview-roster { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr)); gap: 8px 18px; }
+.preview-rosters .seg { max-width: 360px; margin-bottom: 0; }

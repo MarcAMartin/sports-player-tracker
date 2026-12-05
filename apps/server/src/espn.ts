@@ -26,6 +26,7 @@ import type {
   GameLines,
   ScoreboardGame,
   NewsItem,
+  GamePreview,
 } from '@player-radar/shared';
 import { TtlCache } from './cache';
 
@@ -540,6 +541,65 @@ export function toBoxScore(summary: Json, sport: string, league: string, eventId
     teams,
     odds: toOdds(summary?.pickcenter?.[0], comp.competitors),
     url: summary?.header?.links?.[0]?.href,
+    preview: state === 'pre' ? toPreview(summary, sport, league, teams) : undefined,
+  };
+}
+
+/** Match preview from a pre-game summary: leaders, injuries, form, win chances, series, headline. */
+function toPreview(summary: Json, sport: string, league: string, teams: BoxScoreTeam[]): GamePreview {
+  const comp = summary?.header?.competitions?.[0] ?? {};
+  const athlete = (a: Json, team: TeamRef): PlayerSummary => ({
+    id: String(a?.id),
+    sport,
+    league,
+    name: a?.displayName ?? a?.fullName ?? '',
+    shortName: a?.shortName,
+    headshot: a?.headshot?.href ?? (typeof a?.headshot === 'string' ? a.headshot : undefined),
+    position: a?.position?.abbreviation,
+    jersey: a?.jersey,
+    team,
+  });
+  const forTeam = <T,>(list: Json[] | undefined, id: string, pick: (x: Json) => T | undefined) => {
+    const hit = (list ?? []).find((x: Json) => String(x.team?.id) === id);
+    return hit ? pick(hit) : undefined;
+  };
+  const p = summary?.predictor;
+  return {
+    headline: summary?.article?.headline,
+    description: summary?.article?.description,
+    series: summary?.seasonseries?.[0]?.summary,
+    broadcast: [...new Set<string>((summary?.broadcasts ?? []).map((b: Json) => b.media?.shortName ?? b.station).filter(Boolean))].join(', ') || undefined,
+    teams: teams.map((t) => {
+      const id = t.team.id;
+      const c = (comp.competitors ?? []).find((x: Json) => String(x.team?.id ?? x.id) === id);
+      const chance = p?.homeTeam?.id === id ? p.homeTeam.gameProjection : p?.awayTeam?.id === id ? p.awayTeam.gameProjection : undefined;
+      return {
+        teamId: id,
+        winChance: chance != null && !Number.isNaN(Number(chance)) ? Number(chance) : undefined,
+        splitRecord: c?.record?.find((r: Json) => r.type === (t.homeAway === 'home' ? 'home' : 'road'))?.summary,
+        leaders:
+          forTeam(summary?.leaders, id, (x) =>
+            (x.leaders ?? [])
+              .filter((l: Json) => l.leaders?.[0]?.athlete)
+              .slice(0, 3)
+              .map((l: Json) => ({ label: l.displayName ?? l.name, value: String(l.leaders[0].displayValue ?? ''), player: athlete(l.leaders[0].athlete, t.team) })),
+          ) ?? [],
+        injuries:
+          forTeam(summary?.injuries, id, (x) =>
+            (x.injuries ?? [])
+              .filter((i: Json) => i.athlete?.id)
+              .map((i: Json) => ({
+                player: athlete(i.athlete, t.team),
+                status: i.status ?? i.type?.description ?? '',
+                detail: [i.details?.side, i.details?.type].filter(Boolean).join(' ') || undefined,
+              })),
+          ) ?? [],
+        lastFive:
+          forTeam(summary?.lastFiveGames, id, (x) =>
+            (x.events ?? []).map((e: Json) => ({ result: e.gameResult, score: e.score, opponent: e.opponent?.abbreviation, atVs: e.atVs, date: e.gameDate })),
+          ) ?? [],
+      };
+    }),
   };
 }
 
