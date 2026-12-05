@@ -25,7 +25,7 @@ import type {
   UpcomingGame,
   GameLines,
   ScoreboardGame,
-  NewsItem,
+  InjuryItem,
   GamePreview,
 } from '@player-radar/shared';
 import { TtlCache } from './cache';
@@ -754,32 +754,35 @@ export async function getScoreboard(sport: string, league: string, date: string,
   });
 }
 
-// ---------------------------------------------------------------- news
+// ---------------------------------------------------------------- injuries
 
-const INJURY = /\binjur|\bruled out\b|\bout for\b|questionable|doubtful|sidelined|\btorn\b|sprain|strain|surgery|concussion|day-to-day|\bIL\b|injured list|\bIR\b/i;
-
-/** A league's latest headlines from ESPN, injury news flagged, stories ahead of game previews and recaps. */
-export async function getNews(sport: string, league: string): Promise<NewsItem[]> {
-  const raw = await cached(`${SITE}/${seg(sport)}/${seg(league)}/news?limit=25`, 10 * MINUTE);
-  const items: NewsItem[] = (raw?.articles ?? [])
-    .filter((a: Json) => a.headline && !a.premium)
-    .map((a: Json): NewsItem => {
-      const text = `${a.headline} ${a.description ?? ''}`;
-      const type = String(a.type ?? '');
-      const kind: NewsItem['kind'] = INJURY.test(text) ? 'injury' : type === 'Preview' ? 'preview' : type === 'Recap' ? 'recap' : 'news';
-      return {
-        id: String(a.id ?? a.headline),
+/** A league's latest injury reports from ESPN, newest first. */
+export async function getInjuries(sport: string, league: string): Promise<InjuryItem[]> {
+  const raw = await cached(`${SITE}/${seg(sport)}/${seg(league)}/injuries`, 10 * MINUTE);
+  const items: InjuryItem[] = [];
+  for (const team of raw?.injuries ?? []) {
+    for (const inj of team.injuries ?? []) {
+      const a = inj.athlete;
+      const link: string = a?.links?.[0]?.href ?? '';
+      const id = link.match(/\/id\/(\d+)/)?.[1];
+      const injury = toInjury({ injuries: [inj] });
+      if (!a || !id || !injury) continue;
+      items.push({
+        id: String(inj.id ?? `${id}-${inj.date}`),
         league,
-        headline: a.headline,
-        description: a.description,
-        published: a.published ?? a.lastModified,
-        image: a.images?.[0]?.url,
-        url: a.links?.web?.href,
-        kind,
-      };
-    });
-  const order = { injury: 0, news: 1, preview: 2, recap: 3 } as const;
-  return items
-    .sort((x, y) => order[x.kind] - order[y.kind] || (y.published ?? '').localeCompare(x.published ?? ''))
-    .slice(0, 10);
+        player: {
+          id,
+          sport,
+          league,
+          name: a.displayName,
+          shortName: a.shortName,
+          headshot: a.headshot?.href,
+          position: a.position?.abbreviation,
+          team: a.team ? { id: String(a.team.id), name: a.team.displayName ?? team.displayName, abbreviation: a.team.abbreviation, logo: a.team.logos?.[0]?.href } : undefined,
+        },
+        injury,
+      });
+    }
+  }
+  return items.sort((x, y) => (y.injury.date ?? '').localeCompare(x.injury.date ?? '')).slice(0, 15);
 }

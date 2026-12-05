@@ -793,12 +793,20 @@ body { -webkit-tap-highlight-color: transparent; }
 .news-strip::-webkit-scrollbar { display: none; }
 .news-card { flex: 0 0 min(280px, 78%); scroll-snap-align: start; display: flex; gap: 10px; align-items: center; padding: 8px; border-radius: 12px; background: var(--surface); border: 1px solid var(--border); color: inherit; min-width: 0; }
 .news-card:hover { border-color: var(--accent); }
-.news-card.injury { border-color: color-mix(in srgb, var(--loss) 45%, var(--border)); }
+.inj-card { flex-basis: min(300px, 84%); align-items: flex-start; }
+.inj-card.out { border-color: color-mix(in srgb, var(--loss) 45%, var(--border)); }
+.inj-card.questionable { border-color: color-mix(in srgb, #f5b82b 45%, var(--border)); }
+.inj-card .follow-btn { flex-shrink: 0; margin-left: auto; }
+.inj-head { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.inj-name { font-size: 0.86rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.inj-status { flex-shrink: 0; font-size: 0.64rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.04em; padding: 1px 6px; border-radius: 999px; }
+.inj-card.out .inj-status { color: var(--loss); background: color-mix(in srgb, var(--loss) 16%, transparent); }
+.inj-card.questionable .inj-status { color: #f5b82b; background: color-mix(in srgb, #f5b82b 16%, transparent); }
+.inj-note { font-size: 0.76rem; line-height: 1.3; color: var(--muted); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .news-card img { width: 56px; height: 56px; border-radius: 8px; object-fit: cover; flex-shrink: 0; background: var(--surface-raised); }
 .news-text { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
 .news-text strong { font-size: 0.82rem; line-height: 1.3; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .news-tag { font-size: 0.66rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: var(--dim); }
-.news-card.injury .news-tag { color: var(--loss); }
 
 /* ---------- Match preview (game not started) */
 .preview { display: flex; flex-direction: column; gap: 16px; }

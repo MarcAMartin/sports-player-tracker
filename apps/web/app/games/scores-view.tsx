@@ -5,7 +5,7 @@ import { LEAGUES, SPORT_EMOJI } from "@player-radar/shared";
 import { useAsync, useWatchlist } from "@player-radar/shared/react";
 import { ScoreCard, sortGames, trackedByTeam, trackedIn, ymd } from "@/components/ScoreCard";
 import { Empty, ErrorState, SkeletonCards } from "@/components/States";
-import { NewsStrip } from "@/components/NewsStrip";
+import { InjuryStrip } from "@/components/InjuryStrip";
 import { api } from "@/lib/api";
 
 const LEAGUE_KEY = "statline.games.league";
@@ -69,7 +69,7 @@ export function ScoresView() {
   const liveCount = shown.filter((g) => g.state === "in").length;
   // The day's headlines (injuries first) for each league on screen; today only.
   const leagueKeys = groups.map((x) => x.league.key).join(",");
-  const news = useAsync(() => (isToday && leagueKeys ? api.news(leagueKeys.split(",")) : Promise.resolve([])), [isToday, leagueKeys], { keepPrevious: true });
+  const injuries = useAsync(() => (isToday && leagueKeys ? api.injuries(leagueKeys.split(",")) : Promise.resolve([])), [isToday, leagueKeys], { keepPrevious: true });
 
   return (
     <div className="scores">
@@ -120,7 +120,7 @@ export function ScoresView() {
               <h2 className="tl-section-title">
                 {league.short} <span className="muted">· {list.length}</span>
               </h2>
-              <NewsStrip items={(news.data ?? []).filter((n) => n.league === league.key)} />
+              <InjuryStrip items={(injuries.data ?? []).filter((n) => n.league === league.key)} />
               <div className="score-grid">
                 {list.map((g) => (
                   <ScoreCard key={g.id} g={g} tracked={trackedIn(g, byTeam)} />

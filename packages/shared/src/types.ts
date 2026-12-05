@@ -260,17 +260,12 @@ export interface ScoreboardGame {
   odds?: GameOdds;
 }
 
-/** A league headline (ESPN news), for the strip above each league on the Games page. */
-export interface NewsItem {
+/** One player's injury report, for the strip above each league on the Games page. */
+export interface InjuryItem {
   id: string;
   league: string;
-  headline: string;
-  description?: string;
-  published: string;
-  image?: string;
-  url?: string;
-  /** "injury" for injury news, "preview" / "recap" for game stories, else "news". */
-  kind: 'injury' | 'news' | 'preview' | 'recap';
+  player: PlayerSummary;
+  injury: InjuryReport;
 }
 
 // ---------------------------------------------------------------- box score

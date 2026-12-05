@@ -6,7 +6,7 @@ import type {
   TimelineEvent,
   TodayGame,
   ScoreboardGame,
-  NewsItem,
+  InjuryItem,
   UpcomingGame,
   ScheduleGame,
   GameLines,
@@ -101,7 +101,7 @@ export function createApiClient({ baseUrl, getToken, onUnauthorized, timeoutMs =
     lines: (sport: string, league: string, eventIds: string[]) =>
       request<GameLines[]>(`/api/lines/${encodeURIComponent(sport)}/${encodeURIComponent(league)}?ids=${eventIds.map(encodeURIComponent).join(',')}`),
     /** Latest headlines per league (newest first, up to 10 each). */
-    news: (leagues: string[]) => request<NewsItem[]>(`/api/news?leagues=${leagues.map(encodeURIComponent).join(',')}`),
+    injuries: (leagues: string[]) => request<InjuryItem[]>(`/api/injuries?leagues=${leagues.map(encodeURIComponent).join(',')}`),
     /** Every game on a day (YYYYMMDD), optionally only some leagues. */
     scoreboard: (date: string, leagues?: string[], signal?: AbortSignal) =>
       request<ScoreboardGame[]>(

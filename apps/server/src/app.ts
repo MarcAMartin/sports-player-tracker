@@ -3,7 +3,7 @@ import express, { type NextFunction, type Request, type Response } from 'express
 import { LEAGUES, findLeague, type FeedCard, type PlayerSummary, type ScheduleGame, type TimelineEvent, type TodayGame } from '@player-radar/shared';
 import { createAuth } from './auth';
 import { HttpError } from './errors';
-import { UpstreamError, getBoxScore, getGameLog, getPlayer, getRoster, getGameLines, getGamesInWindow, getNews, getScoreboard, getTeams, getUpcomingGames, searchPlayers } from './espn';
+import { UpstreamError, getBoxScore, getGameLog, getPlayer, getRoster, getGameLines, getGamesInWindow, getInjuries, getScoreboard, getTeams, getUpcomingGames, searchPlayers } from './espn';
 import { createMailer, type Mailer } from './mailer';
 import { createFileStorage, type Storage } from './storage';
 
@@ -268,14 +268,14 @@ export function createApp({ dataDir, storage = createFileStorage(dataDir), corsO
     res.json(lines.filter(Boolean));
   });
 
-  // Latest headlines per league: /api/news?leagues=nba,nfl (default: all).
-  app.get('/api/news', async (req, res) => {
+  // Latest injury reports per league: /api/injuries?leagues=nba,nfl (default: all).
+  app.get('/api/injuries', async (req, res) => {
     const wanted = String(req.query.leagues ?? '')
       .split(',')
       .map((x) => x.trim().toLowerCase())
       .filter(Boolean);
     const leagues = wanted.length ? LEAGUES.filter((l) => wanted.includes(l.key)) : LEAGUES;
-    const perLeague = await mapLimit(leagues, 5, (l) => getNews(l.sport, l.key).catch(() => []));
+    const perLeague = await mapLimit(leagues, 5, (l) => getInjuries(l.sport, l.key).catch(() => []));
     res.set('Cache-Control', 'public, max-age=300');
     res.json(perLeague.flat());
   });
