@@ -1,62 +1,73 @@
-import { Link } from 'expo-router';
-import { useEffect } from 'react';
+import { router } from 'expo-router';
+import { useEffect, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
+import { groupByDay } from '@player-radar/shared';
 import { useAsync, useWatchlist } from '@player-radar/shared/react';
-import { FeedCard } from '@/components/feed-card';
+import { Chips } from '@/components/chips';
 import { Screen } from '@/components/screen';
 import { Empty, ErrorView, Loading } from '@/components/states';
 import { T } from '@/components/text';
+import { TimelineItem } from '@/components/timeline-item';
 import { api } from '@/lib/api';
 import { palette } from '@/lib/theme';
 
-const SUGGESTIONS = ['LeBron James', 'Patrick Mahomes', 'Shohei Ohtani', 'Connor McDavid', 'Caitlin Clark', 'Lionel Messi'];
+const FILTERS = [
+  { key: 'all', label: 'All' },
+  { key: 'game', label: 'Games' },
+  { key: 'news', label: 'News' },
+];
 
-export default function RadarScreen() {
+export default function TimelineScreen() {
   const { entries, ready } = useWatchlist();
   const signature = entries.map((e) => `${e.league}:${e.id}`).join(',');
-  const feed = useAsync(() => api.feed(), [signature], { keepPrevious: true });
-  const { reload } = feed;
+  const timeline = useAsync(() => api.timeline(), [signature], { keepPrevious: true });
+  const [filter, setFilter] = useState('all');
+  const { reload } = timeline;
 
   useEffect(() => {
     const id = setInterval(reload, 120_000);
     return () => clearInterval(id);
   }, [reload]);
 
+  const events = (timeline.data ?? []).filter((e) => filter === 'all' || e.type === filter);
+
   return (
-    <Screen
-      title="Your Radar"
-      subtitle={entries.length ? `Tracking ${entries.length} player${entries.length === 1 ? '' : 's'}` : 'Players you track show up here'}
-      refreshing={feed.loading && !!feed.data}
-      onRefresh={reload}>
-      {feed.error && !feed.data ? (
-        <ErrorView error={feed.error} onRetry={reload} />
-      ) : !ready || (feed.loading && !feed.data) ? (
-        <Loading label="Scanning" />
-      ) : feed.data?.length ? (
-        feed.data.map((card) => <FeedCard key={`${card.player.league}:${card.player.id}`} card={card} />)
-      ) : (
-        <Empty title="Your radar is empty">
+    <Screen title="Timeline" subtitle="Games and news from players you track" refreshing={timeline.loading && !!timeline.data} onRefresh={reload}>
+      <Chips options={FILTERS} value={filter} onChange={setFilter} />
+      {timeline.error && !timeline.data ? (
+        <ErrorView error={timeline.error} onRetry={reload} />
+      ) : !ready || (timeline.loading && !timeline.data) ? (
+        <Loading label="Building your timeline" />
+      ) : entries.length === 0 ? (
+        <Empty title="Nothing here yet">
           <T variant="muted" style={{ textAlign: 'center' }}>
-            Search for an athlete and tap + to track them. Try:
+            Track a few players and their games and headlines will show up here.
           </T>
-          <View style={styles.suggestions}>
-            {SUGGESTIONS.map((s) => (
-              <Link key={s} href={{ pathname: '/search', params: { q: s } }} asChild>
-                <Pressable style={styles.chip}>
-                  <T variant="small" style={{ color: palette.text, fontWeight: '600' }}>
-                    {s}
-                  </T>
-                </Pressable>
-              </Link>
-            ))}
-          </View>
+          <Pressable style={styles.cta} onPress={() => router.navigate('/tracker')}>
+            <T style={{ color: palette.bg, fontWeight: '800' }}>Find players to track</T>
+          </Pressable>
         </Empty>
+      ) : events.length === 0 ? (
+        <Empty title="No recent activity" />
+      ) : (
+        groupByDay(events).map((g) => (
+          <View key={g.day} style={{ gap: 8 }}>
+            <T variant="label" style={{ paddingHorizontal: 16 }}>
+              {g.day}
+            </T>
+            <View style={styles.rail}>
+              {g.items.map((e) => (
+                <TimelineItem key={e.id} e={e} />
+              ))}
+            </View>
+          </View>
+        ))
       )}
     </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  suggestions: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, justifyContent: 'center' },
-  chip: { paddingHorizontal: 12, paddingVertical: 7, borderRadius: 999, borderWidth: 1, borderColor: palette.border, backgroundColor: palette.surface },
+  rail: { gap: 8, borderLeftWidth: 2, borderLeftColor: palette.border, marginLeft: 20 },
+  cta: { backgroundColor: palette.accent, borderRadius: 999, paddingHorizontal: 18, paddingVertical: 11 },
 });

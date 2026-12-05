@@ -10,20 +10,16 @@ export default function AppTabs() {
       iconColor={{ default: palette.textMuted, selected: palette.accent }}
       labelStyle={{ default: { color: palette.textMuted }, selected: { color: palette.accent } }}>
       <NativeTabs.Trigger name="index">
-        <NativeTabs.Trigger.Label>Radar</NativeTabs.Trigger.Label>
+        <NativeTabs.Trigger.Label>Timeline</NativeTabs.Trigger.Label>
+        <NativeTabs.Trigger.Icon sf="list.bullet.below.rectangle" md="view_timeline" />
+      </NativeTabs.Trigger>
+      <NativeTabs.Trigger name="tracker">
+        <NativeTabs.Trigger.Label>Tracker</NativeTabs.Trigger.Label>
         <NativeTabs.Trigger.Icon sf="dot.radiowaves.left.and.right" md="radar" />
       </NativeTabs.Trigger>
-      <NativeTabs.Trigger name="search">
-        <NativeTabs.Trigger.Label>Search</NativeTabs.Trigger.Label>
-        <NativeTabs.Trigger.Icon sf="magnifyingglass" md="search" />
-      </NativeTabs.Trigger>
-      <NativeTabs.Trigger name="browse">
-        <NativeTabs.Trigger.Label>Browse</NativeTabs.Trigger.Label>
-        <NativeTabs.Trigger.Icon sf="sportscourt" md="sports" />
-      </NativeTabs.Trigger>
-      <NativeTabs.Trigger name="news">
-        <NativeTabs.Trigger.Label>News</NativeTabs.Trigger.Label>
-        <NativeTabs.Trigger.Icon sf="newspaper" md="newspaper" />
+      <NativeTabs.Trigger name="settings">
+        <NativeTabs.Trigger.Label>Settings</NativeTabs.Trigger.Label>
+        <NativeTabs.Trigger.Icon sf="gearshape" md="settings" />
       </NativeTabs.Trigger>
     </NativeTabs>
   );

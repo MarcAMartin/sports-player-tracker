@@ -1,5 +1,8 @@
 import Constants from 'expo-constants';
-import { createApiClient } from '@player-radar/shared';
+import * as SecureStore from 'expo-secure-store';
+import { Platform } from 'react-native';
+import { createApiClient, createSessionHolder } from '@player-radar/shared';
+import type { SessionStorage } from '@player-radar/shared/react';
 
 const PORT = 4000;
 
@@ -17,7 +20,27 @@ function resolveApiUrl(): string {
 
 export const API_URL = resolveApiUrl();
 
+/** In-memory session token, kept in sync with secure storage by <AuthProvider>. */
+export const session = createSessionHolder();
+
 export const api = createApiClient({
   baseUrl: API_URL,
-  token: process.env.EXPO_PUBLIC_API_TOKEN || undefined,
+  getToken: () => session.token,
+  onUnauthorized: () => session.onExpired(),
 });
+
+const KEY = 'player-radar.session';
+
+/** Session is kept in the iOS Keychain / Android Keystore (localStorage when running on the web). */
+export const secureStorage: SessionStorage =
+  Platform.OS === 'web'
+    ? {
+        get: async () => globalThis.localStorage?.getItem(KEY) ?? null,
+        set: async (v) => globalThis.localStorage?.setItem(KEY, v),
+        remove: async () => globalThis.localStorage?.removeItem(KEY),
+      }
+    : {
+        get: () => SecureStore.getItemAsync(KEY),
+        set: (v) => SecureStore.setItemAsync(KEY, v),
+        remove: () => SecureStore.deleteItemAsync(KEY),
+      };

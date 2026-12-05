@@ -10,16 +10,13 @@ export default function AppTabs() {
       <TabList asChild>
         <View style={styles.bar}>
           <TabTrigger name="index" href="/" asChild>
-            <TabButton>Radar</TabButton>
+            <TabButton>Timeline</TabButton>
           </TabTrigger>
-          <TabTrigger name="search" href="/search" asChild>
-            <TabButton>Search</TabButton>
+          <TabTrigger name="tracker" href="/tracker" asChild>
+            <TabButton>Tracker</TabButton>
           </TabTrigger>
-          <TabTrigger name="browse" href="/browse" asChild>
-            <TabButton>Browse</TabButton>
-          </TabTrigger>
-          <TabTrigger name="news" href="/news" asChild>
-            <TabButton>News</TabButton>
+          <TabTrigger name="settings" href="/settings" asChild>
+            <TabButton>Settings</TabButton>
           </TabTrigger>
         </View>
       </TabList>

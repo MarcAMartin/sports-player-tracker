@@ -2,6 +2,11 @@
 
 Track your favorite athletes across the NBA, WNBA, NFL, MLB, NHL, college and soccer leagues: season stats, a "season vs career" radar chart, recent game logs, upcoming games and news.
 
+- **Timeline**: every game and headline from the players you track, newest first.
+- **Tracker**: search-as-you-type to add players, plus a card per tracked player.
+- **Settings**: your account, server connection status, sign out.
+- **Login**: email + password, then a 6-digit code emailed to you (two-factor).
+
 One codebase, three apps, all in TypeScript:
 
 | Path | What it is | Runs on |
@@ -17,7 +22,7 @@ One codebase, three apps, all in TypeScript:
  Website (Vercel) ─┘         └─ data/watchlist.json
 ```
 
-The watchlist lives on the server, so tracking a player on your phone shows up on the website too.
+Accounts and watchlists live on the server, so tracking a player on your phone shows up on the website too.
 
 ---
 
@@ -37,8 +42,43 @@ Start the API and the website together:
 npm run dev
 ```
 
-- API: http://localhost:4000 (try http://localhost:4000/api/search?q=lebron)
-- Website: http://localhost:3000
+- API: http://localhost:4000 (http://localhost:4000/api/health should say `"ok": true`)
+- Website: http://localhost:3000. Click **Create an account**.
+
+**Where's my code?** Until you set up email (see below), the 6-digit sign-in code is printed in the terminal running the server, in a box like this:
+
+```
+┌──────────────────────────────────────────────┐
+│  📧 SIGNUP code for you@example.com
+│     482913
+```
+
+### Email the sign-in codes
+
+Copy `apps/server/.env.example` to `apps/server/.env` and fill in the SMTP settings. With Gmail:
+
+1. Turn on 2-Step Verification for your Google account.
+2. Create an App Password at https://myaccount.google.com/apppasswords.
+3. Set:
+
+   ```
+   SMTP_HOST=smtp.gmail.com
+   SMTP_PORT=587
+   SMTP_USER=you@gmail.com
+   SMTP_PASS=<the 16-character app password>
+   MAIL_FROM=Player Radar <you@gmail.com>
+   ```
+
+4. Restart the server. On startup it prints "Sign-in codes are emailed via smtp.gmail.com".
+
+Any SMTP provider works (iCloud, Outlook, SendGrid, Resend, Postmark…).
+
+### If the app loads but no data shows up
+
+- Open **Settings** in the app. **Server → Status** shows whether it can reach the API and the exact address it's using.
+- Make sure the server terminal is running and shows a line for each request (e.g. `GET /api/search?q=lebron → 200`). If no lines appear, requests aren't reaching it.
+- On a phone: it must be on the same Wi-Fi as the Mac mini. If macOS asks whether to allow incoming connections for `node`, click **Allow** (System Settings → Network → Firewall).
+- `Port 4000 is already in use`: another copy of the server is running. Stop it or set `PORT` in `apps/server/.env`.
 
 Or run them separately: `npm run server`, `npm run web`.
 
@@ -83,7 +123,9 @@ pm2 save && pm2 startup
 
 (`pm2 startup` prints one command to run so the API restarts after a reboot.)
 
-Optional settings go in `apps/server/.env` (copy `apps/server/.env.example`): `PORT`, `API_TOKEN`, `CORS_ORIGINS`, `DATA_DIR`.
+Settings go in `apps/server/.env` (copy `apps/server/.env.example`): `PORT`, `CORS_ORIGINS`, `DATA_DIR` and the `SMTP_*` email settings.
+
+All data (accounts, sessions, watchlists) is stored as JSON files in `apps/server/data/`. Back up that folder to keep your accounts.
 
 ---
 
@@ -105,14 +147,13 @@ The website on Vercel is served over HTTPS, so browsers will only call an **HTTP
 
 **Option B: Cloudflare Tunnel.** `cloudflared tunnel --url http://localhost:4000` gives you a quick random URL. Set up a *named* tunnel if you want a stable one on your own domain.
 
-Once it's public, lock it down in `apps/server/.env`:
+Everything except `/api/health` requires a signed-in account. Once the API is public, also limit which websites may call it, in `apps/server/.env`:
 
 ```
-API_TOKEN=some-long-random-string
 CORS_ORIGINS=https://your-app.vercel.app,http://localhost:3000
 ```
 
-> `API_TOKEN` is a light shared-secret check. It's sent from the browser, so anyone who inspects the website can find it. It keeps casual traffic out; it's not real user authentication.
+Anyone who finds the URL can create an account, so set up real email (above) so sign-ups have to confirm a working address.
 
 ---
 
@@ -122,8 +163,7 @@ CORS_ORIGINS=https://your-app.vercel.app,http://localhost:3000
 2. Set **Root Directory** to `apps/web`. Vercel detects Next.js and installs the npm workspace from the repo root automatically.
 3. Add environment variables:
    - `NEXT_PUBLIC_API_URL`: your tunnel URL from step 3, e.g. `https://mac-mini.tailnet.ts.net`
-   - `NEXT_PUBLIC_API_TOKEN`: the same value as `API_TOKEN` (if you set one)
-4. Deploy. These values are built into the site, so **redeploy after changing them**.
+4. Deploy. The value is built into the site, so **redeploy after changing it**.
 
 ---
 
@@ -139,15 +179,26 @@ cd apps/mobile
 npx eas-cli@latest build --profile preview --platform ios
 ```
 
-For standalone builds, create `apps/mobile/.env` with `EXPO_PUBLIC_API_URL=<your https tunnel URL>` (and `EXPO_PUBLIC_API_TOKEN` if used). Release builds block plain-HTTP LAN addresses, so use the HTTPS tunnel. App Store/TestFlight distribution needs an Apple Developer account; Android APKs can be installed directly.
+For standalone builds, create `apps/mobile/.env` with `EXPO_PUBLIC_API_URL=<your https tunnel URL>`. Release builds block plain-HTTP LAN addresses, so use the HTTPS tunnel. App Store/TestFlight distribution needs an Apple Developer account; Android APKs can be installed directly.
 
 ---
 
 ## API reference
 
+All routes except `/api/health` and the sign-in routes need `Authorization: Bearer <session token>`.
+
 | Method | Path | Description |
 | --- | --- | --- |
-| GET | `/api/health` | Health check (no token needed) |
+| GET | `/api/health` | Health check (public) |
+| POST | `/api/auth/signup` | `{name, email, password}` → emails a code, returns a challenge |
+| POST | `/api/auth/login` | `{email, password}` → emails a code, returns a challenge |
+| POST | `/api/auth/verify` | `{challengeId, code}` → `{token, user}` |
+| POST | `/api/auth/resend` | `{challengeId}` → sends a fresh code |
+| POST | `/api/auth/forgot` | `{email}` → emails a reset code |
+| POST | `/api/auth/reset` | `{challengeId, code, password}` → `{token, user}` |
+| GET / PATCH | `/api/auth/me` | Current user / change name |
+| POST | `/api/auth/logout` | End this session |
+| GET | `/api/timeline` | Recent games + news for tracked players, newest first |
 | GET | `/api/leagues` | Supported leagues |
 | GET | `/api/search?q=&league=` | Search players |
 | GET | `/api/players/:sport/:league/:id` | Bio, season highlights, splits, next/last game, news |

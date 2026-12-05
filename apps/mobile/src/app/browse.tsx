@@ -18,7 +18,7 @@ export default function BrowseScreen() {
   const teams = useAsync(() => api.teams(league), [league]);
 
   return (
-    <Screen title="Browse">
+    <Screen tab={false}>
       <Chips options={OPTIONS} value={league} onChange={setLeague} />
       {teams.error ? (
         <ErrorView error={teams.error} onRetry={teams.reload} />
