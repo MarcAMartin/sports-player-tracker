@@ -1,6 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import { playerKey, type ApiClient } from "../client";
-import type { FeedCard, PlayerSummary, TimelineEvent, WatchlistEntry } from "../types";
+import type { FeedCard, PlayerSummary, TimelineEvent, TodayGame, WatchlistEntry } from "../types";
 
 /** Device-local storage for a guest's tracked players (localStorage in the browser). */
 export interface LocalWatchlistStore {
@@ -20,6 +20,7 @@ interface WatchlistValue {
   /** Feed cards / timeline for the tracked players, from whichever endpoint fits the mode. */
   loadFeed: () => Promise<FeedCard[]>;
   loadTimeline: () => Promise<TimelineEvent[]>;
+  loadToday: () => Promise<TodayGame[]>;
 }
 
 const Ctx = createContext<WatchlistValue | null>(null);
@@ -128,9 +129,14 @@ export function WatchlistProvider({
     [api, local, entries],
   );
 
+  const loadToday = useCallback(
+    () => (local ? (entries.length ? api.publicToday(entries) : Promise.resolve([])) : api.today()),
+    [api, local, entries],
+  );
+
   const value = useMemo<WatchlistValue>(
-    () => ({ mode: local ? "local" : "account", entries, ready, error, isFollowing, toggle, refresh, loadFeed, loadTimeline }),
-    [local, entries, ready, error, isFollowing, toggle, refresh, loadFeed, loadTimeline],
+    () => ({ mode: local ? "local" : "account", entries, ready, error, isFollowing, toggle, refresh, loadFeed, loadTimeline, loadToday }),
+    [local, entries, ready, error, isFollowing, toggle, refresh, loadFeed, loadTimeline, loadToday],
   );
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

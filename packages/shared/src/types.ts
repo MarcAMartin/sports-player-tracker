@@ -49,6 +49,7 @@ export interface StatTable {
 }
 
 export interface GameCompetitor {
+  id?: string;
   abbreviation?: string;
   name?: string;
   logo?: string;
@@ -165,4 +166,31 @@ export interface TimelineEvent {
   game: GameLogEntry;
   /** Column labels for `game.values`. */
   labels: string[];
+}
+
+// ---------------------------------------------------------------- today / live
+
+/** One box-score category for a player in a single game (NFL/MLB split stats by category). */
+export interface TodayStatLine {
+  category?: string;
+  labels: string[];
+  values: string[];
+}
+
+/** A tracked player's game today: live, finished or still to come. */
+export interface TodayGame {
+  id: string;
+  eventId: string;
+  player: PlayerSummary;
+  /** 'pre' | 'in' | 'post' */
+  state: 'pre' | 'in' | 'post';
+  date: string;
+  /** "6:27 - 4th", "Final", "7:30 PM ET"… */
+  statusText: string;
+  competitors: GameCompetitor[];
+  /** The player's team id, to tell which competitor is theirs. */
+  teamId?: string;
+  stats: TodayStatLine[];
+  didNotPlay?: boolean;
+  url?: string;
 }

@@ -3,6 +3,7 @@ import type {
   AuthSession,
   FeedCard,
   TimelineEvent,
+  TodayGame,
   User,
   GameLog,
   League,
@@ -99,11 +100,14 @@ export function createApiClient({ baseUrl, getToken, onUnauthorized, timeoutMs =
       }),
     feed: () => request<FeedCard[]>('/api/feed'),
     timeline: () => request<TimelineEvent[]>('/api/timeline'),
+    today: () => request<TodayGame[]>('/api/today'),
     /** Guest versions: the tracked list lives in the browser and is sent along. */
     publicFeed: (players: PlayerSummary[]) =>
       request<FeedCard[]>('/api/public/feed', { method: 'POST', body: JSON.stringify({ players }) }),
     publicTimeline: (players: PlayerSummary[]) =>
       request<TimelineEvent[]>('/api/public/timeline', { method: 'POST', body: JSON.stringify({ players }) }),
+    publicToday: (players: PlayerSummary[]) =>
+      request<TodayGame[]>('/api/public/today', { method: 'POST', body: JSON.stringify({ players }) }),
 
     auth: {
       signup: (body: { name: string; email: string; password: string }) =>

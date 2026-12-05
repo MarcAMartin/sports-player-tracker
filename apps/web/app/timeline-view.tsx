@@ -2,16 +2,36 @@
 
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
-import { boxScore, formatGameDate, leagueLabel, playerKey, timeAgo, type PlayerSummary, type TimelineEvent } from "@player-radar/shared";
+import {
+  boxScore,
+  formatGameDate,
+  leagueLabel,
+  liveLine,
+  playerKey,
+  timeAgo,
+  type PlayerSummary,
+  type TimelineEvent,
+  type TodayGame,
+} from "@player-radar/shared";
 import { useAsync, useWatchlist } from "@player-radar/shared/react";
 import { Avatar, TeamLogo } from "@/components/Avatar";
 import { Empty, ErrorState, SkeletonCards } from "@/components/States";
 import { playerHref } from "@/lib/links";
 
 export function TimelineView() {
-  const { entries, ready, loadTimeline } = useWatchlist();
+  const { entries, ready, loadTimeline, loadToday } = useWatchlist();
   const signature = entries.map((e) => `${e.league}:${e.id}`).join(",");
   const timeline = useAsync(() => loadTimeline(), [signature], { keepPrevious: true });
+  const today = useAsync(() => loadToday(), [signature], { keepPrevious: true });
+  const todayGames = today.data ?? [];
+  const anyLive = todayGames.some((g) => g.state === "in");
+  const reloadToday = today.reload;
+
+  // Live box scores refresh every 30 seconds while a tracked player is on the court/field.
+  useEffect(() => {
+    const id = setInterval(reloadToday, anyLive ? 30_000 : 120_000);
+    return () => clearInterval(id);
+  }, [reloadToday, anyLive]);
   const [filter, setFilter] = useState("all");
   const { reload } = timeline;
 
@@ -22,14 +42,22 @@ export function TimelineView() {
 
   const leagues = [...new Set(entries.map((e) => e.league))];
   const groups = useMemo(() => groupByPlayer(entries, timeline.data ?? []), [entries, timeline.data]);
-  const shown = groups.filter((g) => filter === "all" || g.player.league === filter);
+  const inLeague = (p: PlayerSummary) => filter === "all" || p.league === filter;
+  const live = todayGames.filter((g) => g.state === "in" && inLeague(g.player));
+  const finals = todayGames.filter((g) => g.state === "post" && inLeague(g.player));
+  const later = todayGames.filter((g) => g.state === "pre" && inLeague(g.player));
+  const liveKeys = new Set(live.map((g) => playerKey(g.player)));
+  // Players in a live game first, then most recently active.
+  const shown = groups
+    .filter((g) => inLeague(g.player))
+    .sort((a, b) => Number(liveKeys.has(playerKey(b.player))) - Number(liveKeys.has(playerKey(a.player))));
 
   return (
     <>
       <section className="page-head">
         <div>
           <h1>Timeline</h1>
-          <p className="muted">The {entries.length || ""} player{entries.length === 1 ? "" : "s"} you track, most recently active first. Tap a player to see more games.</p>
+          <p className="muted">The {entries.length || ""} player{entries.length === 1 ? "" : "s"} you track, live games first, then today&apos;s finals and recent games.</p>
         </div>
         {leagues.length > 1 && (
           <div className="chip-row">
@@ -54,11 +82,37 @@ export function TimelineView() {
           </Link>
         </Empty>
       ) : (
-        <div className="pt-list">
-          {shown.map((g) => (
-            <PlayerTimeline key={playerKey(g.player)} group={g} />
-          ))}
-        </div>
+        <>
+          {live.length > 0 && (
+            <TodaySection title="Live now" live>
+              {live.map((g) => (
+                <TodayCard key={g.id} g={g} />
+              ))}
+            </TodaySection>
+          )}
+          {finals.length > 0 && (
+            <TodaySection title="Earlier today">
+              {finals.map((g) => (
+                <TodayCard key={g.id} g={g} />
+              ))}
+            </TodaySection>
+          )}
+          {later.length > 0 && (
+            <TodaySection title="Later today">
+              {later.map((g) => (
+                <TodayCard key={g.id} g={g} />
+              ))}
+            </TodaySection>
+          )}
+          <section className="tl-section">
+            {todayGames.length > 0 && <h2 className="tl-section-title">Recent games</h2>}
+            <div className="pt-list">
+              {shown.map((g) => (
+                <PlayerTimeline key={playerKey(g.player)} group={g} live={liveKeys.has(playerKey(g.player))} />
+              ))}
+            </div>
+          </section>
+        </>
       )}
     </>
   );
@@ -83,7 +137,77 @@ function groupByPlayer(entries: PlayerSummary[], events: TimelineEvent[]): Playe
   return groups.sort((a, b) => (b.games[0]?.date ?? "").localeCompare(a.games[0]?.date ?? ""));
 }
 
-function PlayerTimeline({ group }: { group: PlayerGroup }) {
+function TodaySection({ title, live = false, children }: { title: string; live?: boolean; children: React.ReactNode }) {
+  return (
+    <section className="tl-section">
+      <h2 className={`tl-section-title ${live ? "live" : ""}`}>
+        {live && <span className="live-dot" aria-hidden />}
+        {title}
+      </h2>
+      <div className="today-grid">{children}</div>
+    </section>
+  );
+}
+
+/** Score + the player's box-score line for a game today (live, final or upcoming). */
+function TodayCard({ g }: { g: TodayGame }) {
+  const { player } = g;
+  const mine = g.competitors.find((c) => c.id === g.teamId);
+  const resultClass = g.state === "post" && mine?.winner != null ? (mine.winner ? "win" : "loss") : "";
+  const away = g.competitors.find((c) => c.homeAway === "away") ?? g.competitors[0];
+  const home = g.competitors.find((c) => c.homeAway === "home") ?? g.competitors[1];
+  const time = g.state === "pre" ? new Date(g.date).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }) : g.statusText;
+
+  return (
+    <Link href={playerHref(player)} className={`today-card ${g.state}`}>
+      <div className="today-head">
+        <Avatar name={player.name} src={player.headshot} color={player.team?.color} size={44} />
+        <span className="pt-name">
+          <strong>{player.name}</strong>
+          <span className="muted small">
+            {[player.team?.abbreviation, leagueLabel(player.league)].filter(Boolean).join(" · ")}
+          </span>
+        </span>
+        <span className={`today-status ${g.state}`}>
+          {g.state === "in" && <span className="live-dot" aria-hidden />}
+          {g.state === "post" && resultClass ? `${resultClass === "win" ? "W" : "L"} · ` : ""}
+          {time}
+        </span>
+      </div>
+
+      <div className="today-score">
+        {[away, home].filter(Boolean).map((c, i) => (
+          <span key={c!.id ?? i} className={`today-team ${c!.id === g.teamId ? "mine" : ""}`}>
+            <TeamLogo src={c!.logo} alt="" size={22} />
+            <span>{c!.abbreviation}</span>
+            {c!.score != null && <b>{c!.score}</b>}
+          </span>
+        ))}
+      </div>
+
+      {g.state === "pre" ? null : g.didNotPlay ? (
+        <p className="muted small today-dnp">Did not play</p>
+      ) : g.stats.length ? (
+        g.stats.map((line, i) => (
+          <div key={i} className="today-line">
+            {line.category && <span className="today-cat">{line.category}</span>}
+            <div className="tl-stats">
+              {liveLine(line.labels, line.values, g.stats.length > 1 ? 4 : 6).map((s) => (
+                <span key={s.label}>
+                  <b>{s.value}</b> {s.label}
+                </span>
+              ))}
+            </div>
+          </div>
+        ))
+      ) : (
+        <p className="muted small today-dnp">{g.state === "in" ? "No stats yet" : "No box score available"}</p>
+      )}
+    </Link>
+  );
+}
+
+function PlayerTimeline({ group, live = false }: { group: PlayerGroup; live?: boolean }) {
   const [open, setOpen] = useState(false);
   const { player, games } = group;
   const [latest, ...older] = games;
@@ -96,7 +220,10 @@ function PlayerTimeline({ group }: { group: PlayerGroup }) {
         <Link href={playerHref(player)} className="pt-who">
           <Avatar name={player.name} src={player.headshot} color={player.team?.color} size={52} />
           <span className="pt-name">
-            <strong>{player.name}</strong>
+            <strong>
+              {player.name}
+              {live && <span className="live-badge">LIVE</span>}
+            </strong>
             <span className="muted small">
               {meta}
               {latest && ` · played ${timeAgo(latest.date)}`}

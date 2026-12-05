@@ -77,3 +77,17 @@ export function groupByDay<T extends { date: string }>(items: T[]): { day: strin
   }
   return groups;
 }
+
+const LIVE_COLS = [
+  'PTS', 'REB', 'AST', 'FG', '3PT', 'STL', 'BLK', 'MIN', // basketball
+  'C/ATT', 'CAR', 'REC', 'YDS', 'TD', 'INT', 'SACKS', 'TOT', // football
+  'H-AB', 'R', 'H', 'HR', 'RBI', 'BB', 'IP', 'ER', 'K', // baseball
+  'G', 'A', 'SOG', 'SV', 'TOI', 'SH', 'ST', // hockey / soccer
+];
+
+/** The columns worth showing for a live / today stat line, in a sensible order. */
+export function liveLine(labels: string[] = [], values: string[] = [], max = 6): { label: string; value: string }[] {
+  const picks = LIVE_COLS.map((w) => labels.indexOf(w)).filter((i) => i >= 0 && values[i] != null && values[i] !== '');
+  const idx = picks.length ? picks.slice(0, max) : labels.slice(0, max).map((_, i) => i);
+  return idx.map((i) => ({ label: labels[i], value: values[i] }));
+}

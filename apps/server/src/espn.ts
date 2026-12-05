@@ -14,6 +14,8 @@ import type {
   StatHighlight,
   StatTable,
   TeamRef,
+  TodayGame,
+  TodayStatLine,
 } from '@player-radar/shared';
 import { TtlCache } from './cache';
 
@@ -264,4 +266,92 @@ export async function getRoster(sport: string, league: string, teamId: string): 
   const roster = toRoster(await cached(`${SITE}/${seg(sport)}/${seg(league)}/teams/${seg(teamId)}/roster`, 60 * MINUTE));
   for (const g of roster.groups) for (const p of g.players) Object.assign(p, { sport, league, team: roster.team });
   return roster;
+}
+
+// ---------------------------------------------------------------- today / live games
+
+const HOUR = 60 * MINUTE;
+
+/** Pull one athlete's lines out of a game summary's box score (all sports ESPN covers). */
+export function athleteLines(summary: Json, athleteId: string): { stats: TodayStatLine[]; didNotPlay?: boolean; found: boolean } {
+  const stats: TodayStatLine[] = [];
+  let found = false;
+  let didNotPlay: boolean | undefined;
+  for (const team of summary?.boxscore?.players ?? []) {
+    const cats: Json[] = team.statistics ?? [];
+    for (const cat of cats) {
+      const a = (cat.athletes ?? []).find((x: Json) => String(x.athlete?.id) === athleteId);
+      if (!a) continue;
+      found = true;
+      if (a.didNotPlay) didNotPlay = true;
+      if (!a.stats?.length) continue;
+      stats.push({
+        category: cats.length > 1 ? cat.text ?? prettyGroup(String(cat.name ?? '')) : undefined,
+        labels: cat.labels ?? [],
+        values: a.stats.map(String),
+      });
+    }
+  }
+  // Soccer summaries list players under rosters[] instead of boxscore.players.
+  if (!found) {
+    for (const team of summary?.rosters ?? []) {
+      const a = (team.roster ?? []).find((x: Json) => String(x.athlete?.id) === athleteId);
+      if (!a) continue;
+      found = true;
+      const list: Json[] = (a.stats ?? []).filter((x: Json) => x.abbreviation && x.displayValue != null);
+      if (list.length) stats.push({ labels: list.map((x) => x.abbreviation), values: list.map((x) => String(x.displayValue)) });
+      if (a.starter === false && a.subbedIn === false) didNotPlay = true;
+    }
+  }
+  return { stats, didNotPlay, found };
+}
+
+/** Today's game (live, final or upcoming) for a player, or null if their team doesn't play today. */
+export async function getTodayGame(player: PlayerSummary, teamId: string | undefined): Promise<TodayGame | null> {
+  if (!teamId) return null;
+  const { sport, league } = player;
+  const board = await cached(`${SITE}/${seg(sport)}/${seg(league)}/scoreboard`, 20_000);
+  const now = Date.now();
+  const ev = (board?.events ?? []).find((e: Json) => {
+    const comp = e.competitions?.[0];
+    if (!comp?.competitors?.some((c: Json) => String(c.team?.id ?? c.id) === teamId)) return false;
+    const state = e.status?.type?.state;
+    const t = new Date(e.date).getTime();
+    // Weekly scoreboards (NFL) list several days: keep only what's live or within today's window.
+    if (state === 'in') return true;
+    if (state === 'post') return now - t < 18 * HOUR;
+    return t - now < 16 * HOUR;
+  });
+  if (!ev) return null;
+  const comp = ev.competitions[0];
+  const state: TodayGame['state'] = ev.status?.type?.state === 'in' ? 'in' : ev.status?.type?.state === 'post' ? 'post' : 'pre';
+  let lines: ReturnType<typeof athleteLines> = { stats: [], found: false };
+  if (state !== 'pre') {
+    const summary = await cached(
+      `${SITE}/${seg(sport)}/${seg(league)}/summary?event=${seg(String(ev.id))}`,
+      state === 'in' ? 15_000 : 10 * MINUTE,
+    ).catch(() => null);
+    if (summary) lines = athleteLines(summary, player.id);
+  }
+  return {
+    id: `${league}:${player.id}:${ev.id}`,
+    eventId: String(ev.id),
+    player,
+    state,
+    date: ev.date,
+    statusText: ev.status?.type?.shortDetail ?? ev.status?.type?.detail ?? '',
+    competitors: (comp.competitors ?? []).map((c: Json) => ({
+      id: String(c.team?.id ?? c.id),
+      abbreviation: c.team?.abbreviation,
+      name: c.team?.displayName,
+      logo: c.team?.logo ?? c.team?.logos?.[0]?.href,
+      score: state === 'pre' ? undefined : (c.score?.displayValue ?? c.score),
+      winner: c.winner,
+      homeAway: c.homeAway,
+    })),
+    teamId,
+    stats: lines.stats,
+    didNotPlay: lines.didNotPlay || (state !== 'pre' && lines.found && !lines.stats.length) || undefined,
+    url: ev.links?.[0]?.href,
+  };
 }

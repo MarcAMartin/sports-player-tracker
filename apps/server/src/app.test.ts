@@ -6,7 +6,7 @@ import path from 'node:path';
 import type { AddressInfo } from 'node:net';
 import type { Server } from 'node:http';
 import { createApp } from './app';
-import { toGameLog, toRoster } from './espn';
+import { athleteLines, toGameLog, toRoster } from './espn';
 
 let server: Server;
 let base: string;
@@ -162,4 +162,38 @@ test('toRoster handles flat and grouped rosters', () => {
   assert.equal(toRoster({ athletes: [{ id: 1, displayName: 'A' }] }).groups[0].players.length, 1);
   const grouped = toRoster({ athletes: [{ position: 'offense', items: [{ id: 1, displayName: 'A' }] }] });
   assert.equal(grouped.groups[0].name, 'Offense');
+});
+
+test('athleteLines finds a player in single- and multi-category box scores', () => {
+  const nba = {
+    boxscore: {
+      players: [
+        { statistics: [{ labels: ['MIN', 'PTS', 'REB'], athletes: [{ athlete: { id: '5041939' }, stats: ['35', '32', '6'] }] }] },
+      ],
+    },
+  };
+  assert.deepEqual(athleteLines(nba, '5041939'), {
+    stats: [{ category: undefined, labels: ['MIN', 'PTS', 'REB'], values: ['35', '32', '6'] }],
+    didNotPlay: undefined,
+    found: true,
+  });
+
+  const nfl = {
+    boxscore: {
+      players: [
+        {
+          statistics: [
+            { name: 'passing', text: 'Passing', labels: ['C/ATT', 'YDS'], athletes: [{ athlete: { id: '1' }, stats: ['20/30', '250'] }] },
+            { name: 'rushing', text: 'Rushing', labels: ['CAR', 'YDS'], athletes: [{ athlete: { id: '1' }, stats: ['4', '22'] }] },
+            { name: 'receiving', text: 'Receiving', labels: ['REC', 'YDS'], athletes: [{ athlete: { id: '2' }, stats: ['5', '80'] }] },
+          ],
+        },
+      ],
+    },
+  };
+  assert.deepEqual(athleteLines(nfl, '1').stats.map((l) => l.category), ['Passing', 'Rushing']);
+
+  const dnp = { boxscore: { players: [{ statistics: [{ labels: ['MIN'], athletes: [{ athlete: { id: '9' }, didNotPlay: true, stats: [] }] }] }] } };
+  assert.equal(athleteLines(dnp, '9').didNotPlay, true);
+  assert.equal(athleteLines(nba, 'nope').found, false);
 });

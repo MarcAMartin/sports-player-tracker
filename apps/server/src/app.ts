@@ -1,9 +1,9 @@
 import cors from 'cors';
 import express, { type NextFunction, type Request, type Response } from 'express';
-import { LEAGUES, findLeague, type FeedCard, type PlayerSummary, type TimelineEvent } from '@player-radar/shared';
+import { LEAGUES, findLeague, type FeedCard, type PlayerSummary, type TimelineEvent, type TodayGame } from '@player-radar/shared';
 import { createAuth } from './auth';
 import { HttpError } from './errors';
-import { UpstreamError, getGameLog, getPlayer, getRoster, getTeams, searchPlayers } from './espn';
+import { UpstreamError, getGameLog, getPlayer, getRoster, getTeams, getTodayGame, searchPlayers } from './espn';
 import { createMailer, type Mailer } from './mailer';
 import { Watchlists } from './watchlist';
 
@@ -117,6 +117,20 @@ async function buildTimeline(list: PlayerSummary[]): Promise<TimelineEvent[]> {
     .slice(0, 400);
 }
 
+/** Tracked players whose team plays today: live first, then finished, then later today. */
+async function buildToday(list: PlayerSummary[]): Promise<TodayGame[]> {
+  const games = await mapLimit(list, 4, async (player) => {
+    // The player's current team (trades happen), falling back to what was saved.
+    const detail = await getPlayer(player.sport, player.league, player.id).catch(() => null);
+    const who: PlayerSummary = { ...player, headshot: detail?.headshot ?? player.headshot, team: detail?.team ?? player.team };
+    return getTodayGame(who, who.team?.id).catch(() => null);
+  });
+  const order = { in: 0, post: 1, pre: 2 } as const;
+  return games
+    .filter((g): g is TodayGame => !!g)
+    .sort((a, b) => order[a.state] - order[b.state] || (a.state === 'post' ? b.date.localeCompare(a.date) : a.date.localeCompare(b.date)));
+}
+
 export function createApp({ dataDir, corsOrigins, mailer = createMailer(), log = true }: AppOptions) {
   const app = express();
   const watchlists = new Watchlists(dataDir);
@@ -187,6 +201,9 @@ export function createApp({ dataDir, corsOrigins, mailer = createMailer(), log =
   app.post('/api/public/timeline', guestLimiter, async (req, res) => {
     res.json(await buildTimeline(playersFromBody(req.body)));
   });
+  app.post('/api/public/today', guestLimiter, async (req, res) => {
+    res.json(await buildToday(playersFromBody(req.body)));
+  });
 
   // ---- Account watchlist: needs a signed-in user.
 
@@ -212,6 +229,11 @@ export function createApp({ dataDir, corsOrigins, mailer = createMailer(), log =
 
   app.get('/api/timeline', requireUser, async (req, res) => {
     res.json(await buildTimeline(await watchlists.list(req.user!.id)));
+  });
+
+  // Live, finished and upcoming games today for the tracked players.
+  app.get('/api/today', requireUser, async (req, res) => {
+    res.json(await buildToday(await watchlists.list(req.user!.id)));
   });
 
   app.use((_req, _res, next) => next(new HttpError(404, 'Not found')));
