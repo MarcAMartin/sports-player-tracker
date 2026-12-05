@@ -137,6 +137,21 @@ test('watchlists are per user and persist', async () => {
   assert.equal((await post('/api/watchlist', {}, a.token)).status, 400);
 });
 
+test('deleting an account needs the password and removes everything', async () => {
+  const { token } = await signUp('delete-me@example.com');
+  await post('/api/watchlist', { id: '1966', sport: 'basketball', league: 'nba', name: 'LeBron James' }, token);
+  const del = (password: string, t = token) =>
+    fetch(`${base}/api/auth/me`, { method: 'DELETE', headers: { ...json, Authorization: `Bearer ${t}` }, body: JSON.stringify({ password }) });
+  assert.equal((await del('wrong password')).status, 400);
+  assert.equal((await get('/api/auth/me', token)).status, 200);
+  assert.equal((await del('correct horse')).status, 200);
+  assert.equal((await get('/api/auth/me', token)).status, 401);
+  assert.equal((await post('/api/auth/login', { email: 'delete-me@example.com', password: 'correct horse' })).status, 401);
+  // The email is free to sign up again, with an empty watchlist.
+  const again = await signUp('delete-me@example.com');
+  assert.equal((await (await get('/api/watchlist', again.token)).json()).length, 0);
+});
+
 test('logout ends the session', async () => {
   const { token } = await signUp('five@example.com');
   assert.equal((await post('/api/auth/logout', {}, token)).status, 200);

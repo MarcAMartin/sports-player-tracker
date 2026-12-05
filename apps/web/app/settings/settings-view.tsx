@@ -108,6 +108,8 @@ export function SettingsView() {
 
       <InstallSettings />
 
+      {!guest && <DeleteAccount />}
+
       <section className="card settings">
         <h2 className="section-title">About</h2>
         <p className="muted small">
@@ -166,6 +168,69 @@ function InstallSettings() {
           {(steps || (platform === "ios" && !canPrompt)) && <p className="small">{installSteps(platform)}</p>}
           <p className="muted small">Adds a StatLine icon that opens full-screen like an app. On iPhone it&apos;s also needed for scoring alerts.</p>
         </>
+      )}
+    </section>
+  );
+}
+
+/** Permanently deletes the account after the password is re-entered. */
+function DeleteAccount() {
+  const { signOut } = useAuth();
+  const [open, setOpen] = useState(false);
+  const [password, setPassword] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string>();
+
+  const submit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setBusy(true);
+    setError(undefined);
+    try {
+      await api.auth.deleteAccount(password);
+      await signOut(); // the session is already gone; this clears it from the browser and goes to /login
+    } catch (err) {
+      setError((err as Error).message);
+      setBusy(false);
+    }
+  };
+
+  return (
+    <section className="card settings danger-zone">
+      <h2 className="section-title">Delete account</h2>
+      {!open ? (
+        <>
+          <p className="muted small">Permanently delete your StatLine account and the players you track. This can&apos;t be undone.</p>
+          <button type="button" className="btn danger" onClick={() => setOpen(true)}>
+            Delete account…
+          </button>
+        </>
+      ) : (
+        <form className="delete-form" onSubmit={submit}>
+          <p className="small warn-text">
+            This permanently deletes your account, your tracked players and every signed-in session. It can&apos;t be undone.
+          </p>
+          <label className="field">
+            <span>Enter your password to confirm</span>
+            <input type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} autoFocus />
+          </label>
+          {error && <p className="small error-text">{error}</p>}
+          <div className="form-row">
+            <button type="submit" className="btn danger" disabled={busy || !password}>
+              {busy ? "Deleting…" : "Permanently delete my account"}
+            </button>
+            <button
+              type="button"
+              className="btn ghost"
+              onClick={() => {
+                setOpen(false);
+                setPassword("");
+                setError(undefined);
+              }}
+            >
+              Cancel
+            </button>
+          </div>
+        </form>
       )}
     </section>
   );

@@ -1,3 +1,4 @@
+import { rm } from 'node:fs/promises';
 import path from 'node:path';
 import type { PlayerSummary, WatchlistEntry } from '@player-radar/shared';
 import type { WatchlistStore } from './storage';
@@ -17,6 +18,13 @@ export class Watchlists implements WatchlistStore {
       this.files.set(userId, f);
     }
     return f;
+  }
+
+  /** Removes the user's watchlist file. */
+  async clear(userId: string): Promise<void> {
+    await this.file(userId).write([]);
+    this.files.delete(userId);
+    await rm(path.join(this.dataDir, 'watchlists', `${userId}.json`), { force: true });
   }
 
   list(userId: string): Promise<WatchlistEntry[]> {

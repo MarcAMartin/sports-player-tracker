@@ -869,3 +869,9 @@ body { -webkit-tap-highlight-color: transparent; }
 .games-head { container-type: inline-size; width: 100%; }
 .games-title { white-space: nowrap; font-size: min(2.6rem, 6cqi); }
 .games-title-sub { color: var(--accent); }
+
+/* Settings: delete account */
+.danger-zone { border-color: rgba(255, 92, 122, 0.35); }
+.delete-form { display: flex; flex-direction: column; gap: 12px; }
+.delete-form p { margin: 0; }
+.error-text { color: var(--loss); }

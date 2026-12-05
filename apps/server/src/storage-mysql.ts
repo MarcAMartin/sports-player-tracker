@@ -110,6 +110,10 @@ export function createMysqlStorage(databaseUrl: string): Storage & { check(): Pr
       if (sets.length) await pool.execute(`UPDATE users SET ${sets.join(', ')} WHERE id = ?`, [...values, id]);
       return users.findById(id);
     },
+    async delete(id) {
+      // Sessions and watchlist rows go with it (ON DELETE CASCADE).
+      await pool.execute('DELETE FROM users WHERE id = ?', [id]);
+    },
   };
 
   const sessions: SessionStore = {

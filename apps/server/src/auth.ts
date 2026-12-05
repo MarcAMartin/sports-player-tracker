@@ -257,6 +257,17 @@ export function createAuth({ users, sessions }: Storage, mailer: Mailer): Auth {
     res.json(publicUser(user));
   });
 
+  // Permanently deletes the signed-in account, its sessions and tracked players. Needs the password.
+  router.delete('/me', requireUser, async (req, res) => {
+    limiter.check(`delete:${req.ip}`);
+    const user = await users.findById(req.user!.id);
+    if (!user) throw new HttpError(401, 'Please sign in.');
+    const ok = await verifyPassword(String(req.body?.password ?? ''), user.passwordHash);
+    if (!ok) throw new HttpError(400, 'Incorrect password.');
+    await users.delete(user.id);
+    res.json({ ok: true });
+  });
+
   router.post('/logout', requireUser, async (req, res) => {
     const tokenHash = sha256((req.headers.authorization ?? '').slice(7));
     await sessions.delete(tokenHash);

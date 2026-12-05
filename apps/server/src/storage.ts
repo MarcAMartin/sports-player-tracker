@@ -20,6 +20,8 @@ export interface UserStore {
   /** Returns false (and stores nothing) if the email is already taken. */
   create(user: StoredUser): Promise<boolean>;
   update(id: string, patch: Partial<Pick<StoredUser, 'name' | 'passwordHash'>>): Promise<StoredUser | undefined>;
+  /** Deletes the user with their sessions and watchlist. */
+  delete(id: string): Promise<void>;
 }
 
 export interface SessionStore {
@@ -53,6 +55,7 @@ const alive = (s: StoredSession, now = Date.now()) => new Date(s.expiresAt).getT
 export function createFileStorage(dataDir: string): Storage {
   const users = new JsonFile<StoredUser[]>(path.join(dataDir, 'users.json'), () => []);
   const sessions = new JsonFile<StoredSession[]>(path.join(dataDir, 'sessions.json'), () => []);
+  const watchlists = new Watchlists(dataDir);
 
   return {
     kind: 'json',
@@ -74,6 +77,11 @@ export function createFileStorage(dataDir: string): Storage {
         await users.write(next);
         return next[i];
       },
+      async delete(id) {
+        await watchlists.clear(id);
+        await sessions.write((await sessions.read()).filter((s) => s.userId !== id));
+        await users.write((await users.read()).filter((u) => u.id !== id));
+      },
     },
     sessions: {
       async create(session) {
@@ -90,6 +98,6 @@ export function createFileStorage(dataDir: string): Storage {
         await sessions.write((await sessions.read()).filter((s) => s.userId !== userId));
       },
     },
-    watchlists: new Watchlists(dataDir),
+    watchlists,
   };
 }

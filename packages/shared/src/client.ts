@@ -151,6 +151,7 @@ export function createApiClient({ baseUrl, getToken, onUnauthorized, timeoutMs =
         request<AuthSession>('/api/auth/reset', { method: 'POST', body: JSON.stringify(body) }),
       me: () => request<User>('/api/auth/me'),
       updateMe: (body: { name: string }) => request<User>('/api/auth/me', { method: 'PATCH', body: JSON.stringify(body) }),
+      deleteAccount: (password: string) => request<{ ok: true }>('/api/auth/me', { method: 'DELETE', body: JSON.stringify({ password }) }),
       logout: () => request<{ ok: true }>('/api/auth/logout', { method: 'POST' }),
     },
   };
