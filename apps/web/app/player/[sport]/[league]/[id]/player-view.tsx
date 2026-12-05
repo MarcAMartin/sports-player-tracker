@@ -20,7 +20,7 @@ export function PlayerView() {
   const log = useAsync(() => api.gamelog(ref).catch(() => null), [sport, league, id]);
 
   useEffect(() => {
-    if (player.data) document.title = `${player.data.name} · Player Radar`;
+    if (player.data) document.title = `${player.data.name} · StatLine`;
   }, [player.data]);
 
   if (player.error) return <ErrorState error={player.error} onRetry={player.reload} />;

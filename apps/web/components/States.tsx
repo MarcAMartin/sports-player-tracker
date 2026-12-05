@@ -12,10 +12,10 @@ export function Spinner({ label = "Loading" }: { label?: string }) {
 
 export function ErrorState({ error, onRetry }: { error: Error | string; onRetry?: () => void }) {
   const message = typeof error === "string" ? error : error.message;
-  const offline = message.includes("reach the Player Radar server");
+  const offline = message.includes("reach the StatLine server");
   return (
     <div className="state error">
-      <strong>{offline ? "Player Radar is unavailable" : "Something went wrong"}</strong>
+      <strong>{offline ? "StatLine is unavailable" : "Something went wrong"}</strong>
       <p>{offline ? "We couldn't load this right now. Please try again in a moment." : message}</p>
       {onRetry && (
         <button className="btn" onClick={onRetry}>

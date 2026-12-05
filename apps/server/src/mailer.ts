@@ -7,16 +7,16 @@ export interface Mailer {
 }
 
 const SUBJECTS = {
-  login: 'Your Player Radar sign-in code',
-  signup: 'Confirm your Player Radar account',
-  reset: 'Reset your Player Radar password',
+  login: 'Your StatLine sign-in code',
+  signup: 'Confirm your StatLine account',
+  reset: 'Reset your StatLine password',
 };
 
 function html(code: string, intro: string) {
   return `<!doctype html><html><body style="margin:0;background:#070B12;font-family:-apple-system,Segoe UI,Roboto,sans-serif">
 <table width="100%" cellpadding="0" cellspacing="0"><tr><td align="center" style="padding:40px 16px">
 <table width="420" cellpadding="0" cellspacing="0" style="background:#0F1622;border:1px solid #22304A;border-radius:16px;padding:32px;color:#EAF0FA">
-<tr><td style="font-size:18px;font-weight:800">📡 Player Radar</td></tr>
+<tr><td style="font-size:18px;font-weight:800">StatLine <span style="font-weight:600;color:#8b98ae">Player Tracker</span></td></tr>
 <tr><td style="padding:16px 0 8px;color:#8B98AE;font-size:15px">${intro}</td></tr>
 <tr><td style="padding:16px 0;font-size:36px;font-weight:800;letter-spacing:10px;color:#2BF5A6">${code}</td></tr>
 <tr><td style="color:#8B98AE;font-size:13px">This code expires in 10 minutes. If you didn't request it, you can ignore this email.</td></tr>
@@ -39,7 +39,7 @@ export function createMailer(env: NodeJS.ProcessEnv = process.env): Mailer {
       auth: env.SMTP_USER ? { user: env.SMTP_USER, pass: env.SMTP_PASS } : undefined,
     });
   }
-  const from = env.MAIL_FROM || env.SMTP_USER || 'Player Radar <no-reply@player-radar.local>';
+  const from = env.MAIL_FROM || env.SMTP_USER || 'StatLine <no-reply@mystatline.com>';
 
   return {
     configured: Boolean(transport),

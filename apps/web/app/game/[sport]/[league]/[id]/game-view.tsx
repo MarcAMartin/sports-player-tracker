@@ -61,7 +61,7 @@ export function GameView() {
   useEffect(() => {
     const [a, h] = game.data?.teams ?? [];
     if (a && h)
-      document.title = `${a.team.abbreviation} ${a.score ?? ""} @ ${h.team.abbreviation} ${h.score ?? ""} · Player Radar`;
+      document.title = `${a.team.abbreviation} ${a.score ?? ""} @ ${h.team.abbreviation} ${h.score ?? ""} · StatLine`;
   }, [game.data]);
 
   if (game.error && !game.data)

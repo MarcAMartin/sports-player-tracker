@@ -213,7 +213,7 @@ export function createApp({ dataDir, storage = createFileStorage(dataDir), corsO
   app.use(express.json({ limit: '100kb' }));
 
   app.get('/', (_req, res) => {
-    res.json({ name: 'Player Radar API', version: VERSION, docs: '/api/health' });
+    res.json({ name: 'StatLine API', version: VERSION, docs: '/api/health' });
   });
 
   app.get('/api/health', (_req, res) => {

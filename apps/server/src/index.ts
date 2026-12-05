@@ -34,7 +34,7 @@ const server = app.listen(port, host, () => {
   const lan = Object.values(os.networkInterfaces())
     .flat()
     .find((i) => i && i.family === 'IPv4' && !i.internal)?.address;
-  console.log(`📡 Player Radar API listening on http://localhost:${port}`);
+  console.log(`📡 StatLine API listening on http://localhost:${port}`);
   if (lan) console.log(`   On your network:  http://${lan}:${port}  (use this from your phone)`);
   console.log(`   Data is stored in ${storage ? 'MySQL' : 'JSON files'}`);
   console.log(

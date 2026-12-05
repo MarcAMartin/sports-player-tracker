@@ -2,7 +2,7 @@ import { buildRadar, palette, radarPolygon, radarVertices, type StatTable } from
 
 const SERIES_COLORS = [palette.accent, palette.accent2];
 
-/** "Season vs Career" radar - the signature visual of Player Radar. */
+/** "Season vs Career" radar - the signature visual of StatLine. */
 export function RadarChart({ stats, size = 300 }: { stats?: StatTable; size?: number }) {
   const data = buildRadar(stats);
   if (!data) return null;

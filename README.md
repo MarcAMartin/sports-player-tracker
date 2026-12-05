@@ -1,4 +1,4 @@
-# 📡 Player Radar
+# 📡 StatLine - Player Tracker
 
 Track your favorite athletes across the NBA, WNBA, NFL, MLB, NHL, college and soccer leagues: season stats, a "season vs career" radar chart, recent game logs and upcoming games.
 
@@ -18,7 +18,7 @@ On desktop the views are in a left sidebar; on phones they're in a bottom tab ba
 | `packages/shared` | Types, API client, radar math and React hooks | — |
 
 ```
- Desktop / phone browser ──► Website (Next.js) ──/api/*──► Player Radar API (Mac mini :4000) ──► ESPN
+ Desktop / phone browser ──► Website (Next.js) ──/api/*──► StatLine API (Mac mini :4000) ──► ESPN
                                                               └─ data/ (accounts, watchlists)
 ```
 
@@ -72,7 +72,7 @@ Copy `apps/server/.env.example` to `apps/server/.env` and fill in the SMTP setti
    SMTP_PORT=587
    SMTP_USER=you@gmail.com
    SMTP_PASS=<the 16-character app password>
-   MAIL_FROM=Player Radar <you@gmail.com>
+   MAIL_FROM=StatLine <you@gmail.com>
    ```
 
 4. Restart the server. On startup it prints "Sign-in codes are emailed via smtp.gmail.com".

@@ -1,7 +1,7 @@
 import type { NextConfig } from "next";
 
 /**
- * The browser always calls this site's own /api/*, and Next forwards it to the Player Radar
+ * The browser always calls this site's own /api/*, and Next forwards it to the StatLine
  * server. That way phones on your Wi-Fi (or anywhere, once deployed) never need to know the
  * Mac mini's address, and there are no CORS or mixed-content problems.
  *

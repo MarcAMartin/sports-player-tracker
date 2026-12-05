@@ -1,10 +1,10 @@
 import type { MetadataRoute } from "next";
 
-/** Lets phones "Add to Home Screen" and open Player Radar full-screen like an app. */
+/** Lets phones "Add to Home Screen" and open StatLine full-screen like an app. */
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: "Player Radar",
-    short_name: "Radar",
+    name: "StatLine - Player Tracker",
+    short_name: "StatLine",
     description: "Track your favorite athletes: games, stats and game logs.",
     start_url: "/",
     display: "standalone",

@@ -49,7 +49,7 @@ async function getJson(url: string): Promise<Json> {
   let res: Response;
   try {
     res = await fetch(url, {
-      headers: { Accept: 'application/json', 'User-Agent': 'PlayerRadar/0.1' },
+      headers: { Accept: 'application/json', 'User-Agent': 'StatLine/0.1' },
       signal: AbortSignal.timeout(10_000),
     });
   } catch (err) {

@@ -96,7 +96,9 @@ export function LoginView() {
           <span className="brand-mark" aria-hidden>
             <span />
           </span>
-          Player Radar
+          <span className="brand-text">
+            StatLine <span className="brand-sub">Player Tracker</span>
+          </span>
         </div>
 
         {!challenge ? (

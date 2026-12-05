@@ -25,7 +25,9 @@ function Brand() {
       <span className="brand-mark" aria-hidden>
         <span />
       </span>
-      <span className="brand-text">Player Radar</span>
+      <span className="brand-text">
+        StatLine <span className="brand-sub">Player Tracker</span>
+      </span>
     </Link>
   );
 }

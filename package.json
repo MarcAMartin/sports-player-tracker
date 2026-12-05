@@ -2,7 +2,7 @@
   "name": "player-radar",
   "private": true,
   "version": "0.1.0",
-  "description": "Player Radar - track your favorite athletes (website + local Node backend)",
+  "description": "StatLine - Player Tracker - track your favorite athletes (website + local Node backend)",
   "workspaces": [
     "apps/*",
     "packages/*"

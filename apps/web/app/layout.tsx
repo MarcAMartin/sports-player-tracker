@@ -4,9 +4,9 @@ import { Providers } from "@/lib/providers";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: { default: "Player Radar", template: "%s · Player Radar" },
+  title: { default: "StatLine - Player Tracker", template: "%s · StatLine" },
   description: "Track your favorite athletes across the NBA, NFL, MLB, NHL and soccer.",
-  appleWebApp: { capable: true, title: "Player Radar", statusBarStyle: "black-translucent" },
+  appleWebApp: { capable: true, title: "StatLine", statusBarStyle: "black-translucent" },
   formatDetection: { telephone: false },
 };
 

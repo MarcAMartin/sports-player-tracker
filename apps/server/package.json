@@ -2,7 +2,7 @@
   "name": "@player-radar/server",
   "version": "0.2.0",
   "private": true,
-  "description": "Player Radar API - runs locally (e.g. on a Mac mini) and proxies/normalizes public ESPN sports data",
+  "description": "StatLine API - runs locally (e.g. on a Mac mini) and proxies/normalizes public ESPN sports data",
   "type": "module",
   "scripts": {
     "dev": "tsx watch src/index.ts",

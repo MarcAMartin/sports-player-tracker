@@ -1,4 +1,4 @@
-// PM2 processes for the Player Radar backend on the Mac mini.
+// PM2 processes for the StatLine backend on the Mac mini.
 //
 //   pm2 start ecosystem.config.cjs     # start (or add) both processes
 //   pm2 restart mystatline-api         # after pulling new code

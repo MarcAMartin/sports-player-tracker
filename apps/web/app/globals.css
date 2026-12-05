@@ -1,4 +1,4 @@
-/* Player Radar - dark "control room" theme. Tokens mirror packages/shared/src/theme.ts */
+/* StatLine - dark "control room" theme. Tokens mirror packages/shared/src/theme.ts */
 :root {
   --bg: #070b12;
   --surface: #0f1622;
@@ -51,6 +51,9 @@ h1 { font-size: clamp(1.8rem, 4vw, 2.6rem); }
 
 /* ---------- brand */
 .brand { display: flex; align-items: center; gap: 10px; font-weight: 800; letter-spacing: -0.02em; font-size: 1.1rem; }
+.brand-sub { font-weight: 600; font-size: 0.72em; letter-spacing: 0; color: var(--muted); margin-left: 4px; white-space: nowrap; }
+.sidebar .brand-text { display: flex; flex-direction: column; line-height: 1.1; }
+.sidebar .brand-sub { margin-left: 0; margin-top: 2px; }
 .brand-mark { position: relative; width: 26px; height: 26px; border-radius: 50%; border: 2px solid var(--accent); overflow: hidden; flex-shrink: 0; }
 .brand-mark::before { content: ""; position: absolute; inset: 5px; border-radius: 50%; border: 1px solid rgba(43, 245, 166, 0.5); }
 .brand-mark span { position: absolute; inset: 0; background: conic-gradient(from 0deg, rgba(43, 245, 166, 0.7), transparent 25%); animation: sweep 3s linear infinite; }
