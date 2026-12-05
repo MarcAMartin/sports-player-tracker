@@ -65,6 +65,28 @@ and CocoaPods; `ios/` and `android/` are generated and git-ignored). CocoaPods f
 cd apps/mobile && LANG=en_US.UTF-8 LC_ALL=en_US.UTF-8 npx expo run:ios
 ```
 
+## TestFlight upload from this Mac (what build 1 used)
+
+Needs Xcode signed in to an Apple ID on THE MICKER STUDIOS LLC team (FXLS899JAF). Bump
+`expo.ios.buildNumber` in `app.json` first (each upload needs a new number; build 1 is taken). The
+archive is built unsigned and signed for App Store distribution at export: automatic signing during
+the archive wants a development profile, which needs a registered iPhone the team doesn't have.
+
+```bash
+cd apps/mobile && LANG=en_US.UTF-8 LC_ALL=en_US.UTF-8 npx expo prebuild --platform ios --clean && git checkout package.json
+```
+
+```bash
+cd apps/mobile/ios && LANG=en_US.UTF-8 LC_ALL=en_US.UTF-8 xcodebuild -workspace StatLine.xcworkspace -scheme StatLine -configuration Release -destination 'generic/platform=iOS' -archivePath build/StatLine.xcarchive DEVELOPMENT_TEAM=FXLS899JAF CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO archive
+```
+
+```bash
+cd apps/mobile/ios && xcodebuild -exportArchive -archivePath build/StatLine.xcarchive -exportOptionsPlist ../scripts/ExportOptions.plist -exportPath build/export -allowProvisioningUpdates
+```
+
+The export uploads straight to App Store Connect; the build reaches the "Internal Testers" TestFlight
+group (automatic distribution) once Apple finishes processing it.
+
 ## Build and submit (EAS)
 
 Nothing here is account-bound yet. You run these yourself, once you have an Expo account and the
