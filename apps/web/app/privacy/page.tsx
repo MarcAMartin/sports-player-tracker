@@ -1,0 +1,94 @@
+import { CONTACT_EMAIL, LegalPage } from "@/components/LegalPage";
+
+export const metadata = { title: "Privacy policy" };
+
+export default function PrivacyPage() {
+  return (
+    <LegalPage title="Privacy policy" updated="December 5, 2026">
+      <p>
+        StatLine (the website at mystatline.com and the StatLine apps for iPhone and Android) is made by The Micker
+        Studios LLC (&ldquo;we&rdquo;). This policy explains what we collect, why, and the choices you have.
+      </p>
+
+      <h2>The short version</h2>
+      <ul>
+        <li>You can use StatLine without an account. Guests&apos; tracked players stay on their own device.</li>
+        <li>With a free account we store your name, email address, password (hashed) and the players you track, so your list follows you to every device.</li>
+        <li>No ads, no analytics or tracking tools, and we never sell or share your data.</li>
+        <li>You can delete your account and everything in it at any time, in the app or on the website.</li>
+      </ul>
+
+      <h2>What we collect</h2>
+      <h3>Without an account (guest)</h3>
+      <p>
+        The players you track are saved on your device only. To show their stats, your device sends that list of
+        players to our server with each request; we use it to answer the request and don&apos;t store it.
+      </p>
+      <h3>With an account</h3>
+      <ul>
+        <li><strong>Name and email address</strong>, to identify your account and send you sign-in and password-reset codes.</li>
+        <li><strong>Password</strong>, stored only as a one-way hash; we can&apos;t see it.</li>
+        <li><strong>Sign-in sessions</strong>: a random token for each device you sign in on, so you stay signed in.</li>
+        <li><strong>Your tracked players</strong> (player, team and when you added them).</li>
+      </ul>
+      <p>
+        We don&apos;t collect your location, contacts, photos, device identifiers, advertising IDs or payment
+        details. The app asks for no device permissions.
+      </p>
+
+      <h2>How we use it</h2>
+      <p>
+        Only to run StatLine: signing you in, emailing your sign-in codes, keeping your tracked players in sync and
+        showing their stats. We don&apos;t use your data for advertising or profiling, and we don&apos;t track you
+        across other apps or websites.
+      </p>
+
+      <h2>Who else handles it</h2>
+      <ul>
+        <li><strong>Email delivery</strong>: sign-in and reset codes are sent through our email provider (Resend).</li>
+        <li><strong>Hosting</strong>: the website is served by Vercel and our API runs behind Cloudflare, which pass requests through to us.</li>
+        <li>
+          <strong>Sports data</strong>: scores, stats, schedules and odds come from ESPN&apos;s public data feeds. Our
+          server fetches them; your personal information is not sent to ESPN. Player photos and team logos load from
+          ESPN&apos;s image servers.
+        </li>
+      </ul>
+      <p>We don&apos;t sell, rent or share your personal information with anyone else, except if the law requires it.</p>
+
+      <h2>On your device</h2>
+      <p>
+        The website stores your sign-in token, your guest list and display preferences in your browser&apos;s local
+        storage. The apps keep your sign-in token in the iOS Keychain or Android Keystore, and your guest list and
+        preferences in app storage. We don&apos;t use advertising or tracking cookies.
+      </p>
+
+      <h2>Keeping it and deleting it</h2>
+      <p>
+        We keep your account data until you delete your account. Go to <strong>Settings → Delete account</strong> in
+        the app or on mystatline.com/settings and confirm with your password: your account, tracked players and every
+        signed-in session are deleted from our servers right away. You can also email us to ask for a copy of your
+        data, a correction, or deletion.
+      </p>
+
+      <h2>Security</h2>
+      <p>
+        All traffic is encrypted with HTTPS, passwords are hashed, and new devices need a code sent to your email.
+        No system is perfectly secure, but we work to protect your information.
+      </p>
+
+      <h2>Children</h2>
+      <p>StatLine isn&apos;t directed at children under 13, and we don&apos;t knowingly collect their personal information.</p>
+
+      <h2>Betting lines</h2>
+      <p>StatLine shows published betting lines for information only. It doesn&apos;t take bets or link to sportsbooks.</p>
+
+      <h2>Changes</h2>
+      <p>If we change this policy we&apos;ll update the date above, and for significant changes we&apos;ll let you know in the app or by email.</p>
+
+      <h2>Contact</h2>
+      <p>
+        The Micker Studios LLC · <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>
+      </p>
+    </LegalPage>
+  );
+}

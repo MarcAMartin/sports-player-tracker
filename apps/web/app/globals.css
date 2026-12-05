@@ -888,3 +888,17 @@ body { -webkit-tap-highlight-color: transparent; }
 .fantasy-who { color: inherit; white-space: nowrap; }
 .fantasy-board td b { color: var(--accent); }
 .slim-stats .slim-fantasy { flex-shrink: 0; }
+
+/* ---------- public text pages (privacy, support) */
+.legal { min-height: 100vh; display: flex; flex-direction: column; }
+.legal-head { width: 100%; max-width: 760px; margin: 0 auto; padding: 20px 20px 0; }
+.legal-body { width: 100%; max-width: 760px; margin: 0 auto; padding: 24px 20px 40px; line-height: 1.6; flex: 1; }
+.legal-body h1 { margin-bottom: 4px; }
+.legal-body h2 { font-size: 1.25rem; margin: 28px 0 8px; }
+.legal-body h3 { font-size: 1rem; margin: 18px 0 4px; }
+.legal-body p, .legal-body ul { margin: 8px 0; color: var(--text, inherit); }
+.legal-body ul { padding-left: 20px; }
+.legal-body li { margin: 4px 0; }
+.legal-body a { color: var(--accent); text-decoration: underline; text-underline-offset: 2px; }
+.legal-foot { width: 100%; max-width: 760px; margin: 0 auto; padding: 16px 20px 32px; border-top: 1px solid var(--border); }
+.legal-foot a { text-decoration: underline; text-underline-offset: 2px; }
