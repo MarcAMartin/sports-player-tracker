@@ -7,7 +7,8 @@ Nothing has been submitted.
 
 | | iOS | Android |
 | --- | --- | --- |
-| App name | StatLine | StatLine |
+| App name (store) | StatLine: Track Sports Players | StatLine |
+| Name on the home screen | StatLine | StatLine |
 | Bundle ID / package | `com.mystatline.app` (confirmed) | `com.mystatline.app` |
 | Version | 1.0.0 (`expo.version`) | 1.0.0 |
 | Build number | managed by EAS (`appVersionSource: remote`, auto-increment on production builds) | same (`versionCode`) |
