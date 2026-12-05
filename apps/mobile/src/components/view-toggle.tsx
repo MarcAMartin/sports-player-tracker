@@ -6,7 +6,7 @@ import { View } from 'react-native';
 export function ViewToggle() {
   const mode = useViewMode();
   return (
-    <View style={{ width: 150 }}>
+    <View style={{ width: 168 }}>
       <Seg
         options={[
           { key: 'list', label: 'Compact' },

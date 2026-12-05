@@ -106,7 +106,8 @@ export default function Games() {
           return (
             <Chip
               key={l.key}
-              label={`${SPORT_EMOJI[l.sport] ?? ''} ${l.short}`}
+              icon={SPORT_EMOJI[l.sport]}
+              label={l.short}
               count={counts[l.key]}
               active={league === l.key}
               dim={!has}

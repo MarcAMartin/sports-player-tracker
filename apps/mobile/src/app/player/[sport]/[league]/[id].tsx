@@ -1,7 +1,8 @@
-import { Link, Stack, useLocalSearchParams } from 'expo-router';
+import { Stack, useLocalSearchParams } from 'expo-router';
+import { PressLink } from '@/components/press-link';
 import * as WebBrowser from 'expo-web-browser';
 import { useState } from 'react';
-import { Pressable, View } from 'react-native';
+import { View } from 'react-native';
 import { buildRadar, describeGame, formatGameDate, leagueLabel, primaryStatIndex, teamColor, type GameLog, type PlayerSummary } from '@player-radar/shared';
 import { useAsync } from '@player-radar/shared/react';
 import { Avatar, TeamLogo } from '@/components/avatar';
@@ -111,8 +112,7 @@ export default function PlayerScreen() {
         <View style={s.card}>
           <SectionTitle>{p.gameLabel ?? 'Game'}</SectionTitle>
           {p.game ? (
-            <Link href={gameHref({ sport: p.sport, league: p.league, eventId: p.game.id }, p.id)} asChild>
-              <Pressable style={{ gap: 6 }}>
+            <PressLink href={gameHref({ sport: p.sport, league: p.league, eventId: p.game.id }, p.id)} style={{ gap: 6 }}>
                 <Row gap={16}>
                   {p.game.competitors.map((x) => (
                     <Row key={x.abbreviation ?? x.name} gap={6}>
@@ -129,8 +129,7 @@ export default function PlayerScreen() {
                 <T size="sm" tone="muted">
                   {describeGame(p.game)} ›
                 </T>
-              </Pressable>
-            </Link>
+              </PressLink>
           ) : (
             <T tone="muted" size="sm">
               No game scheduled.
@@ -231,21 +230,20 @@ function LastGames({ player, log, loading }: { player: PlayerSummary; log: GameL
       </View>
       <Table
         head={['Result', ...log.labels]}
+        colWidths={[78]}
         firstHead="Game"
         firstWidth={96}
         rows={log.games.slice(0, 15).map((g) => ({
           key: g.eventId,
           first: (
-            <Link href={gameHref({ sport: player.sport, league: player.league, eventId: g.eventId }, player.id)} asChild>
-              <Pressable>
+            <PressLink href={gameHref({ sport: player.sport, league: player.league, eventId: g.eventId }, player.id)}>
                 <T size="xs" tone="muted">
                   {formatGameDate(g.date)}
                 </T>
                 <T size="sm" bold>
                   {g.atVs} {g.opponent?.abbreviation}
                 </T>
-              </Pressable>
-            </Link>
+              </PressLink>
           ),
           cells: [`${g.result ?? ''} ${g.score ?? ''}`.trim(), ...g.values],
         }))}
@@ -281,8 +279,7 @@ function NextGames({ player }: { player: PlayerSummary }) {
         const opp = g.competitors.find((x) => x.id !== g.teamId);
         const d = new Date(g.date);
         return (
-          <Link key={g.eventId} href={gameHref({ sport: player.sport, league: player.league, eventId: g.eventId }, player.id)} asChild>
-            <Pressable style={{ gap: 4, padding: 9, borderRadius: 11, backgroundColor: c.surfaceRaised, borderWidth: 1, borderColor: c.border }}>
+          <PressLink key={g.eventId} href={gameHref({ sport: player.sport, league: player.league, eventId: g.eventId }, player.id)} style={{ gap: 4, padding: 9, borderRadius: 11, backgroundColor: c.surfaceRaised, borderWidth: 1, borderColor: c.border }}>
               <Row gap={5}>
                 <T size="sm" bold>
                   {d.toLocaleDateString([], { weekday: 'short', month: 'short', day: 'numeric' })} ·{' '}
@@ -303,8 +300,7 @@ function NextGames({ player }: { player: PlayerSummary }) {
                 </T>
               ) : null}
               {g.odds ? <BetLine game={{ state: 'pre', competitors: g.competitors, odds: g.odds }} small /> : null}
-            </Pressable>
-          </Link>
+            </PressLink>
         );
       })}
     </View>

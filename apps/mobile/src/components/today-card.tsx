@@ -1,5 +1,5 @@
-import { Link } from 'expo-router';
-import { Pressable, View } from 'react-native';
+import { PressLink } from './press-link';
+import { View } from 'react-native';
 import { formatGameDate, leagueLabel, liveLine, type TodayGame } from '@player-radar/shared';
 import { gameHref } from '@/lib/links';
 import { c } from '@/lib/theme';
@@ -22,8 +22,7 @@ export function TodayCard({ g, showPlayer = true, compact = false }: { g: TodayG
   const live = g.state === 'in';
 
   return (
-    <Link href={gameHref({ sport: player.sport, league: player.league, eventId: g.eventId }, player.id)} asChild>
-      <Pressable
+    <PressLink href={gameHref({ sport: player.sport, league: player.league, eventId: g.eventId }, player.id)}
         style={({ pressed }) => [
           s.card,
           compact && { padding: 10, gap: 6 },
@@ -101,7 +100,6 @@ export function TodayCard({ g, showPlayer = true, compact = false }: { g: TodayG
         )}
         {player.sport === 'football' && g.state !== 'pre' && <FantasyLine stats={g.stats} live={live} />}
         <BetLine game={g} small={compact} />
-      </Pressable>
-    </Link>
+      </PressLink>
   );
 }

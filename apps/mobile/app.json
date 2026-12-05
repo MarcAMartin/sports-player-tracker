@@ -88,7 +88,7 @@
         {
           "backgroundColor": "#070B12",
           "image": "./assets/images/splash-icon.png",
-          "imageWidth": 120,
+          "imageWidth": 280,
           "dark": {
             "backgroundColor": "#070B12",
             "image": "./assets/images/splash-icon.png"
@@ -97,7 +97,13 @@
       ],
       "expo-secure-store",
       "expo-sqlite",
-      "expo-web-browser"
+      "expo-web-browser",
+      [
+        "expo-status-bar",
+        {
+          "style": "light"
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": true,

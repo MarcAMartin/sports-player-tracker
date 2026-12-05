@@ -1,3 +1,4 @@
+import { isRunningInExpoGo } from 'expo';
 import { DarkTheme, Stack, ThemeProvider } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
@@ -9,7 +10,11 @@ import { api, guestWatchlist, session, sessionStorage } from '@/lib/api';
 import { c } from '@/lib/theme';
 
 void SplashScreen.preventAutoHideAsync().catch(() => {});
-SplashScreen.setOptions({ duration: 250, fade: true });
+// Expo Go can't customize the splash; store and dev builds fade it out.
+if (!isRunningInExpoGo()) SplashScreen.setOptions({ duration: 250, fade: true });
+
+/** Keep the tabs under the login screen when a guest opens it from Settings. */
+export const unstable_settings = { anchor: '(tabs)' };
 
 const theme = {
   ...DarkTheme,
@@ -50,6 +55,8 @@ function Gate() {
           headerShadowVisible: false,
           headerBackButtonDisplayMode: 'minimal',
           contentStyle: { backgroundColor: c.bg },
+          // Dark UI everywhere: keep the clock and battery white even when the phone is in light mode.
+          statusBarStyle: 'light',
         }}
       >
         <Stack.Protected guard={status !== 'signedOut'}>
@@ -57,7 +64,7 @@ function Gate() {
           <Stack.Screen name="game/[sport]/[league]/[id]" options={{ title: 'Game' }} />
           <Stack.Screen name="player/[sport]/[league]/[id]" options={{ title: 'Player' }} />
         </Stack.Protected>
-        <Stack.Screen name="login" options={{ headerShown: false, presentation: status === 'guest' ? 'modal' : 'card' }} />
+        <Stack.Screen name="login" options={{ headerShown: false }} />
       </Stack>
     </Lists>
   );

@@ -52,8 +52,20 @@ await png('icon.png', { scale: 0.66, bg: BG, glow: true }, true);
 await png('android-icon-foreground.png', { scale: 0.46 });
 await png('android-icon-background.png', { scale: 0, bg: BG, glow: true }, true);
 await png('android-icon-monochrome.png', { scale: 0.46, color: '#FFFFFF', mono: true });
-// Splash: logo only, on the #070B12 splash background set in app.json.
-await png('splash-icon.png', { size: 512, scale: 0.9 });
+// Launch screen: logo, wordmark and tagline (as on the share card), on the #070B12 background set in app.json.
+{
+  const W = 1200, H = 1000, L = 420; // L = logo tile size
+  const k = (L * 0.66) / 44;
+  const lx = W / 2 - L / 2, ly = 40;
+  const launch = `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">
+  <rect x="${lx}" y="${ly}" width="${L}" height="${L}" rx="${L * 0.22}" fill="${BG}" stroke="${ACCENT}" stroke-opacity="0.35" stroke-width="6"/>
+  <g transform="translate(${W / 2 - 32 * k} ${ly + L / 2 - 32 * k}) scale(${k})">${radar()}</g>
+  <text x="${W / 2}" y="${ly + L + 190}" text-anchor="middle" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" font-size="150" font-weight="800" letter-spacing="-4" fill="#EAF0FA">My StatLine</text>
+  <text x="${W / 2}" y="${ly + L + 290}" text-anchor="middle" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" font-size="66" font-weight="600" fill="${ACCENT}">Modern Sports Player Tracker</text>
+</svg>`;
+  await sharp(Buffer.from(launch)).png().toFile(join(out, 'splash-icon.png'));
+  console.log('wrote splash-icon.png');
+}
 // Android status-bar notification icon: white silhouette (only used if notifications are added).
 await png('notification-icon.png', { size: 96, scale: 0.8, color: '#FFFFFF', mono: true });
 // Expo web favicon.

@@ -1,4 +1,4 @@
-import { Link } from 'expo-router';
+import { router } from 'expo-router';
 import { View } from 'react-native';
 import { playerKey } from '@player-radar/shared';
 import { useAsync, useWatchlist } from '@player-radar/shared/react';
@@ -35,9 +35,7 @@ export default function Tracker() {
           <T size="sm" tone="muted">
             You&apos;re browsing as a guest, so tracked players are saved on this phone only.
           </T>
-          <Link href="/login" asChild>
-            <Button title="Create account to keep them" kind="primary" size="sm" />
-          </Link>
+          <Button title="Create account to keep them" kind="primary" size="sm" onPress={() => router.push("/login")} />
         </View>
       )}
 

@@ -1,4 +1,4 @@
-import { Link } from 'expo-router';
+import { PressLink } from './press-link';
 import { useState } from 'react';
 import { Pressable, View } from 'react-native';
 import {
@@ -56,8 +56,7 @@ export function PlayerTimeline({
   return (
     <View style={[s.card, teamColor && { borderTopColor: teamColor, borderTopWidth: 3 }]}>
       <Row>
-        <Link href={playerHref(player)} asChild>
-          <Pressable style={{ flexDirection: 'row', alignItems: 'center', gap: 10, flex: 1 }}>
+        <PressLink href={playerHref(player)} style={{ flexDirection: 'row', alignItems: 'center', gap: 10, flex: 1 }}>
             <Avatar name={player.name} src={player.headshot} color={player.team?.color} size={46} />
             <View style={{ flex: 1 }}>
               <Row gap={6}>
@@ -71,8 +70,7 @@ export function PlayerTimeline({
                 {latestDate ? ` · played ${timeAgo(latestDate)}` : ''}
               </T>
             </View>
-          </Pressable>
-        </Link>
+          </PressLink>
         {compact ? <Button title="Less ▴" kind="ghost" size="sm" onPress={() => setExpanded(false)} /> : null}
       </Row>
       <Seg
@@ -128,11 +126,9 @@ function CompactRow({
         inGame && { borderColor: 'rgba(255,92,122,0.45)', borderLeftColor: teamColor },
       ]}
     >
-      <Link href={playerHref(player)} asChild>
-        <Pressable accessibilityLabel={`${player.name} profile`} hitSlop={6}>
+      <PressLink href={playerHref(player)} accessibilityLabel={`${player.name} profile`} hitSlop={6}>
           <Avatar name={player.name} src={player.headshot} color={player.team?.color} size={38} />
-        </Pressable>
-      </Link>
+        </PressLink>
       <Pressable style={{ flex: 1, gap: 2 }} onPress={onExpand} accessibilityLabel={`Show ${player.name}'s games`}>
         <Row gap={6}>
           <T bold numberOfLines={1} style={{ flexShrink: 1 }}>
@@ -271,8 +267,7 @@ function UpcomingGames({ player, open, onToggle }: { player: PlayerSummary; open
         const d = new Date(g.date);
         const time = g.timeValid ? d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) : 'TBD';
         return (
-          <Link key={g.eventId} href={gameHref({ sport: player.sport, league: player.league, eventId: g.eventId }, player.id)} asChild>
-            <Pressable style={({ pressed }) => [rowStyle, pressed && { opacity: 0.75 }]}>
+          <PressLink key={g.eventId} href={gameHref({ sport: player.sport, league: player.league, eventId: g.eventId }, player.id)} style={({ pressed }) => [rowStyle, pressed && { opacity: 0.75 }]}>
               <View style={[badge, { backgroundColor: c.accent2Soft }]}>
                 <T size="xs" tone="blue" bold>
                   {d.toLocaleDateString([], { weekday: 'short' })}
@@ -306,8 +301,7 @@ function UpcomingGames({ player, open, onToggle }: { player: PlayerSummary; open
                 )}
               </View>
               <T tone="dim">›</T>
-            </Pressable>
-          </Link>
+            </PressLink>
         );
       })}
       <MoreToggle count={upcoming.data.length} open={open} onToggle={onToggle} />
@@ -320,8 +314,7 @@ function GameRow({ e, lines }: { e: TimelineEvent; lines?: GameLines }) {
   const line = boxScore(e.labels, g.values, 5);
   const tone = g.result === 'W' ? 'win' : g.result === 'L' ? 'loss' : 'muted';
   return (
-    <Link href={gameHref({ sport: e.player.sport, league: e.player.league, eventId: g.eventId }, e.player.id)} asChild>
-      <Pressable style={({ pressed }) => [rowStyle, pressed && { opacity: 0.75 }]}>
+    <PressLink href={gameHref({ sport: e.player.sport, league: e.player.league, eventId: g.eventId }, e.player.id)} style={({ pressed }) => [rowStyle, pressed && { opacity: 0.75 }]}>
         <View style={[badge, { backgroundColor: tone === 'win' ? c.accentSoft : tone === 'loss' ? 'rgba(255,92,122,0.14)' : c.sunken }]}>
           <T bold tone={tone}>
             {g.result || '–'}
@@ -350,8 +343,7 @@ function GameRow({ e, lines }: { e: TimelineEvent; lines?: GameLines }) {
           {lines?.odds && <BetLine game={lines} small />}
         </View>
         <T tone="dim">›</T>
-      </Pressable>
-    </Link>
+      </PressLink>
   );
 }
 

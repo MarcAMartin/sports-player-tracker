@@ -37,8 +37,9 @@ export default function Settings() {
       {guest ? (
         <Section title="Account">
           <T tone="muted" size="sm">
-            You&apos;re browsing as a guest. The {entries.length || ''} player{entries.length === 1 ? '' : 's'} you track {entries.length === 1 ? 'is' : 'are'} saved
-            on this phone only. Create a free account to keep them on every device; they&apos;ll move over automatically.
+            {entries.length
+              ? `You're browsing as a guest. The ${entries.length === 1 ? 'player' : `${entries.length} players`} you track ${entries.length === 1 ? 'is' : 'are'} saved on this phone only. Create a free account to keep them on every device; they'll move over automatically.`
+              : "You're browsing as a guest, so the players you track are saved on this phone only. Create a free account to keep them on every device."}
           </T>
           <Button title="Create account or sign in" kind="primary" onPress={() => router.push('/login')} />
           <Button title="Leave guest mode" kind="ghost" onPress={() => signOut()} />

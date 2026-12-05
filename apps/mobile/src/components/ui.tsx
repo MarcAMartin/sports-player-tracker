@@ -105,6 +105,7 @@ export function Button({
 
 export function Chip({
   label,
+  icon,
   active,
   onPress,
   count,
@@ -112,6 +113,7 @@ export function Chip({
   disabled,
 }: {
   label: string;
+  icon?: string;
   active?: boolean;
   onPress?: () => void;
   count?: number;
@@ -126,7 +128,10 @@ export function Chip({
       disabled={disabled}
       style={[s.chip, active && s.chipActive, (dim || disabled) && !active && { opacity: disabled ? 0.35 : 0.6 }]}
     >
-      <Text style={[s.chipText, active && { color: c.onAccent }]}>{label}</Text>
+      {icon ? <Text style={{ fontSize: 14 }}>{icon}</Text> : null}
+      <Text style={[s.chipText, active && { color: c.onAccent }]} numberOfLines={1}>
+        {label}
+      </Text>
       {count != null && count > 0 && <Text style={[s.chipCount, active && { color: c.onAccent }]}>{count}</Text>}
     </Pressable>
   );

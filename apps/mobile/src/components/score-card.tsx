@@ -1,5 +1,5 @@
-import { Link } from 'expo-router';
-import { Pressable, View } from 'react-native';
+import { PressLink } from './press-link';
+import { View } from 'react-native';
 import type { PlayerSummary, ScoreboardGame, ScoreboardTeam } from '@player-radar/shared';
 import { gameHref } from '@/lib/links';
 import { c } from '@/lib/theme';
@@ -20,8 +20,7 @@ export function ScoreCard({ g, tracked = [] }: { g: ScoreboardGame; tracked?: Pl
   const home = g.competitors.find((x) => x.homeAway === 'home') ?? g.competitors[1];
   const live = g.state === 'in';
   return (
-    <Link href={gameHref({ sport: g.sport, league: g.league, eventId: g.eventId })} asChild>
-      <Pressable style={({ pressed }) => [s.card, { padding: 10, gap: 6 }, live && { borderColor: 'rgba(255,92,122,0.45)' }, pressed && { opacity: 0.8 }]}>
+    <PressLink href={gameHref({ sport: g.sport, league: g.league, eventId: g.eventId })} style={({ pressed }) => [s.card, { padding: 10, gap: 6 }, live && { borderColor: 'rgba(255,92,122,0.45)' }, pressed && { opacity: 0.8 }]}>
         <Row>
           <Row gap={5} style={{ flex: 1 }}>
             {live && <LiveDot />}
@@ -58,8 +57,7 @@ export function ScoreCard({ g, tracked = [] }: { g: ScoreboardGame; tracked?: Pl
             ) : null}
           </Row>
         )}
-      </Pressable>
-    </Link>
+      </PressLink>
   );
 }
 

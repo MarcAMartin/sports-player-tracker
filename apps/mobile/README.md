@@ -50,10 +50,19 @@ npm run lint -w @player-radar/mobile
 npx expo-doctor --cwd apps/mobile
 ```
 
-Icons and splash are generated from the radar logo; rerun after changing it:
+Icons and the launch screen (logo, "My StatLine", tagline) are generated from the radar logo;
+rerun after changing it:
 
 ```bash
 npm run icons -w @player-radar/mobile
+```
+
+Expo Go shows its own icon and splash. To see the real ones, build the app natively (needs Xcode
+and CocoaPods; `ios/` and `android/` are generated and git-ignored). CocoaPods fails with an
+`Encoding::CompatibilityError` unless the shell has a UTF-8 locale, hence the `LANG`:
+
+```bash
+cd apps/mobile && LANG=en_US.UTF-8 LC_ALL=en_US.UTF-8 npx expo run:ios
 ```
 
 ## Build and submit (EAS)

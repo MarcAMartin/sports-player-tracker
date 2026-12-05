@@ -1,5 +1,5 @@
-import { Link } from 'expo-router';
-import { Pressable, ScrollView, View } from 'react-native';
+import { PressLink } from './press-link';
+import { ScrollView, View } from 'react-native';
 import { timeAgo, type InjuryItem } from '@player-radar/shared';
 import { playerHref } from '@/lib/links';
 import { c } from '@/lib/theme';
@@ -16,8 +16,7 @@ export function InjuryStrip({ items }: { items: InjuryItem[] }) {
         const where = [injury.side, injury.type].filter(Boolean).join(' ');
         const color = injury.severity === 'out' ? c.loss : c.warn;
         return (
-          <Link key={id} href={playerHref(player)} asChild>
-            <Pressable
+          <PressLink key={id} href={playerHref(player)}
               style={({ pressed }) => ({
                 width: 250,
                 flexDirection: 'row',
@@ -53,8 +52,7 @@ export function InjuryStrip({ items }: { items: InjuryItem[] }) {
                 ) : null}
               </View>
               <FollowButton player={player} compact />
-            </Pressable>
-          </Link>
+            </PressLink>
         );
       })}
     </ScrollView>

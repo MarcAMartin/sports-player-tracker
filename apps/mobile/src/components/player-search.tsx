@@ -1,6 +1,6 @@
-import { Link } from 'expo-router';
+import { PressLink } from './press-link';
 import { useState } from 'react';
-import { ActivityIndicator, Pressable, TextInput, View } from 'react-native';
+import { ActivityIndicator, TextInput, View } from 'react-native';
 import { leagueLabel } from '@player-radar/shared';
 import { usePlayerSearch } from '@player-radar/shared/react';
 import { api } from '@/lib/api';
@@ -27,6 +27,8 @@ export function PlayerSearch({ autoFocus }: { autoFocus?: boolean }) {
           placeholderTextColor={c.textDim}
           autoFocus={autoFocus}
           autoCorrect={false}
+          autoComplete="off"
+          textContentType="none"
           autoCapitalize="words"
           returnKeyType="search"
           clearButtonMode="while-editing"
@@ -48,8 +50,7 @@ export function PlayerSearch({ autoFocus }: { autoFocus?: boolean }) {
           ) : (
             search.results.slice(0, 12).map((p, i) => (
               <Row key={`${p.league}:${p.id}`} style={{ padding: 8, borderTopWidth: i ? 1 : 0, borderTopColor: c.border }}>
-                <Link href={playerHref(p)} asChild>
-                  <Pressable style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+                <PressLink href={playerHref(p)} style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 10 }}>
                     <Avatar name={p.name} src={p.headshot} color={p.team?.color} size={36} />
                     <View style={{ flex: 1 }}>
                       <T bold numberOfLines={1}>
@@ -59,8 +60,7 @@ export function PlayerSearch({ autoFocus }: { autoFocus?: boolean }) {
                         {[p.position, p.team?.abbreviation ?? p.team?.name, leagueLabel(p.league)].filter(Boolean).join(' · ')}
                       </T>
                     </View>
-                  </Pressable>
-                </Link>
+                  </PressLink>
                 <FollowButton player={p} compact />
               </Row>
             ))

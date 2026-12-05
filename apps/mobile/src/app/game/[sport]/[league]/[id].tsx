@@ -1,6 +1,7 @@
-import { Link, Stack, useLocalSearchParams } from 'expo-router';
+import { Stack, useLocalSearchParams } from 'expo-router';
+import { PressLink } from '@/components/press-link';
 import { useState } from 'react';
-import { Pressable, View } from 'react-native';
+import { View } from 'react-native';
 import {
   fantasyBoard,
   formatGameDate,
@@ -189,16 +190,14 @@ function FantasyBoard({ g, isMine }: { g: BoxScore; isMine: (id: string) => bool
           key: a.id,
           highlight: isMine(a.id),
           first: (
-            <Link href={playerHref({ id: a.id, sport: g.sport, league: g.league })} asChild>
-              <Pressable>
+            <PressLink href={playerHref({ id: a.id, sport: g.sport, league: g.league })}>
                 <T size="sm" bold numberOfLines={1}>
                   {a.shortName ?? a.name}{' '}
                   <T size="xs" tone="dim">
                     {[team.abbreviation, a.position].filter(Boolean).join(' · ')}
                   </T>
                 </T>
-              </Pressable>
-            </Link>
+              </PressLink>
           ),
           cells: [points.standard.toFixed(1), points.half.toFixed(1), points.ppr.toFixed(1)],
         }))}
@@ -234,8 +233,7 @@ function CategoryTable({
       first: (
         <Row gap={6}>
           <FollowButton player={p} compact />
-          <Link href={playerHref(p)} asChild>
-            <Pressable style={{ flex: 1 }}>
+          <PressLink href={playerHref(p)} style={{ flex: 1 }}>
               <T size="sm" bold numberOfLines={1}>
                 {a.shortName ?? a.name}
               </T>
@@ -244,8 +242,7 @@ function CategoryTable({
                   {a.position}
                 </T>
               ) : null}
-            </Pressable>
-          </Link>
+            </PressLink>
         </Row>
       ),
     };
@@ -394,8 +391,7 @@ function TeamPanel({ t, pv }: { t: BoxScoreTeam; pv?: PreviewTeam }) {
 function PreviewPlayer({ player, children }: { player: PlayerSummary; children?: React.ReactNode }) {
   return (
     <Row>
-      <Link href={playerHref(player)} asChild>
-        <Pressable style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+      <PressLink href={playerHref(player)} style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 8 }}>
           <Avatar name={player.name} src={player.headshot} color={player.team?.color} size={32} />
           <View style={{ flex: 1 }}>
             <T bold size="sm" numberOfLines={1}>
@@ -405,8 +401,7 @@ function PreviewPlayer({ player, children }: { player: PlayerSummary; children?:
               {[player.position, player.jersey && `#${player.jersey}`].filter(Boolean).join(' · ')}
             </T>
           </View>
-        </Pressable>
-      </Link>
+        </PressLink>
       {children}
       <FollowButton player={player} compact />
     </Row>

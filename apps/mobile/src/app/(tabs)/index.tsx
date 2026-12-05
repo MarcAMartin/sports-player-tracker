@@ -1,4 +1,4 @@
-import { Link } from 'expo-router';
+import { router } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
 import { View } from 'react-native';
 import { playerKey, type PlayerSummary, type TimelineEvent, type TodayGame } from '@player-radar/shared';
@@ -95,12 +95,8 @@ export default function PlayerWatch() {
           <T tone="muted" size="sm" style={{ textAlign: 'center' }}>
             Every game they play shows up here with their stat line, live.
           </T>
-          <Link href="/tracker" asChild>
-            <Button title="Find players to track" kind="primary" />
-          </Link>
-          <Link href="/games" asChild>
-            <Button title="Browse today's games" kind="ghost" />
-          </Link>
+          <Button title="Find players to track" kind="primary" onPress={() => router.push("/tracker")} />
+          <Button title="Browse today's games" kind="ghost" onPress={() => router.push("/games")} />
         </Empty>
       ) : (
         <>

@@ -1,5 +1,5 @@
-import { Link } from 'expo-router';
-import { Pressable, View } from 'react-native';
+import { PressLink } from './press-link';
+import { View } from 'react-native';
 import { describeGame, formatGameDate, leagueLabel, teamColor, type FeedCard as Card } from '@player-radar/shared';
 import { playerHref } from '@/lib/links';
 import { c } from '@/lib/theme';
@@ -28,8 +28,7 @@ export function FeedCard({ card, compact }: { card: Card; compact: boolean }) {
   const meta = [player.position, player.team?.abbreviation, leagueLabel(player.league)].filter(Boolean).join(' · ');
 
   return (
-    <Link href={playerHref(player)} asChild>
-      <Pressable
+    <PressLink href={playerHref(player)}
         style={({ pressed }) => [
           s.card,
           compact ? { padding: 10, gap: 4 } : { borderTopWidth: 3, borderTopColor: color },
@@ -148,7 +147,6 @@ export function FeedCard({ card, compact }: { card: Card; compact: boolean }) {
             )}
           </>
         )}
-      </Pressable>
-    </Link>
+      </PressLink>
   );
 }

@@ -12,13 +12,17 @@ export function Table({
   rows,
   firstWidth = 150,
   cellWidth = 46,
+  colWidths,
 }: {
   head: string[];
   firstHead?: string;
   rows: { key: string; first: ReactNode; cells: (string | number)[]; highlight?: boolean; divider?: string; span?: string; bold?: boolean }[];
   firstWidth?: number;
   cellWidth?: number;
+  /** Per-column widths (falls back to `cellWidth`). */
+  colWidths?: number[];
 }) {
+  const w = (j: number) => colWidths?.[j] ?? cellWidth;
   const H = 38;
   const rowBg = (r: (typeof rows)[number], i: number) => (r.highlight ? 'rgba(43,245,166,0.10)' : i % 2 ? 'rgba(255,255,255,0.02)' : 'transparent');
   return (
@@ -42,7 +46,7 @@ export function Table({
         <View>
           <View style={{ height: 28, flexDirection: 'row', alignItems: 'center', borderBottomWidth: 1, borderBottomColor: c.border }}>
             {head.map((h, i) => (
-              <Text key={i} style={[headText, { width: cellWidth, textAlign: 'center' }]} numberOfLines={1}>
+              <Text key={i} style={[headText, { width: w(i), textAlign: 'center' }]} numberOfLines={1}>
                 {h}
               </Text>
             ))}
@@ -59,7 +63,7 @@ export function Table({
                   r.cells.map((v, j) => (
                     <Text
                       key={j}
-                      style={{ width: cellWidth, textAlign: 'center', color: c.text, fontSize: 12.5, fontWeight: r.bold ? '800' : '500', fontVariant: ['tabular-nums'] }}
+                      style={{ width: w(j), textAlign: 'center', color: c.text, fontSize: 12.5, fontWeight: r.bold ? '800' : '500', fontVariant: ['tabular-nums'] }}
                       numberOfLines={1}
                     >
                       {v}

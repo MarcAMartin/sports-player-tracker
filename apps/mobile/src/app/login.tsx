@@ -4,7 +4,7 @@ import { KeyboardAvoidingView, Platform, Pressable, ScrollView, TextInput, View,
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { AuthChallenge } from '@player-radar/shared';
 import { useAuth } from '@player-radar/shared/react';
-import { Logo } from '@/components/icons';
+import { HeroBrand, HeroGlow, HeroPitch } from '@/components/hero';
 import { Button, T } from '@/components/ui';
 import { api } from '@/lib/api';
 import { c } from '@/lib/theme';
@@ -80,33 +80,33 @@ export default function Login() {
 
   return (
     <KeyboardAvoidingView style={{ flex: 1, backgroundColor: c.bg }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+      <HeroGlow />
       <ScrollView
         contentContainerStyle={{ padding: 22, paddingTop: insets.top + 28, paddingBottom: insets.bottom + 28, gap: 14 }}
         keyboardShouldPersistTaps="handled"
       >
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, marginBottom: 6 }}>
-          <Logo size={40} />
-          <View>
-            <T bold="heavy" size="xl">
-              StatLine
-            </T>
-            <T tone="muted" size="xs">
-              Player Tracker
-            </T>
+        <HeroBrand
+          size={challenge ? 44 : 64}
+          right={
+            isGuest ? (
+              <Pressable onPress={() => router.back()} hitSlop={10} accessibilityLabel="Close" style={{ alignSelf: 'flex-start' }}>
+                <T tone="muted" size="xl">
+                  ✕
+                </T>
+              </Pressable>
+            ) : null
+          }
+        />
+        {!challenge && mode !== 'forgot' && (
+          <View style={{ marginTop: 10, marginBottom: 8 }}>
+            <HeroPitch />
           </View>
-          {isGuest && (
-            <Pressable onPress={() => router.back()} style={{ marginLeft: 'auto' }} hitSlop={10} accessibilityLabel="Close">
-              <T tone="muted" size="xl">
-                ✕
-              </T>
-            </Pressable>
-          )}
-        </View>
+        )}
 
         {!challenge ? (
           <>
-            <T bold="heavy" size="xxl">
-              {mode === 'signin' ? 'Welcome back' : mode === 'signup' ? 'Create your account' : 'Reset your password'}
+            <T bold="heavy" size="xl">
+              {mode === 'signin' ? 'Sign in' : mode === 'signup' ? 'Create your free account' : 'Reset your password'}
             </T>
             <T tone="muted" size="sm">
               {mode === 'forgot' ? "We'll email you a code to choose a new password." : "We'll email you a 6-digit code to confirm it's you."}
