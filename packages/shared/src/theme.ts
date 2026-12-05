@@ -1,4 +1,4 @@
-/** Design tokens shared by the web and mobile apps so both look like one product. */
+/** Design tokens (mirrored as CSS variables in apps/web/app/globals.css). */
 export const palette = {
   bg: '#070B12',
   surface: '#0F1622',

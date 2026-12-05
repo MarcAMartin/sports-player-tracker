@@ -28,7 +28,7 @@ export function TrackerView() {
             {entries.length ? `Tracking ${entries.length} player${entries.length === 1 ? "" : "s"}` : "Search for athletes to start tracking them."}
           </p>
         </div>
-        <Link href="/browse" className="btn ghost">
+        <Link href="/browse" className="btn ghost desktop-only">
           Browse teams →
         </Link>
       </section>
@@ -50,6 +50,10 @@ export function TrackerView() {
           <p className="muted">Type a name above (LeBron, Mahomes, Ohtani, McDavid, Caitlin Clark…) and hit + to track.</p>
         </Empty>
       )}
+
+      <Link href="/browse" className="btn ghost block mobile-only">
+        Browse teams & rosters →
+      </Link>
     </>
   );
 }

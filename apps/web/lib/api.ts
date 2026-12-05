@@ -1,7 +1,9 @@
 import { createApiClient, createSessionHolder } from "@player-radar/shared";
 import type { SessionStorage } from "@player-radar/shared/react";
 
-export const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:4000";
+/** Same-origin: requests go to this site's /api, which next.config.ts forwards to the server. */
+export const API_URL = "";
+export const API_LABEL = "this website's /api (forwarded to your Player Radar server)";
 
 /** In-memory session token, kept in sync with localStorage by <AuthProvider>. */
 export const session = createSessionHolder();

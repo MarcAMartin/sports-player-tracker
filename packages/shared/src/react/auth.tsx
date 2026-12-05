@@ -2,7 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState, t
 import type { ApiClient, SessionHolder } from '../client';
 import type { AuthSession, User } from '../types';
 
-/** Where the session is persisted: localStorage on the web, the Keychain/Keystore on phones. */
+/** Where the session is persisted (localStorage in the browser). */
 export interface SessionStorage {
   get(): Promise<string | null>;
   set(value: string): Promise<void>;

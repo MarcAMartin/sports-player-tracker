@@ -57,7 +57,7 @@ export function createApiClient({ baseUrl, getToken, onUnauthorized, timeoutMs =
     } catch (err) {
       if ((err as Error).name === 'AbortError' && init.signal?.aborted) throw err;
       const reason = controller.signal.aborted ? `no answer after ${Math.round(timeoutMs / 1000)}s` : (err as Error).message;
-      throw new ApiRequestError(`Can't reach the Player Radar server at ${root}. Is it running? (${reason})`, 0);
+      throw new ApiRequestError(`Can't reach the Player Radar server${root ? ` at ${root}` : ''}. Is it running? (${reason})`, 0);
     } finally {
       clearTimeout(timer);
     }
@@ -66,6 +66,8 @@ export function createApiClient({ baseUrl, getToken, onUnauthorized, timeoutMs =
     try {
       data = text ? JSON.parse(text) : undefined;
     } catch {
+      // A proxy in front of the API (e.g. the website's /api forwarding) answers with HTML/text when the server is down.
+      if (res.status >= 500) throw new ApiRequestError(`Can't reach the Player Radar server. Is it running? (HTTP ${res.status})`, 0);
       throw new ApiRequestError(`Unexpected response from ${root}${path} (${res.status}). Is the API URL right?`, res.status);
     }
     if (res.status === 401 && token) onUnauthorized?.();

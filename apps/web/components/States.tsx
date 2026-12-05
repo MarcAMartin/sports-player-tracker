@@ -1,6 +1,5 @@
 "use client";
 
-import { API_URL } from "@/lib/api";
 
 export function Spinner({ label = "Loading" }: { label?: string }) {
   return (
@@ -20,7 +19,7 @@ export function ErrorState({ error, onRetry }: { error: Error | string; onRetry?
       <p>{message}</p>
       {offline && (
         <p className="muted">
-          Start it on your Mac mini with <code>npm run server</code> (expected at <code>{API_URL}</code>).
+          Start it on your Mac mini with <code>npm run server</code>, then try again.
         </p>
       )}
       {onRetry && (

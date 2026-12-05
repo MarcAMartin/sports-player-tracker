@@ -1,0 +1,20 @@
+import type { MetadataRoute } from "next";
+
+/** Lets phones "Add to Home Screen" and open Player Radar full-screen like an app. */
+export default function manifest(): MetadataRoute.Manifest {
+  return {
+    name: "Player Radar",
+    short_name: "Radar",
+    description: "Track your favorite athletes: games, stats and news.",
+    start_url: "/",
+    display: "standalone",
+    background_color: "#070B12",
+    theme_color: "#070B12",
+    orientation: "portrait",
+    icons: [
+      { src: "/icon-192.png", sizes: "192x192", type: "image/png" },
+      { src: "/icon-512.png", sizes: "512x512", type: "image/png" },
+      { src: "/icon-maskable-512.png", sizes: "512x512", type: "image/png", purpose: "maskable" },
+    ],
+  };
+}

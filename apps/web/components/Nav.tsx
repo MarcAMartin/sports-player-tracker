@@ -2,43 +2,88 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import type { ReactNode } from "react";
 import { initials } from "@player-radar/shared";
 import { useAuth } from "@player-radar/shared/react";
+import { GearIcon, RadarIcon, TimelineIcon } from "./Icons";
 
-const LINKS = [
-  { href: "/", label: "Timeline" },
-  { href: "/tracker", label: "Tracker" },
-  { href: "/settings", label: "Settings" },
+const TABS: { href: string; label: string; icon: ReactNode }[] = [
+  { href: "/", label: "Timeline", icon: <TimelineIcon /> },
+  { href: "/tracker", label: "Tracker", icon: <RadarIcon /> },
+  { href: "/settings", label: "Settings", icon: <GearIcon /> },
 ];
 
+function isActive(href: string, path: string) {
+  if (href === "/") return path === "/";
+  if (href === "/tracker") return path.startsWith("/tracker") || path.startsWith("/player") || path.startsWith("/browse");
+  return path.startsWith(href);
+}
+
+function Brand() {
+  return (
+    <Link href="/" className="brand">
+      <span className="brand-mark" aria-hidden>
+        <span />
+      </span>
+      <span className="brand-text">Player Radar</span>
+    </Link>
+  );
+}
+
+/**
+ * The same three tabs everywhere: a sidebar on desktop, a bottom tab bar on phones
+ * (CSS decides which one is visible).
+ */
 export function Nav() {
   const path = usePathname();
   const { user } = useAuth();
+
   return (
-    <header className="nav">
-      <div className="nav-inner">
-        <Link href="/" className="brand">
-          <span className="brand-mark" aria-hidden>
-            <span />
-          </span>
-          <span className="brand-text">Player Radar</span>
-        </Link>
-        <nav>
-          {LINKS.map((l) => {
-            const active = l.href === "/" ? path === "/" : path.startsWith(l.href) || (l.href === "/tracker" && (path.startsWith("/player") || path.startsWith("/browse")));
+    <>
+      <aside className="sidebar">
+        <Brand />
+        <nav aria-label="Main">
+          {TABS.map((t) => {
+            const active = isActive(t.href, path);
             return (
-              <Link key={l.href} href={l.href} className={active ? "active" : ""}>
-                {l.label}
+              <Link key={t.href} href={t.href} className={active ? "active" : ""} aria-current={active ? "page" : undefined}>
+                {t.icon}
+                <span>{t.label}</span>
               </Link>
             );
           })}
-          {user && (
-            <Link href="/settings" className="nav-avatar" title={user.email} aria-label="Account settings">
-              {initials(user.name)}
-            </Link>
-          )}
         </nav>
-      </div>
-    </header>
+        {user && (
+          <Link href="/settings" className="sidebar-user">
+            <span className="nav-avatar">{initials(user.name)}</span>
+            <span className="sidebar-user-text">
+              <strong>{user.name}</strong>
+              <span className="muted">{user.email}</span>
+            </span>
+          </Link>
+        )}
+      </aside>
+
+      <header className="topbar">
+        <Brand />
+        {user && (
+          <Link href="/settings" className="nav-avatar" aria-label="Account settings">
+            {initials(user.name)}
+          </Link>
+        )}
+      </header>
+
+      <nav className="tabbar" aria-label="Main">
+        {TABS.map((t) => {
+          const active = isActive(t.href, path);
+          return (
+            <Link key={t.href} href={t.href} className={active ? "active" : ""} aria-current={active ? "page" : undefined}>
+              {t.icon}
+              <span>{t.label}</span>
+            </Link>
+          );
+        })}
+      </nav>
+    </>
   );
 }

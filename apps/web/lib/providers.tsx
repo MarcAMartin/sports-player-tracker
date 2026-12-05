@@ -39,9 +39,13 @@ function AuthGate({ children }: { children: ReactNode }) {
   return (
     // Re-mount per user so one account never sees another's tracked players.
     <WatchlistProvider key={user!.id} api={api}>
-      <Nav />
-      <main className="container">{children}</main>
-      <footer className="footer">Data: ESPN public APIs · Served from your own Player Radar server</footer>
+      <div className="shell">
+        <Nav />
+        <div className="shell-main">
+          <main className="container">{children}</main>
+          <footer className="footer">Data: ESPN public APIs · Served from your own Player Radar server</footer>
+        </div>
+      </div>
     </WatchlistProvider>
   );
 }

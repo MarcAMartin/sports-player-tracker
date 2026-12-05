@@ -6,10 +6,16 @@ import "./globals.css";
 export const metadata: Metadata = {
   title: { default: "Player Radar", template: "%s · Player Radar" },
   description: "Track your favorite athletes across the NBA, NFL, MLB, NHL and soccer.",
+  appleWebApp: { capable: true, title: "Player Radar", statusBarStyle: "black-translucent" },
+  formatDetection: { telephone: false },
 };
 
 export const viewport: Viewport = {
   themeColor: "#070B12",
+  width: "device-width",
+  initialScale: 1,
+  // Draw under the iPhone notch/home bar; CSS pads with env(safe-area-inset-*).
+  viewportFit: "cover",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

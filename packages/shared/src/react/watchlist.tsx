@@ -13,7 +13,7 @@ interface WatchlistValue {
 
 const Ctx = createContext<WatchlistValue | null>(null);
 
-/** Watchlist lives on the server so the website and the phone app stay in sync. */
+/** Watchlist lives on the server so it follows you to every browser and device. */
 export function WatchlistProvider({ api, children }: { api: ApiClient; children: ReactNode }) {
   const [entries, setEntries] = useState<WatchlistEntry[]>([]);
   const [ready, setReady] = useState(false);

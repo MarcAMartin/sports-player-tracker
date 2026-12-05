@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useAsync, useAuth, useWatchlist } from "@player-radar/shared/react";
-import { API_URL, api } from "@/lib/api";
+import { API_LABEL, api } from "@/lib/api";
 
 export function SettingsView() {
   const { user, setUser, signOut } = useAuth();
@@ -71,10 +71,8 @@ export function SettingsView() {
         <h2 className="section-title">Server</h2>
         <dl className="kv">
           <div>
-            <dt>API address</dt>
-            <dd>
-              <code>{API_URL}</code>
-            </dd>
+            <dt>API</dt>
+            <dd>{API_LABEL}</dd>
           </div>
           <div>
             <dt>Status</dt>
