@@ -228,17 +228,25 @@ section > .section-title { margin: 12px 0 8px; }
 .ac-text .muted { font-size: 0.8rem; }
 .ac-text mark { background: none; color: var(--accent); }
 
-/* ---------- timeline */
-.timeline { display: flex; flex-direction: column; gap: 24px; }
-.timeline-day-label { font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); margin-bottom: 10px; }
-.timeline ol { list-style: none; margin: 0; padding: 0 0 0 18px; border-left: 2px solid var(--border); display: flex; flex-direction: column; gap: 10px; }
-.tl-card { position: relative; display: flex; align-items: center; gap: 14px; padding: 12px 14px; border-radius: var(--radius); background: var(--surface); border: 1px solid var(--border); }
-.tl-card:hover { border-color: var(--accent); }
-.tl-dot { position: absolute; left: -26px; top: 50%; width: 12px; height: 12px; margin-top: -6px; border-radius: 50%; background: var(--accent2); border: 2px solid var(--bg); }
-.tl-dot.win { background: var(--win); }
-.tl-dot.loss { background: var(--loss); }
-.tl-body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
-.tl-title { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; }
+/* ---------- timeline (grouped by player) */
+.pt-list { display: flex; flex-direction: column; gap: 14px; }
+.pt-card { background: var(--surface); border: 1px solid var(--border); border-top: 3px solid var(--accent2); border-radius: var(--radius); padding: 14px 16px; }
+.pt-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.pt-who { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.pt-who:hover strong { color: var(--accent); }
+.pt-name { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.pt-name strong { font-size: 1.05rem; }
+.pt-games { list-style: none; margin: 12px 0 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.pt-game { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 12px; background: var(--surface-raised); }
+.pt-game-body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+.pt-result { width: 30px; height: 30px; flex-shrink: 0; display: grid; place-items: center; border-radius: 8px; font-weight: 800; font-size: 0.85rem; background: var(--border); color: var(--muted); }
+.pt-result.win { background: color-mix(in srgb, var(--win) 18%, transparent); color: var(--win); }
+.pt-result.loss { background: color-mix(in srgb, var(--loss) 18%, transparent); color: var(--loss); }
+.pt-toggle { margin-top: 10px; width: 100%; display: flex; justify-content: center; align-items: center; gap: 6px; padding: 8px; border: 0; border-radius: 10px; background: transparent; color: var(--accent); font-weight: 600; font-size: 0.9rem; cursor: pointer; }
+.pt-toggle:hover { background: var(--surface-raised); }
+.pt-toggle .chev { transition: transform 0.15s; }
+.pt-toggle .chev.up { transform: rotate(180deg); }
+.pt-empty { margin: 12px 0 0; }
 .tl-stats { display: flex; flex-wrap: wrap; gap: 6px 14px; color: var(--muted); font-size: 0.9rem; }
 .tl-stats b { color: var(--text); font-size: 1rem; }
 
@@ -310,9 +318,8 @@ body { -webkit-tap-highlight-color: transparent; }
   .autocomplete-list li[role="option"] { padding: 10px 8px; }
 
   /* Timeline: tighter rail. */
-  .timeline ol { padding-left: 12px; }
-  .tl-dot { left: -19px; }
-  .tl-card { padding: 12px; gap: 12px; }
+  .pt-profile { display: none; }
+  .pt-card { padding: 12px; }
 
   /* Player page: centered hero, compact tables with a sticky first column. */
   .player-hero { flex-direction: column; text-align: center; padding: 22px 16px; gap: 14px; }

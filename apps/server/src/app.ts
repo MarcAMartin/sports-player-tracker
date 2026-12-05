@@ -114,7 +114,7 @@ async function buildTimeline(list: PlayerSummary[]): Promise<TimelineEvent[]> {
     .flat()
     .filter((e) => e.date)
     .sort((a, b) => b.date.localeCompare(a.date))
-    .slice(0, 100);
+    .slice(0, 400);
 }
 
 export function createApp({ dataDir, corsOrigins, mailer = createMailer(), log = true }: AppOptions) {
