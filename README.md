@@ -4,9 +4,9 @@ Track your favorite athletes across the NBA, WNBA, NFL, MLB, NHL, college and so
 
 The website has the same three views on desktop and on phones:
 
-- **Games**: **Live now** (box score refreshes every 30s while a tracked player is in a game), **Earlier today**, **Later today**, then one card per player with their recent games (expand for more, or open the full profile). Tap any game for its **box score**: line score plus both teams' full player stats, refreshing live during games.
+- **Games**: **Live now** (box score refreshes every 30s while a tracked player is in a game), **Earlier today**, **Later today**, then one card per player with their recent games (expand for more, or open the full profile). Filter to certain leagues and/or pick specific players to follow (remembered per browser). Tap any game for its **box score**: line score plus both teams' full player stats, refreshing live during games.
 - **Browse without an account**: guests can search and track players right away; the list stays in that browser and moves into the account on sign-up / sign-in.
-- **Tracker**: search-as-you-type to add players, plus a card per tracked player.
+- **Tracker**: search-as-you-type to add players, plus a card per tracked player. With a long list, filter by name/team/position, pick several leagues at once, and sort by recently added, name or league.
 - **Settings**: your account, server connection status, sign out.
 
 On desktop the views are in a left sidebar; on phones they're in a bottom tab bar, and the site can be added to the home screen to open full-screen like an app. Sign-in is email + password, then a 6-digit code emailed to you (two-factor).

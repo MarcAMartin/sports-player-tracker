@@ -16,7 +16,9 @@ import {
 import { useAsync, useWatchlist } from "@player-radar/shared/react";
 import { Avatar, TeamLogo } from "@/components/Avatar";
 import { Empty, ErrorState, SkeletonCards } from "@/components/States";
+import { FilterBar } from "@/components/FilterBar";
 import { gameHref, playerHref } from "@/lib/links";
+import { matchesFilter, useFilter } from "@/lib/use-filter";
 
 export function GamesView() {
   const { entries, ready, loadTimeline, loadToday } = useWatchlist();
@@ -36,7 +38,7 @@ export function GamesView() {
     const id = setInterval(reloadToday, anyLive ? 30_000 : 120_000);
     return () => clearInterval(id);
   }, [reloadToday, anyLive]);
-  const [filter, setFilter] = useState("all");
+  const { filter, update, clear } = useFilter("games");
   const { reload } = timeline;
 
   useEffect(() => {
@@ -44,13 +46,11 @@ export function GamesView() {
     return () => clearInterval(id);
   }, [reload]);
 
-  const leagues = [...new Set(entries.map((e) => e.league))];
   const groups = useMemo(
     () => groupByPlayer(entries, timeline.data ?? []),
     [entries, timeline.data],
   );
-  const inLeague = (p: PlayerSummary) =>
-    filter === "all" || p.league === filter;
+  const inLeague = (p: PlayerSummary) => matchesFilter(filter, p);
   const live = todayGames.filter((g) => g.state === "in" && inLeague(g.player));
   const finals = todayGames.filter(
     (g) => g.state === "post" && inLeague(g.player),
@@ -79,20 +79,9 @@ export function GamesView() {
             games. Tap a game for the full box score.
           </p>
         </div>
-        {leagues.length > 1 && (
-          <div className="chip-row">
-            {["all", ...leagues].map((f) => (
-              <button
-                key={f}
-                className={`chip ${filter === f ? "active" : ""}`}
-                onClick={() => setFilter(f)}
-              >
-                {f === "all" ? "All" : leagueLabel(f)}
-              </button>
-            ))}
-          </div>
-        )}
       </section>
+
+      <FilterBar players={entries} filter={filter} update={update} clear={clear} playerPicker shown={shown.length} />
 
       {timeline.error && !timeline.data ? (
         <ErrorState error={timeline.error} onRetry={reload} />
@@ -107,6 +96,12 @@ export function GamesView() {
           <Link href="/tracker" className="btn primary">
             Find players to track
           </Link>
+        </Empty>
+      ) : shown.length === 0 ? (
+        <Empty title="No players match these filters">
+          <button className="btn" onClick={clear}>
+            Clear filters
+          </button>
         </Empty>
       ) : (
         <>

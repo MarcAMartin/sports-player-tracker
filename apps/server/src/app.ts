@@ -73,7 +73,7 @@ function rateLimit(max: number, windowMs: number) {
 
 /** Latest stats, last game and next game for each player. */
 function buildFeed(list: PlayerSummary[]): Promise<FeedCard[]> {
-  return mapLimit(list, 4, async (player): Promise<FeedCard> => {
+  return mapLimit(list, 8, async (player): Promise<FeedCard> => {
     try {
       const [detail, log] = await Promise.all([
         getPlayer(player.sport, player.league, player.id),
@@ -95,7 +95,7 @@ function buildFeed(list: PlayerSummary[]): Promise<FeedCard[]> {
 
 /** Recent games for every player, newest first. */
 async function buildTimeline(list: PlayerSummary[]): Promise<TimelineEvent[]> {
-  const perPlayer = await mapLimit(list, 4, async (player): Promise<TimelineEvent[]> => {
+  const perPlayer = await mapLimit(list, 8, async (player): Promise<TimelineEvent[]> => {
     const [detail, log] = await Promise.all([
       getPlayer(player.sport, player.league, player.id).catch(() => null),
       getGameLog(player.sport, player.league, player.id).catch(() => null),
@@ -119,7 +119,7 @@ async function buildTimeline(list: PlayerSummary[]): Promise<TimelineEvent[]> {
 
 /** Tracked players whose team plays today: live first, then finished, then later today. */
 async function buildToday(list: PlayerSummary[]): Promise<TodayGame[]> {
-  const games = await mapLimit(list, 4, async (player) => {
+  const games = await mapLimit(list, 8, async (player) => {
     // The player's current team (trades happen), falling back to what was saved.
     const detail = await getPlayer(player.sport, player.league, player.id).catch(() => null);
     const who: PlayerSummary = { ...player, headshot: detail?.headshot ?? player.headshot, team: detail?.team ?? player.team };

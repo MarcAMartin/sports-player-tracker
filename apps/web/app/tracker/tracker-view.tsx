@@ -4,14 +4,30 @@ import Link from "next/link";
 import { useEffect } from "react";
 import { useAsync, useWatchlist } from "@player-radar/shared/react";
 import { FeedCard } from "@/components/FeedCard";
+import { FilterBar } from "@/components/FilterBar";
 import { PlayerAutocomplete } from "@/components/PlayerAutocomplete";
 import { Empty, ErrorState, SkeletonCards } from "@/components/States";
+import { matchesFilter, useFilter } from "@/lib/use-filter";
+import { leagueLabel, playerKey } from "@player-radar/shared";
 
 export function TrackerView() {
   const { entries, ready, mode, loadFeed } = useWatchlist();
   const signature = entries.map((e) => `${e.league}:${e.id}`).join(",");
   const feed = useAsync(() => loadFeed(), [signature], { keepPrevious: true });
   const { reload } = feed;
+  const { filter, update, clear } = useFilter("tracker");
+
+  // Filter + sort the cards client-side (instant, even with a long list).
+  const order = new Map(entries.map((e, i) => [playerKey(e), i]));
+  const cards = (feed.data ?? [])
+    .filter((c) => matchesFilter(filter, c.player))
+    .sort((a, b) =>
+      filter.sort === "name"
+        ? a.player.name.localeCompare(b.player.name)
+        : filter.sort === "league"
+          ? leagueLabel(a.player.league).localeCompare(leagueLabel(b.player.league)) || a.player.name.localeCompare(b.player.name)
+          : (order.get(playerKey(a.player)) ?? 0) - (order.get(playerKey(b.player)) ?? 0),
+    );
 
   useEffect(() => {
     const id = setInterval(reload, 120_000);
@@ -36,13 +52,23 @@ export function TrackerView() {
 
       {mode === "local" && entries.length > 0 && <GuestNote />}
 
+      {(feed.data?.length ?? 0) > 1 && (
+        <FilterBar players={entries} filter={filter} update={update} clear={clear} search shown={cards.length} />
+      )}
+
       {feed.error && !feed.data ? (
         <ErrorState error={feed.error} onRetry={reload} />
       ) : !ready || (feed.loading && !feed.data) ? (
         <SkeletonCards />
+      ) : feed.data && feed.data.length > 0 && cards.length === 0 ? (
+        <Empty title="No tracked players match">
+          <button className="btn" onClick={clear}>
+            Clear filters
+          </button>
+        </Empty>
       ) : feed.data && feed.data.length > 0 ? (
         <div className="grid">
-          {feed.data.map((card) => (
+          {cards.map((card) => (
             <FeedCard key={`${card.player.league}:${card.player.id}`} card={card} />
           ))}
         </div>
