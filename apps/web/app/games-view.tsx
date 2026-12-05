@@ -98,13 +98,26 @@ export function GamesView() {
     error: schedule.error,
   };
   const liveKeys = new Set(live.map((g) => playerKey(g.player)));
-  // Players in a live game first, then most recently active.
+  // Today's finals open each player's Recent games, newest first.
+  const finalsByPlayer = new Map<string, TodayGame[]>();
+  for (const g of [...finals].sort((a, b) => b.date.localeCompare(a.date))) {
+    const key = playerKey(g.player);
+    finalsByPlayer.set(key, [...(finalsByPlayer.get(key) ?? []), g]);
+  }
+  const lastPlayed = (g: PlayerGroup) =>
+    Math.max(
+      Date.parse(finalsByPlayer.get(playerKey(g.player))?.[0]?.date ?? "") || 0,
+      Date.parse(g.games[0]?.date ?? "") || 0,
+    );
+  // Players in a live game first, then most recently active (a final today counts even
+  // before it reaches the player's game log).
   const shown = groups
     .filter((g) => inLeague(g.player))
     .sort(
       (a, b) =>
         Number(liveKeys.has(playerKey(b.player))) -
-        Number(liveKeys.has(playerKey(a.player))),
+          Number(liveKeys.has(playerKey(a.player))) ||
+        lastPlayed(b) - lastPlayed(a),
     );
 
   return (
@@ -115,9 +128,9 @@ export function GamesView() {
             <h1>Games</h1>
             <p className="muted">
               The {entries.length || ""} player{entries.length === 1 ? "" : "s"}{" "}
-              you track, live games first, then today&apos;s finals, what&apos;s
-              coming up today and tomorrow, and recent games. Tap a game for the
-              full box score.
+              you track, live games first, then what&apos;s coming up today and
+              tomorrow, and recent games with today&apos;s finals on top. Tap a
+              game for the full box score.
             </p>
           </div>
         </section>
@@ -160,13 +173,6 @@ export function GamesView() {
                 ))}
               </TodaySection>
             )}
-            {finals.length > 0 && (
-              <TodaySection title="Earlier today">
-                {finals.map((g) => (
-                  <TodayCard key={g.id} g={g} />
-                ))}
-              </TodaySection>
-            )}
             {later.length > 0 && (
               <TodaySection title="Later today">
                 {later.map((g) => (
@@ -195,6 +201,7 @@ export function GamesView() {
                   <PlayerTimeline
                     key={playerKey(g.player)}
                     group={g}
+                    finals={finalsByPlayer.get(playerKey(g.player)) ?? []}
                     live={liveKeys.has(playerKey(g.player))}
                   />
                 ))}
@@ -267,8 +274,17 @@ function TodaySection({
   );
 }
 
-/** Score + the player's box-score line for a game today (live, final or upcoming). */
-function TodayCard({ g }: { g: TodayGame }) {
+/**
+ * Score + the player's box-score line for a game today (live, final or upcoming).
+ * Inside a player's Recent games (`showPlayer` off) the header shows the date instead.
+ */
+function TodayCard({
+  g,
+  showPlayer = true,
+}: {
+  g: TodayGame;
+  showPlayer?: boolean;
+}) {
   const { player } = g;
   const mine = g.competitors.find((c) => c.id === g.teamId);
   const resultClass =
@@ -295,23 +311,29 @@ function TodayCard({ g }: { g: TodayGame }) {
         { sport: player.sport, league: player.league, eventId: g.eventId },
         player.id,
       )}
-      className={`today-card ${g.state}`}
+      className={`today-card ${g.state} ${showPlayer ? "" : "nested"}`}
     >
       <div className="today-head">
-        <Avatar
-          name={player.name}
-          src={player.headshot}
-          color={player.team?.color}
-          size={44}
-        />
-        <span className="pt-name">
-          <strong>{player.name}</strong>
-          <span className="muted small">
-            {[player.team?.abbreviation, leagueLabel(player.league)]
-              .filter(Boolean)
-              .join(" · ")}
-          </span>
-        </span>
+        {showPlayer ? (
+          <>
+            <Avatar
+              name={player.name}
+              src={player.headshot}
+              color={player.team?.color}
+              size={44}
+            />
+            <span className="pt-name">
+              <strong>{player.name}</strong>
+              <span className="muted small">
+                {[player.team?.abbreviation, leagueLabel(player.league)]
+                  .filter(Boolean)
+                  .join(" · ")}
+              </span>
+            </span>
+          </>
+        ) : (
+          <span className="pt-name muted small">{formatGameDate(g.date)}</span>
+        )}
         <span className={`today-status ${g.state}`}>
           {g.state === "in" && <span className="live-dot" aria-hidden />}
           {g.state === "post" && resultClass
@@ -367,15 +389,20 @@ function TodayCard({ g }: { g: TodayGame }) {
 
 function PlayerTimeline({
   group,
+  finals,
   live = false,
 }: {
   group: PlayerGroup;
+  /** This player's games that finished in the last 18 hours, newest first. */
+  finals: TodayGame[];
   live?: boolean;
 }) {
   const [tab, setTab] = useState<"previous" | "upcoming">("previous");
   const [open, setOpen] = useState(false);
   const { player, games } = group;
-  const latest = games[0];
+  const latestDate = [finals[0]?.date, games[0]?.date]
+    .filter((d): d is string => !!d)
+    .sort((a, b) => Date.parse(b) - Date.parse(a))[0];
   const meta = [
     player.position,
     player.team?.abbreviation,
@@ -409,7 +436,7 @@ function PlayerTimeline({
             </strong>
             <span className="muted small">
               {meta}
-              {latest && ` · played ${timeAgo(latest.date)}`}
+              {latestDate && ` · played ${timeAgo(latestDate)}`}
             </span>
           </span>
         </Link>
@@ -445,6 +472,7 @@ function PlayerTimeline({
           <PreviousGames
             player={player}
             games={games}
+            finals={finals}
             open={open}
             onToggle={() => setOpen((o) => !o)}
           />
@@ -480,19 +508,29 @@ function MoreToggle({
   );
 }
 
-/** Past games with their closing lines (fetched for the rows on screen only). */
+/**
+ * Past games with their closing lines (fetched for the rows on screen only). Games that
+ * finished in the last 18 hours come first as full score cards; they carry their own lines
+ * and stand in for the same game in the game log.
+ */
 function PreviousGames({
   player,
   games,
+  finals,
   open,
   onToggle,
 }: {
   player: PlayerSummary;
   games: TimelineEvent[];
+  finals: TodayGame[];
   open: boolean;
   onToggle: () => void;
 }) {
-  const visible = open ? games : games.slice(0, 1);
+  const finalIds = new Set(finals.map((g) => g.eventId));
+  const older = games.filter((e) => !finalIds.has(e.game.eventId));
+  const total = finals.length + older.length;
+  // Collapsed: just the newest game (today's final when there is one).
+  const visible = open ? older : finals.length ? [] : older.slice(0, 1);
   const ids = visible.map((e) => e.game.eventId);
   const lines = useAsync(
     () =>
@@ -502,17 +540,21 @@ function PreviousGames({
     [player.sport, player.league, ids.join(",")],
     { keepPrevious: true },
   );
-  if (!games.length)
-    return <p className="muted small pt-empty">No recent games.</p>;
+  if (!total) return <p className="muted small pt-empty">No recent games.</p>;
   const byId = new Map((lines.data ?? []).map((l) => [l.eventId, l]));
   return (
     <>
       <ol className="pt-games">
+        {(open ? finals : finals.slice(0, 1)).map((g) => (
+          <li key={g.id}>
+            <TodayCard g={g} showPlayer={false} />
+          </li>
+        ))}
         {visible.map((e) => (
           <GameRow key={e.id} e={e} lines={byId.get(e.game.eventId)} />
         ))}
       </ol>
-      <MoreToggle count={games.length} open={open} onToggle={onToggle} />
+      <MoreToggle count={total} open={open} onToggle={onToggle} />
     </>
   );
 }

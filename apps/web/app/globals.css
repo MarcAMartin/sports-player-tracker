@@ -240,6 +240,8 @@ section > .section-title { margin: 12px 0 8px; }
 .today-card { display: flex; flex-direction: column; gap: 12px; padding: 14px 16px; border-radius: var(--radius); background: var(--surface); border: 1px solid var(--border); }
 .today-card:hover { border-color: var(--accent); }
 .today-card.in { border-color: color-mix(in srgb, var(--loss) 55%, var(--border)); background: linear-gradient(180deg, color-mix(in srgb, var(--loss) 8%, var(--surface)), var(--surface)); }
+/* A final inside a player's Recent games: the player card already names the player. */
+.today-card.nested { padding: 12px; gap: 10px; background: transparent; }
 .today-head { display: flex; align-items: center; gap: 12px; }
 .today-head .pt-name { flex: 1; }
 .today-status { display: inline-flex; align-items: center; gap: 6px; font-size: 0.82rem; font-weight: 700; color: var(--muted); white-space: nowrap; }
