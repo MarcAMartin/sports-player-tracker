@@ -10,9 +10,9 @@ const EVENT = "statline:view";
 
 function read(): ViewMode {
   try {
-    return localStorage.getItem(KEY) === "list" ? "list" : "cards";
+    return localStorage.getItem(KEY) === "cards" ? "cards" : "list";
   } catch {
-    return "cards";
+    return "list";
   }
 }
 
@@ -34,7 +34,7 @@ export function setViewMode(mode: ViewMode) {
   window.dispatchEvent(new Event(EVENT));
 }
 
-/** One choice for both pages, remembered in this browser. The server renders cards. */
+/** One choice for both pages, remembered in this browser. Compact ("list") is the default. */
 export function useViewMode(): ViewMode {
-  return useSyncExternalStore(subscribe, read, () => "cards");
+  return useSyncExternalStore(subscribe, read, () => "list");
 }
