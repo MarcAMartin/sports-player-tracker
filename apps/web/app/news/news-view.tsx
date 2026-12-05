@@ -5,7 +5,7 @@ import { LEAGUES } from "@player-radar/shared";
 import { NewsList } from "@/components/NewsList";
 import { ErrorState, Spinner } from "@/components/States";
 import { api } from "@/lib/api";
-import { useAsync } from "@/lib/use-async";
+import { useAsync } from "@player-radar/shared/react";
 
 export function NewsView() {
   const router = useRouter();

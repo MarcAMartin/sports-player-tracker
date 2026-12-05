@@ -1,8 +1,6 @@
-"use client";
-
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
-import { playerKey, type PlayerSummary, type WatchlistEntry } from "@player-radar/shared";
-import { api } from "./api";
+import { playerKey, type ApiClient } from "../client";
+import type { PlayerSummary, WatchlistEntry } from "../types";
 
 interface WatchlistValue {
   entries: WatchlistEntry[];
@@ -16,7 +14,7 @@ interface WatchlistValue {
 const Ctx = createContext<WatchlistValue | null>(null);
 
 /** Watchlist lives on the server so the website and the phone app stay in sync. */
-export function WatchlistProvider({ children }: { children: ReactNode }) {
+export function WatchlistProvider({ api, children }: { api: ApiClient; children: ReactNode }) {
   const [entries, setEntries] = useState<WatchlistEntry[]>([]);
   const [ready, setReady] = useState(false);
   const [error, setError] = useState<string>();
@@ -30,7 +28,7 @@ export function WatchlistProvider({ children }: { children: ReactNode }) {
     } finally {
       setReady(true);
     }
-  }, []);
+  }, [api]);
 
   useEffect(() => {
     let live = true;
@@ -42,7 +40,7 @@ export function WatchlistProvider({ children }: { children: ReactNode }) {
     return () => {
       live = false;
     };
-  }, []);
+  }, [api]);
 
   const keys = useMemo(() => new Set(entries.map(playerKey)), [entries]);
   const isFollowing = useCallback((p: { id: string; league: string }) => keys.has(`${p.league}:${p.id}`), [keys]);
@@ -64,7 +62,7 @@ export function WatchlistProvider({ children }: { children: ReactNode }) {
         setError((e as Error).message);
       }
     },
-    [entries, keys],
+    [api, entries, keys],
   );
 
   const value = useMemo(

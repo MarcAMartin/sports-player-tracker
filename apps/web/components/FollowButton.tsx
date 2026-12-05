@@ -1,7 +1,7 @@
 "use client";
 
 import type { PlayerSummary } from "@player-radar/shared";
-import { useWatchlist } from "@/lib/watchlist";
+import { useWatchlist } from "@player-radar/shared/react";
 
 export function FollowButton({ player, compact = false }: { player: PlayerSummary; compact?: boolean }) {
   const { isFollowing, toggle } = useWatchlist();

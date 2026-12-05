@@ -5,8 +5,8 @@ import { useEffect } from "react";
 import { FeedCard } from "@/components/FeedCard";
 import { Empty, ErrorState, SkeletonCards } from "@/components/States";
 import { api } from "@/lib/api";
-import { useAsync } from "@/lib/use-async";
-import { useWatchlist } from "@/lib/watchlist";
+import { useAsync } from "@player-radar/shared/react";
+import { useWatchlist } from "@player-radar/shared/react";
 
 const SUGGESTIONS = ["LeBron James", "Patrick Mahomes", "Shohei Ohtani", "Connor McDavid", "Caitlin Clark", "Lionel Messi"];
 

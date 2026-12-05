@@ -6,7 +6,7 @@ import { LEAGUES } from "@player-radar/shared";
 import { PlayerRow } from "@/components/PlayerRow";
 import { Empty, ErrorState, Spinner } from "@/components/States";
 import { api } from "@/lib/api";
-import { useAsync } from "@/lib/use-async";
+import { useAsync } from "@player-radar/shared/react";
 
 export function SearchView() {
   const router = useRouter();

@@ -6,7 +6,7 @@ import { TeamLogo } from "@/components/Avatar";
 import { PlayerRow } from "@/components/PlayerRow";
 import { ErrorState, Spinner } from "@/components/States";
 import { api } from "@/lib/api";
-import { useAsync } from "@/lib/use-async";
+import { useAsync } from "@player-radar/shared/react";
 
 /** League → team → roster drill-down. State lives in the URL (?league=nba&team=13). */
 export function BrowseView() {

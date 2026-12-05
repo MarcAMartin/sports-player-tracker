@@ -2,7 +2,7 @@
 
 import { useParams } from "next/navigation";
 import { useEffect } from "react";
-import { describeGame, formatGameDate, leagueLabel, teamColor } from "@player-radar/shared";
+import { buildRadar, describeGame, formatGameDate, leagueLabel, teamColor } from "@player-radar/shared";
 import { Avatar, TeamLogo } from "@/components/Avatar";
 import { FollowButton } from "@/components/FollowButton";
 import { GameLogChart } from "@/components/GameLogChart";
@@ -11,7 +11,7 @@ import { RadarChart } from "@/components/RadarChart";
 import { StatTable } from "@/components/StatTable";
 import { ErrorState, Spinner } from "@/components/States";
 import { api } from "@/lib/api";
-import { useAsync } from "@/lib/use-async";
+import { useAsync } from "@player-radar/shared/react";
 
 export function PlayerView() {
   const { sport, league, id } = useParams<{ sport: string; league: string; id: string }>();
@@ -28,6 +28,7 @@ export function PlayerView() {
 
   const p = player.data;
   const color = teamColor(p.team?.color);
+  const hasRadar = buildRadar(p.stats) != null;
   const bio = [
     ["Age", p.age],
     ["Height", p.height],
@@ -74,12 +75,13 @@ export function PlayerView() {
         </section>
       )}
 
-      <div className="player-grid">
-        <section className="card">
-          <h2 className="section-title">Radar · season vs career</h2>
-          <RadarChart stats={p.stats} />
-          {!p.stats && <p className="muted">No stat splits available.</p>}
-        </section>
+      <div className={`player-grid ${hasRadar ? "" : "single"}`}>
+        {hasRadar && (
+          <section className="card">
+            <h2 className="section-title">Radar · season vs career</h2>
+            <RadarChart stats={p.stats} />
+          </section>
+        )}
 
         <section className="card">
           <h2 className="section-title">{p.gameLabel ?? "Game"}</h2>
