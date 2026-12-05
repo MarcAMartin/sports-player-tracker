@@ -144,7 +144,9 @@ test('deleting an account needs the password and removes everything', async () =
     fetch(`${base}/api/auth/me`, { method: 'DELETE', headers: { ...json, Authorization: `Bearer ${t}` }, body: JSON.stringify({ password }) });
   assert.equal((await del('wrong password')).status, 400);
   assert.equal((await get('/api/auth/me', token)).status, 200);
-  assert.equal((await del('correct horse')).status, 200);
+  const ok = await del('correct horse');
+  assert.equal(ok.status, 200);
+  assert.equal(ok.headers.get('clear-site-data'), '"cache", "storage"');
   assert.equal((await get('/api/auth/me', token)).status, 401);
   assert.equal((await post('/api/auth/login', { email: 'delete-me@example.com', password: 'correct horse' })).status, 401);
   // The email is free to sign up again, with an empty watchlist.

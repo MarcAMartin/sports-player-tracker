@@ -265,6 +265,8 @@ export function createAuth({ users, sessions }: Storage, mailer: Mailer): Auth {
     const ok = await verifyPassword(String(req.body?.password ?? ''), user.passwordHash);
     if (!ok) throw new HttpError(400, 'Incorrect password.');
     await users.delete(user.id);
+    // Also ask the browser to drop this site's storage and cache (the client wipes it too).
+    res.set('Clear-Site-Data', '"cache", "storage"');
     res.json({ ok: true });
   });
 

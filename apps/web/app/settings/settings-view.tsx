@@ -5,6 +5,7 @@ import { useState } from "react";
 import { useAuth, useWatchlist } from "@player-radar/shared/react";
 import { api } from "@/lib/api";
 import { setTheme } from "@/lib/theme";
+import { clearSiteData } from "@/lib/wipe";
 import { useTheme } from "@/lib/use-theme";
 import { installSteps, promptInstall, useInstall } from "@/lib/install";
 import { notificationsSupported, setAlertsEnabled, useAlertsEnabled } from "@/lib/alerts";
@@ -175,7 +176,6 @@ function InstallSettings() {
 
 /** Permanently deletes the account after the password is re-entered. */
 function DeleteAccount() {
-  const { signOut } = useAuth();
   const [open, setOpen] = useState(false);
   const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);
@@ -187,7 +187,9 @@ function DeleteAccount() {
     setError(undefined);
     try {
       await api.auth.deleteAccount(password);
-      await signOut(); // the session is already gone; this clears it from the browser and goes to /login
+      // The server already ended every session. Wipe this browser and reload so nothing stays in memory.
+      await clearSiteData();
+      window.location.replace("/login");
     } catch (err) {
       setError((err as Error).message);
       setBusy(false);
