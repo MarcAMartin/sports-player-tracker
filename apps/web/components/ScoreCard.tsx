@@ -4,6 +4,7 @@ import Link from "next/link";
 import { leagueLabel, type PlayerSummary, type ScoreboardGame, type ScoreboardTeam } from "@player-radar/shared";
 import { gameHref } from "@/lib/links";
 import { Avatar, TeamLogo } from "./Avatar";
+import { BetLine } from "./BetLine";
 
 /** Start time in the viewer's time zone, or ESPN's status text once it starts ("Q3 4:28", "Final"). */
 export function gameStatus(g: ScoreboardGame): string {
@@ -31,6 +32,7 @@ export function ScoreCard({ g, tracked = [], showLeague = false }: { g: Scoreboa
       {[away, home].filter(Boolean).map((t) => (
         <TeamLine key={t!.id} t={t!} g={g} />
       ))}
+      {g.odds && <BetLine game={{ state: g.state, competitors: g.competitors, odds: g.odds }} />}
       {(g.note || tracked.length > 0) && (
         <div className="score-foot">
           {tracked.length > 0 && (

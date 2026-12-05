@@ -29,10 +29,9 @@ import { ViewToggle } from "@/components/ViewToggle";
 import { useViewMode } from "@/lib/use-view-mode";
 
 export function GamesView() {
-  const { entries, ready, loadTimeline, loadToday, loadSchedule } =
+  const { entries, revision, ready, loadTimeline, loadToday, loadSchedule, isFollowing } =
     useWatchlist();
-  const signature = entries.map((e) => `${e.league}:${e.id}`).join(",");
-  const timeline = useAsync(() => loadTimeline(), [signature], {
+  const timeline = useAsync(() => loadTimeline(), [revision], {
     keepPrevious: true,
   });
   // Upcoming games run to the end of tomorrow in this browser's time zone (`dayKey` rolls that
@@ -50,10 +49,11 @@ export function GamesView() {
         from: new Date(Date.now() - RECENT_FINALS_MS).toISOString(),
         to: win.end.toISOString(),
       }),
-    [signature, dayKey],
+    [revision, dayKey],
     { keepPrevious: true },
   );
-  const todayGames = today.data ?? [];
+  // Drop a removed player's games right away, before the refreshed data arrives.
+  const todayGames = (today.data ?? []).filter((g) => isFollowing(g.player));
   const anyLive = todayGames.some((g) => g.state === "in");
   const reloadToday = today.reload;
 
@@ -63,7 +63,7 @@ export function GamesView() {
     return () => clearInterval(id);
   }, [reloadToday, anyLive]);
   // The next games across all tracked players (the "Up next" rail), refreshed every 10 minutes.
-  const schedule = useAsync(() => loadSchedule(), [signature], {
+  const schedule = useAsync(() => loadSchedule(), [revision], {
     keepPrevious: true,
   });
   const reloadSchedule = schedule.reload;

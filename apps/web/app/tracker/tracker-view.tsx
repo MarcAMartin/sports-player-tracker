@@ -14,9 +14,8 @@ import { matchesFilter, useFilter } from "@/lib/use-filter";
 import { leagueLabel, playerKey } from "@player-radar/shared";
 
 export function TrackerView() {
-  const { entries, ready, mode, loadFeed } = useWatchlist();
-  const signature = entries.map((e) => `${e.league}:${e.id}`).join(",");
-  const feed = useAsync(() => loadFeed(), [signature], { keepPrevious: true });
+  const { entries, revision, ready, mode, loadFeed, isFollowing } = useWatchlist();
+  const feed = useAsync(() => loadFeed(), [revision], { keepPrevious: true });
   const { reload } = feed;
   const { filter, update, clear } = useFilter("tracker");
   const view = useViewMode();
@@ -24,7 +23,8 @@ export function TrackerView() {
   // Filter + sort the cards client-side (instant, even with a long list).
   const order = new Map(entries.map((e, i) => [playerKey(e), i]));
   const cards = (feed.data ?? [])
-    .filter((c) => matchesFilter(filter, c.player))
+    // Hide a player the moment they're removed, before the refreshed feed arrives.
+    .filter((c) => isFollowing(c.player) && matchesFilter(filter, c.player))
     .sort((a, b) =>
       filter.sort === "name"
         ? a.player.name.localeCompare(b.player.name)

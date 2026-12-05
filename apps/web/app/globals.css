@@ -709,7 +709,8 @@ body { -webkit-tap-highlight-color: transparent; }
 .games-layout.compact .today-card { gap: 8px; padding: 10px 12px; }
 .games-layout.compact .today-team { padding: 4px 8px; }
 .games-layout.compact .today-team b { font-size: 1rem; }
-.games-layout.compact .today-card .bet-line { display: none; }
+.games-layout.compact .today-card .bet-line { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; gap: 4px; }
+.games-layout.compact .today-card .bet-chip { flex-shrink: 0; font-size: 0.72rem; padding: 2px 7px; }
 .games-layout.compact .today-line .tl-stats { font-size: 0.82rem; gap: 2px 10px; }
 .games-layout.compact .pt-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 420px), 1fr)); gap: 8px; }
 .games-layout.compact .pt-list > .pt-card:not(.pt-compact) { grid-column: 1 / -1; }
@@ -836,3 +837,8 @@ body { -webkit-tap-highlight-color: transparent; }
 .preview-player .follow-btn.compact { width: 30px; height: 30px; font-size: 0.95rem; }
 .preview-roster { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr)); gap: 8px 18px; }
 .preview-rosters .seg { max-width: 360px; margin-bottom: 0; }
+
+/* Betting lines on Games page cards: one compact row. */
+.score-card .bet-line { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; gap: 4px; margin: 2px 0 0; }
+.score-card .bet-line::-webkit-scrollbar { display: none; }
+.score-card .bet-chip { flex-shrink: 0; font-size: 0.72rem; padding: 2px 7px; }

@@ -748,7 +748,8 @@ export async function getScoreboard(sport: string, league: string, date: string,
       national: national || undefined,
       venue: comp.venue?.fullName,
       note: comp.notes?.[0]?.headline,
-      odds: state === 'pre' ? toOdds(comp.odds?.[0], comp.competitors) : undefined,
+      // ESPN usually drops lines once a game starts; keep them whenever it still sends them.
+      odds: toOdds(comp.odds?.[0], comp.competitors),
     };
   });
 }
