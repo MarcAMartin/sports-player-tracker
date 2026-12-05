@@ -79,12 +79,31 @@ function buildFeed(list: PlayerSummary[]): Promise<FeedCard[]> {
         getPlayer(player.sport, player.league, player.id),
         getGameLog(player.sport, player.league, player.id).catch(() => null),
       ]);
+      let game = detail.game;
+      let gameLabel = detail.gameLabel;
+      // Right after a game ESPN's overview reports "Previous Game"; take the next one from the team schedule.
+      if (!/next/i.test(gameLabel ?? '') && detail.team?.id) {
+        const [next] = await getUpcomingGames(player.sport, player.league, detail.team.id, 1).catch(() => []);
+        if (next) {
+          const away = next.competitors.find((c) => c.homeAway === 'away');
+          const home = next.competitors.find((c) => c.homeAway === 'home');
+          game = {
+            id: next.eventId,
+            date: next.date,
+            name: `${away?.name ?? away?.abbreviation} at ${home?.name ?? home?.abbreviation}`,
+            shortName: `${away?.abbreviation} @ ${home?.abbreviation}`,
+            state: 'pre',
+            competitors: next.competitors,
+          };
+          gameLabel = 'Next Game';
+        }
+      }
       return {
         player: { ...player, headshot: detail.headshot ?? player.headshot, team: detail.team ?? player.team },
         injury: detail.injury,
         highlights: detail.highlights,
-        game: detail.game,
-        gameLabel: detail.gameLabel,
+        game,
+        gameLabel,
         lastGame: log?.games[0],
         lastGameLabels: log?.labels,
       };
