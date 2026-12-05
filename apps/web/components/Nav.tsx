@@ -27,7 +27,7 @@ function Brand() {
     <Link href="/" className="brand">
       <Logo size={30} />
       <span className="brand-text">
-        StatLine <span className="brand-sub">Player Tracker</span>
+        StatLine <span className="brand-sub">Sports Player Tracker</span>
       </span>
     </Link>
   );

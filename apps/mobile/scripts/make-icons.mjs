@@ -1,5 +1,6 @@
 // Renders the StatLine icon set from the radar logo (apps/web/components/Logo.tsx).
-// Run with `npm run icons -w @player-radar/mobile`; output goes to assets/images.
+// Run with `npm run icons -w @player-radar/mobile`; output goes to assets/images, plus the website's
+// app/apple-icon.png and public/icon-*.png (Add to Home Screen icons).
 import { mkdirSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -12,13 +13,28 @@ const BG = '#070B12';
 const ACCENT = '#2BF5A6';
 const BLUE = '#5B8CFF';
 
-/** The radar drawing in a 64-unit box, centred at (32, 32), radius 22. */
+const ORANGE = '#FF8A2B';
+const SEAMS = '<path d="M32 10.5V53.5M10.5 32H53.5"/><path d="M17.4 16C24.5 23 24.5 41 17.4 48M46.6 16C39.5 23 39.5 41 46.6 48"/>';
+
+/**
+ * The radar drawing in a 64-unit box, centred at (32, 32), radius 22: an orange basketball as the
+ * radar's silhouette, with the green ring, sweep and blip on top. `mono` draws a one-colour outline
+ * version for Android's monochrome and notification icons.
+ */
 function radar(color = ACCENT, mono = false) {
-  return `
+  if (mono) {
+    return `
     <circle cx="32" cy="32" r="22" fill="none" stroke="${color}" stroke-width="3"/>
-    <circle cx="32" cy="32" r="12" fill="none" stroke="${color}" stroke-opacity="${mono ? 1 : 0.45}" stroke-width="2"/>
-    <path d="M32 32 L32 10 A22 22 0 0 1 51 21 Z" fill="${color}" fill-opacity="${mono ? 1 : 0.55}"/>
+    <g fill="none" stroke="${color}" stroke-width="2" stroke-linecap="round">${SEAMS}</g>
+    <path d="M32 32 L32 10 A22 22 0 0 1 51 21 Z" fill="${color}"/>
     <circle cx="42" cy="24" r="3.5" fill="${color}"/>`;
+  }
+  return `
+    <circle cx="32" cy="32" r="22" fill="${ORANGE}"/>
+    <g fill="none" stroke="${BG}" stroke-opacity="0.85" stroke-width="2.2" stroke-linecap="round">${SEAMS}</g>
+    <path d="M32 32 L32 10 A22 22 0 0 1 51 21 Z" fill="${color}" fill-opacity="0.7"/>
+    <circle cx="32" cy="32" r="22" fill="none" stroke="${color}" stroke-width="3"/>
+    <circle cx="42" cy="24" r="4" fill="${color}" stroke="${BG}" stroke-width="1.5"/>`;
 }
 
 /** `scale` = the radar's diameter as a share of the canvas. */
@@ -39,10 +55,10 @@ function svg({ size = 1024, scale = 0.6, bg = null, glow = false, color = ACCENT
 </svg>`;
 }
 
-async function png(name, opts, flatten = false) {
+async function png(name, opts, flatten = false, dir = out) {
   let img = sharp(Buffer.from(svg(opts)));
   if (flatten) img = img.flatten({ background: BG }).removeAlpha();
-  await img.png().toFile(join(out, name));
+  await img.png().toFile(join(dir, name));
   console.log('wrote', name);
 }
 
@@ -70,3 +86,10 @@ await png('android-icon-monochrome.png', { scale: 0.46, color: '#FFFFFF', mono: 
 await png('notification-icon.png', { size: 96, scale: 0.8, color: '#FFFFFF', mono: true });
 // Expo web favicon.
 await png('favicon.png', { size: 48, scale: 0.8, bg: BG }, true);
+
+// Website icons (apps/web): full-bleed squares; the maskable one keeps the logo inside the safe zone.
+const web = join(dirname(fileURLToPath(import.meta.url)), '..', '..', 'web');
+await png('apple-icon.png', { size: 180, scale: 0.63, bg: BG }, true, join(web, 'app'));
+await png('icon-192.png', { size: 192, scale: 0.63, bg: BG }, true, join(web, 'public'));
+await png('icon-512.png', { size: 512, scale: 0.63, bg: BG }, true, join(web, 'public'));
+await png('icon-maskable-512.png', { size: 512, scale: 0.49, bg: BG }, true, join(web, 'public'));

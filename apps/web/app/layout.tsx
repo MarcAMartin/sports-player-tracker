@@ -11,7 +11,7 @@ const SHARE_BLURB =
 export const metadata: Metadata = {
   // Lets Next turn the generated share image into a full https://www.mystatline.com/... URL.
   metadataBase: new URL("https://www.mystatline.com"),
-  title: { default: "StatLine - Player Tracker", template: "%s · StatLine" },
+  title: { default: "StatLine - Sports Player Tracker", template: "%s · StatLine" },
   description: SHARE_BLURB,
   applicationName: "StatLine",
   openGraph: {
