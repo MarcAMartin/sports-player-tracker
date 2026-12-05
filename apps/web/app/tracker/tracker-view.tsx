@@ -3,9 +3,11 @@
 import Link from "next/link";
 import { useEffect } from "react";
 import { useAsync, useWatchlist } from "@player-radar/shared/react";
-import { FeedCard } from "@/components/FeedCard";
+import { FeedCard, FeedRow } from "@/components/FeedCard";
 import { FilterBar } from "@/components/FilterBar";
 import { PlayerAutocomplete } from "@/components/PlayerAutocomplete";
+import { ViewToggle } from "@/components/ViewToggle";
+import { useViewMode } from "@/lib/use-view-mode";
 import { Empty, ErrorState, SkeletonCards } from "@/components/States";
 import { matchesFilter, useFilter } from "@/lib/use-filter";
 import { leagueLabel, playerKey } from "@player-radar/shared";
@@ -16,6 +18,7 @@ export function TrackerView() {
   const feed = useAsync(() => loadFeed(), [signature], { keepPrevious: true });
   const { reload } = feed;
   const { filter, update, clear } = useFilter("tracker");
+  const view = useViewMode();
 
   // Filter + sort the cards client-side (instant, even with a long list).
   const order = new Map(entries.map((e, i) => [playerKey(e), i]));
@@ -43,9 +46,12 @@ export function TrackerView() {
             {entries.length ? `Tracking ${entries.length} player${entries.length === 1 ? "" : "s"}` : "Search for athletes to start tracking them."}
           </p>
         </div>
-        <Link href="/browse" className="btn ghost desktop-only">
-          Browse teams →
-        </Link>
+        <div className="page-head-actions">
+          {entries.length > 0 && <ViewToggle />}
+          <Link href="/browse" className="btn ghost desktop-only">
+            Browse teams →
+          </Link>
+        </div>
       </section>
 
       <PlayerAutocomplete autoFocus={ready && entries.length === 0} />
@@ -67,11 +73,19 @@ export function TrackerView() {
           </button>
         </Empty>
       ) : feed.data && feed.data.length > 0 ? (
-        <div className="grid">
-          {cards.map((card) => (
-            <FeedCard key={`${card.player.league}:${card.player.id}`} card={card} />
-          ))}
-        </div>
+        view === "list" ? (
+          <div className="feed-list">
+            {cards.map((card) => (
+              <FeedRow key={`${card.player.league}:${card.player.id}`} card={card} />
+            ))}
+          </div>
+        ) : (
+          <div className="grid">
+            {cards.map((card) => (
+              <FeedCard key={`${card.player.league}:${card.player.id}`} card={card} />
+            ))}
+          </div>
+        )
       ) : (
         <Empty title="You're not tracking anyone yet">
           <p className="muted">Type a name above (LeBron, Mahomes, Ohtani, McDavid, Caitlin Clark…) and hit + to track.</p>

@@ -670,3 +670,53 @@ body { -webkit-tap-highlight-color: transparent; }
 /* Desktop: the league chips stretch to the same width as the headline and demo. */
 .hero-copy:not(.compact) .hero-leagues { flex-wrap: nowrap; }
 .hero-copy:not(.compact) .hero-leagues span { flex: 1 1 auto; text-align: center; }
+
+/* ---------- Full / Compact card switch (Games + Tracker) */
+.page-head-actions { display: flex; align-items: center; gap: 10px; }
+.view-toggle { display: inline-flex; gap: 2px; padding: 3px; border-radius: 999px; background: var(--surface-raised); border: 1px solid var(--border); }
+.view-toggle button { display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border: 0; border-radius: 999px; background: transparent; color: var(--muted); font-weight: 600; font-size: 0.85rem; cursor: pointer; }
+.view-toggle button.active { background: var(--surface); color: var(--text); box-shadow: inset 0 0 0 1px var(--border); }
+@media (max-width: 520px) { .view-toggle button span { display: none; } .view-toggle button { padding: 7px 10px; } }
+
+/* Tracker, compact: slim cards, two columns on wide screens. */
+.feed-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 440px), 1fr)); gap: 8px; }
+.feed-row { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 12px; background: var(--surface); border: 1px solid var(--border); border-left: 3px solid var(--team); color: inherit; min-width: 0; }
+.feed-row:hover { border-color: var(--team); }
+.feed-row.injured.out { border-color: color-mix(in srgb, var(--loss) 55%, var(--border)); }
+.feed-row.injured.questionable { border-color: color-mix(in srgb, var(--warn, #ffc24b) 55%, var(--border)); }
+.row-injury { padding: 1px 6px; border-radius: 6px; font-size: 0.62rem; font-weight: 800; flex-shrink: 0; background: color-mix(in srgb, var(--warn, #ffc24b) 22%, transparent); color: var(--warn, #ffc24b); }
+.row-injury.out { background: color-mix(in srgb, var(--loss) 22%, transparent); color: var(--loss); }
+/* Two-line body shared by compact cards: name + team, then last game + stats. */
+.slim-body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+.slim-top, .slim-line { display: flex; align-items: baseline; gap: 8px; min-width: 0; white-space: nowrap; overflow: hidden; }
+.slim-top strong { font-size: 0.95rem; overflow: hidden; text-overflow: ellipsis; flex-shrink: 1; min-width: 0; }
+.slim-top .muted { font-size: 0.78rem; overflow: hidden; text-overflow: ellipsis; flex-shrink: 2; min-width: 0; }
+.slim-top .live-badge { margin-left: 0; flex-shrink: 0; }
+.slim-line { font-size: 0.82rem; color: var(--muted); }
+.slim-line > .muted { flex-shrink: 0; }
+.slim-line b { color: var(--text); font-variant-numeric: tabular-nums; }
+.slim-line small { font-size: 0.72rem; }
+.slim-line > b:first-child { width: 14px; flex-shrink: 0; }
+.feed-row-avg { display: none; gap: 10px; }
+.feed-row-avg span { display: flex; flex-direction: column; align-items: center; min-width: 34px; }
+.feed-row-avg b { font-size: 0.95rem; font-variant-numeric: tabular-nums; }
+.feed-row-avg small { font-size: 0.62rem; color: var(--dim); letter-spacing: 0.04em; }
+@media (min-width: 1300px) { .feed-row-avg { display: flex; } }
+.feed-row .follow-btn.compact { width: 30px; height: 30px; font-size: 0.95rem; }
+
+/* Games, compact: smaller today cards and one slim row per player. */
+.games-layout.compact .today-grid { grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); gap: 8px; }
+.games-layout.compact .today-card { gap: 8px; padding: 10px 12px; }
+.games-layout.compact .today-team { padding: 4px 8px; }
+.games-layout.compact .today-team b { font-size: 1rem; }
+.games-layout.compact .today-card .bet-line { display: none; }
+.games-layout.compact .today-line .tl-stats { font-size: 0.82rem; gap: 2px 10px; }
+.games-layout.compact .pt-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 420px), 1fr)); gap: 8px; }
+.games-layout.compact .pt-list > .pt-card:not(.pt-compact) { grid-column: 1 / -1; }
+.pt-compact { display: flex; align-items: center; gap: 10px; padding: 8px 10px 8px 12px; border-top-width: 1px; border-left: 3px solid var(--accent2); }
+.pt-compact-avatar { display: flex; flex-shrink: 0; }
+.pt-compact-game { padding: 0; border: 0; background: transparent; color: inherit; text-align: left; cursor: pointer; font: inherit; }
+.pt-compact-more { width: 28px; height: 28px; flex-shrink: 0; border: 0; border-radius: 8px; background: var(--surface-raised); color: var(--muted); cursor: pointer; }
+.pt-compact-more:hover { color: var(--accent); }
+/* Stats that don't fit wrap onto a hidden second line, so none are cut off mid-number. */
+.slim-line { flex-wrap: wrap; height: 1.35em; line-height: 1.35em; row-gap: 4px; }

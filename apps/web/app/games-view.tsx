@@ -23,6 +23,8 @@ import { api } from "@/lib/api";
 import { FilterBar } from "@/components/FilterBar";
 import { gameHref, playerHref } from "@/lib/links";
 import { matchesFilter, useFilter } from "@/lib/use-filter";
+import { ViewToggle } from "@/components/ViewToggle";
+import { useViewMode } from "@/lib/use-view-mode";
 
 export function GamesView() {
   const { entries, ready, loadTimeline, loadToday, loadSchedule } =
@@ -68,6 +70,7 @@ export function GamesView() {
     return () => clearInterval(id);
   }, [reloadSchedule]);
   const { filter, update, clear } = useFilter("games");
+  const compact = useViewMode() === "list";
   const { reload } = timeline;
 
   useEffect(() => {
@@ -121,7 +124,7 @@ export function GamesView() {
     );
 
   return (
-    <div className="games-layout">
+    <div className={`games-layout ${compact ? "compact" : ""}`}>
       <div className="games-main">
         <section className="page-head">
           <div>
@@ -133,6 +136,7 @@ export function GamesView() {
               game for the full box score.
             </p>
           </div>
+          {entries.length > 0 && <ViewToggle />}
         </section>
 
         <FilterBar
@@ -203,6 +207,7 @@ export function GamesView() {
                     group={g}
                     finals={finalsByPlayer.get(playerKey(g.player)) ?? []}
                     live={liveKeys.has(playerKey(g.player))}
+                    compact={compact}
                   />
                 ))}
               </div>
@@ -286,6 +291,7 @@ function TodayCard({
   showPlayer?: boolean;
 }) {
   const { player } = g;
+  const compact = useViewMode() === "list";
   const mine = g.competitors.find((c) => c.id === g.teamId);
   const resultClass =
     g.state === "post" && mine?.winner != null
@@ -320,7 +326,7 @@ function TodayCard({
               name={player.name}
               src={player.headshot}
               color={player.team?.color}
-              size={44}
+              size={compact ? 32 : 44}
             />
             <span className="pt-name">
               <strong>{player.name}</strong>
@@ -391,8 +397,11 @@ function PlayerTimeline({
   group,
   finals,
   live = false,
+  compact = false,
 }: {
   group: PlayerGroup;
+  /** Compact layout: one slim row with the latest game; tap to open the full card. */
+  compact?: boolean;
   /** This player's games that finished in the last 18 hours, newest first. */
   finals: TodayGame[];
   live?: boolean;
@@ -411,6 +420,20 @@ function PlayerTimeline({
     .filter(Boolean)
     .join(" · ");
   const panelId = `pt-${player.league}-${player.id}`;
+  const [expanded, setExpanded] = useState(false);
+
+  if (compact && !expanded) {
+    return (
+      <CompactTimeline
+        player={player}
+        meta={meta}
+        live={live}
+        final={finals[0]}
+        last={games[0]}
+        onExpand={() => setExpanded(true)}
+      />
+    );
+  }
 
   return (
     <section
@@ -440,9 +463,15 @@ function PlayerTimeline({
             </span>
           </span>
         </Link>
-        <Link href={playerHref(player)} className="btn small ghost pt-profile">
-          Full profile →
-        </Link>
+        {compact ? (
+          <button className="btn small ghost pt-profile" onClick={() => setExpanded(false)} aria-label="Collapse">
+            Less ▴
+          </button>
+        ) : (
+          <Link href={playerHref(player)} className="btn small ghost pt-profile">
+            Full profile →
+          </Link>
+        )}
       </header>
 
       <div
@@ -484,6 +513,69 @@ function PlayerTimeline({
           />
         )}
       </div>
+    </section>
+  );
+}
+
+/** Compact layout: one slim card per player with their latest game. Tap to open the full card. */
+function CompactTimeline({
+  player,
+  meta,
+  live,
+  final,
+  last,
+  onExpand,
+}: {
+  player: PlayerSummary;
+  meta: string;
+  live: boolean;
+  final?: TodayGame;
+  last?: TimelineEvent;
+  onExpand: () => void;
+}) {
+  // Today's final carries the freshest line; otherwise the newest game-log entry.
+  const mine = final?.competitors.find((c) => c.id === final.teamId);
+  const opp = final?.competitors.find((c) => c.id !== final.teamId);
+  const result = final ? (mine?.winner == null ? "" : mine.winner ? "W" : "L") : (last?.game.result ?? "");
+  const when = final ? formatGameDate(final.date) : last ? formatGameDate(last.game.date) : "";
+  const vs = final ? `${mine?.homeAway === "away" ? "@" : "vs"} ${opp?.abbreviation ?? ""}` : last ? `${last.game.atVs} ${last.game.opponent?.abbreviation ?? ""}` : "";
+  const stats = final?.stats[0]
+    ? liveLine(final.stats[0].labels, final.stats[0].values, 4)
+    : last
+      ? boxScore(last.labels, last.game.values, 4)
+      : [];
+  return (
+    <section className="pt-card pt-compact" style={{ borderLeftColor: player.team?.color ? `#${player.team.color}` : undefined }}>
+      <Link href={playerHref(player)} className="pt-compact-avatar" aria-label={`${player.name} profile`}>
+        <Avatar name={player.name} src={player.headshot} color={player.team?.color} size={36} />
+      </Link>
+      <button className="slim-body pt-compact-game" onClick={onExpand} aria-label={`Show ${player.name}'s games`}>
+        <span className="slim-top">
+          <strong>{player.name}</strong>
+          {live && <span className="live-badge">LIVE</span>}
+          <span className="muted">{meta}</span>
+        </span>
+        <span className="slim-line">
+          {when ? (
+            <>
+              <b className={result === "W" ? "win-text" : result === "L" ? "loss-text" : ""}>{result || "–"}</b>
+              <span className="muted">
+                {when} {vs}
+              </span>
+              {stats.map((s) => (
+                <span key={s.label}>
+                  <b>{s.value}</b> <small>{s.label}</small>
+                </span>
+              ))}
+            </>
+          ) : (
+            <span className="muted">No recent games</span>
+          )}
+        </span>
+      </button>
+      <button className="pt-compact-more" onClick={onExpand} aria-label={`Show ${player.name}'s games`}>
+        ▾
+      </button>
     </section>
   );
 }

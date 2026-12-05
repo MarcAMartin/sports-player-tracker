@@ -82,3 +82,59 @@ export function FeedCard({ card }: { card: Card }) {
     </Link>
   );
 }
+
+/** The slim, one-row version of FeedCard for the List layout. */
+export function FeedRow({ card }: { card: Card }) {
+  const { player } = card;
+  const line = lastGameLine(card);
+  const g = card.lastGame;
+  const next = card.game && card.gameLabel?.toLowerCase().includes("next") ? card.game : null;
+  return (
+    <Link
+      href={playerHref(player)}
+      className={`feed-row ${card.injury ? `injured ${card.injury.severity}` : ""}`}
+      style={{ ["--team" as string]: teamColor(player.team?.color) }}
+    >
+      <Avatar name={player.name} src={player.headshot} color={player.team?.color} size={40} />
+      <span className="slim-body">
+        <span className="slim-top">
+          <strong>{player.name}</strong>
+          {card.injury && <span className={`row-injury ${card.injury.severity}`}>{card.injury.status}</span>}
+          <span className="muted">{[player.position, player.team?.abbreviation, leagueLabel(player.league)].filter(Boolean).join(" · ")}</span>
+        </span>
+        <span className="slim-line">
+          {card.error ? (
+            <span className="muted">Stats unavailable</span>
+          ) : g ? (
+            <>
+              <b className={g.result === "W" ? "win-text" : g.result === "L" ? "loss-text" : ""}>{g.result ?? "–"}</b>
+              <span className="muted">
+                {formatGameDate(g.date)} {g.atVs} {g.opponent?.abbreviation}
+              </span>
+              {line.map((s) => (
+                <span key={s.label}>
+                  <b>{s.value}</b> <small>{s.label}</small>
+                </span>
+              ))}
+            </>
+          ) : next ? (
+            <span className="muted">Next: {describeGame(next)}</span>
+          ) : (
+            <span className="muted">No recent games</span>
+          )}
+        </span>
+      </span>
+      {card.highlights.length > 0 && (
+        <span className="feed-row-avg" aria-label="Season averages">
+          {card.highlights.slice(0, 3).map((h) => (
+            <span key={h.name}>
+              <b>{h.value}</b>
+              <small>{h.label}</small>
+            </span>
+          ))}
+        </span>
+      )}
+      <FollowButton player={player} compact />
+    </Link>
+  );
+}
