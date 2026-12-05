@@ -6,6 +6,7 @@ import { useAuth, useWatchlist } from "@player-radar/shared/react";
 import { api } from "@/lib/api";
 import { setTheme } from "@/lib/theme";
 import { useTheme } from "@/lib/use-theme";
+import { notificationsSupported, setAlertsEnabled, useAlertsEnabled } from "@/lib/alerts";
 
 export function SettingsView() {
   const { user, status, setUser, signOut } = useAuth();
@@ -102,6 +103,8 @@ export function SettingsView() {
         <p className="muted small">Saved in this browser. Dark is the default.</p>
       </section>
 
+      <AlertsSettings />
+
       <section className="card settings">
         <h2 className="section-title">About</h2>
         <p className="muted small">
@@ -109,5 +112,36 @@ export function SettingsView() {
         </p>
       </section>
     </>
+  );
+}
+
+/** Scoring alerts: on/off, plus what the browser allows. */
+function AlertsSettings() {
+  const on = useAlertsEnabled();
+  const [perm, setPerm] = useState<NotificationPermission | "unsupported" | null>(null);
+  const toggle = async (next: boolean) => setPerm(await setAlertsEnabled(next));
+  const current = perm ?? (typeof window !== "undefined" && notificationsSupported() ? Notification.permission : null);
+  return (
+    <section className="card settings">
+      <h2 className="section-title">Scoring alerts</h2>
+      <div className="seg theme-picker" role="group" aria-label="Scoring alerts">
+        <button type="button" className={!on ? "active" : ""} aria-pressed={!on} onClick={() => toggle(false)}>
+          Off
+        </button>
+        <button type="button" className={on ? "active" : ""} aria-pressed={on} onClick={() => toggle(true)}>
+          On
+        </button>
+      </div>
+      <p className="muted small">
+        Get an alert when a player you track scores: touchdowns, home runs, goals, and 20, 30 and 40-point games. Alerts come while
+        StatLine is open in a tab or as an app on your home screen.
+      </p>
+      {on && current === "denied" && (
+        <p className="small warn-text">Notifications are blocked for this site in your browser settings, so alerts will only show inside StatLine.</p>
+      )}
+      {on && current === "unsupported" && (
+        <p className="small warn-text">This browser can&apos;t show notifications. On iPhone, add StatLine to your home screen first. Alerts still show inside StatLine.</p>
+      )}
+    </section>
   );
 }

@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import {
   boxScore,
+  fantasyPoints,
   formatGameDate,
   leagueLabel,
   liveLine,
@@ -19,6 +20,7 @@ import { Avatar, TeamLogo } from "@/components/Avatar";
 import { Empty, ErrorState, SkeletonCards } from "@/components/States";
 import { BetLine } from "@/components/BetLine";
 import { UpNext } from "@/components/UpNext";
+import { TopGames } from "@/components/TopGames";
 import { api } from "@/lib/api";
 import { FilterBar } from "@/components/FilterBar";
 import { gameHref, playerHref } from "@/lib/links";
@@ -128,7 +130,7 @@ export function GamesView() {
       <div className="games-main">
         <section className="page-head">
           <div>
-            <h1>Games</h1>
+            <h1>Player Watch</h1>
             <p className="muted">
               The {entries.length || ""} player{entries.length === 1 ? "" : "s"}{" "}
               you track, live games first, then what&apos;s coming up today and
@@ -153,15 +155,18 @@ export function GamesView() {
         ) : !ready || (timeline.loading && !timeline.data) ? (
           <SkeletonCards count={4} />
         ) : entries.length === 0 ? (
-          <Empty title="No games yet">
-            <p className="muted">
-              Track a few players and every game they play will show up here
-              with their stat line.
-            </p>
-            <Link href="/tracker" className="btn primary">
-              Find players to track
-            </Link>
-          </Empty>
+          <>
+            <div className="watch-empty">
+              <div>
+                <strong>Track a few players to fill this page</strong>
+                <p className="muted small">Every game they play shows up here with their stat line, live.</p>
+              </div>
+              <Link href="/tracker" className="btn primary">
+                Find players to track
+              </Link>
+            </div>
+            <TopGames />
+          </>
         ) : shown.length === 0 ? (
           <Empty title="No players match these filters">
             <button className="btn" onClick={clear}>
@@ -388,8 +393,26 @@ function TodayCard({
           {g.state === "in" ? "No stats yet" : "No box score available"}
         </p>
       )}
+      {player.sport === "football" && g.state !== "pre" && <FantasyLine stats={g.stats} live={g.state === "in"} />}
       <BetLine game={g} />
     </Link>
+  );
+}
+
+/** Standard and PPR fantasy points for a football player's game so far. */
+function FantasyLine({ stats, live }: { stats: TodayGame["stats"]; live?: boolean }) {
+  const pts = fantasyPoints(stats);
+  if (!pts) return null;
+  return (
+    <div className="fantasy-line" title="Fantasy points: 1 per 25 pass yds, 4 per pass TD, -2 per INT, 1 per 10 rush/rec yds, 6 per TD, -2 per fumble lost; PPR adds 1 per catch">
+      <span className="fantasy-label">Fantasy{live ? " · live" : ""}</span>
+      <span>
+        <b>{pts.standard.toFixed(1)}</b> STD
+      </span>
+      <span>
+        <b>{pts.ppr.toFixed(1)}</b> PPR
+      </span>
+    </div>
   );
 }
 
@@ -539,6 +562,7 @@ function CompactTimeline({
   const result = final ? (mine?.winner == null ? "" : mine.winner ? "W" : "L") : (last?.game.result ?? "");
   const when = final ? formatGameDate(final.date) : last ? formatGameDate(last.game.date) : "";
   const vs = final ? `${mine?.homeAway === "away" ? "@" : "vs"} ${opp?.abbreviation ?? ""}` : last ? `${last.game.atVs} ${last.game.opponent?.abbreviation ?? ""}` : "";
+  const fantasy = player.sport === "football" && final ? fantasyPoints(final.stats) : undefined;
   const stats = final?.stats[0]
     ? liveLine(final.stats[0].labels, final.stats[0].values, 4)
     : last
@@ -562,6 +586,11 @@ function CompactTimeline({
               <span className="muted">
                 {when} {vs}
               </span>
+              {fantasy && (
+                <span className="slim-fantasy">
+                  <b>{fantasy.standard.toFixed(1)}</b> <small>STD</small> <b>{fantasy.ppr.toFixed(1)}</b> <small>PPR</small>
+                </span>
+              )}
               {stats.map((s) => (
                 <span key={s.label}>
                   <b>{s.value}</b> <small>{s.label}</small>

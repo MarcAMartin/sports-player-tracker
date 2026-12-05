@@ -4,6 +4,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { useEffect, type ReactNode } from "react";
 import { AuthProvider, WatchlistProvider, useAuth } from "@player-radar/shared/react";
 import { Nav } from "@/components/Nav";
+import { ScoringAlerts } from "@/components/ScoringAlerts";
 import { Spinner } from "@/components/States";
 import { api, browserStorage, guestWatchlist, session } from "./api";
 
@@ -52,6 +53,7 @@ function AuthGate({ children }: { children: ReactNode }) {
           <footer className="footer">Data: ESPN public APIs</footer>
         </div>
       </div>
+      <ScoringAlerts />
     </WatchlistProvider>
   );
 }

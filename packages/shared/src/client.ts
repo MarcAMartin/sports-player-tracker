@@ -5,6 +5,8 @@ import type {
   FeedCard,
   TimelineEvent,
   TodayGame,
+  ScoreboardGame,
+  NewsItem,
   UpcomingGame,
   ScheduleGame,
   GameLines,
@@ -98,6 +100,14 @@ export function createApiClient({ baseUrl, getToken, onUnauthorized, timeoutMs =
     upcoming: (ref: PlayerRef) => request<UpcomingGame[]>(`${p(ref)}/upcoming`),
     lines: (sport: string, league: string, eventIds: string[]) =>
       request<GameLines[]>(`/api/lines/${encodeURIComponent(sport)}/${encodeURIComponent(league)}?ids=${eventIds.map(encodeURIComponent).join(',')}`),
+    /** Latest headlines per league (newest first, up to 10 each). */
+    news: (leagues: string[]) => request<NewsItem[]>(`/api/news?leagues=${leagues.map(encodeURIComponent).join(',')}`),
+    /** Every game on a day (YYYYMMDD), optionally only some leagues. */
+    scoreboard: (date: string, leagues?: string[], signal?: AbortSignal) =>
+      request<ScoreboardGame[]>(
+        `/api/scoreboard?date=${encodeURIComponent(date)}${leagues?.length ? `&leagues=${leagues.map(encodeURIComponent).join(',')}` : ''}`,
+        { signal },
+      ),
     boxScore: (ref: { sport: string; league: string; eventId: string }) =>
       request<BoxScore>(
         `/api/games/${encodeURIComponent(ref.sport)}/${encodeURIComponent(ref.league)}/${encodeURIComponent(ref.eventId)}`,

@@ -7,6 +7,7 @@ import { FeedCard, FeedRow } from "@/components/FeedCard";
 import { FilterBar } from "@/components/FilterBar";
 import { PlayerAutocomplete } from "@/components/PlayerAutocomplete";
 import { ViewToggle } from "@/components/ViewToggle";
+import { TopGames } from "@/components/TopGames";
 import { useViewMode } from "@/lib/use-view-mode";
 import { Empty, ErrorState, SkeletonCards } from "@/components/States";
 import { matchesFilter, useFilter } from "@/lib/use-filter";
@@ -41,7 +42,7 @@ export function TrackerView() {
     <>
       <section className="page-head">
         <div>
-          <h1>Tracker</h1>
+          <h1>{ready && entries.length === 0 ? "Add Player" : "Tracker"}</h1>
           <p className="muted">
             {entries.length ? `Tracking ${entries.length} player${entries.length === 1 ? "" : "s"}` : "Search for athletes to start tracking them."}
           </p>
@@ -87,9 +88,12 @@ export function TrackerView() {
           </div>
         )
       ) : (
-        <Empty title="You're not tracking anyone yet">
-          <p className="muted">Type a name above (LeBron, Mahomes, Ohtani, McDavid, Caitlin Clark…) and hit + to track.</p>
-        </Empty>
+        <>
+          <Empty title="You're not tracking anyone yet">
+            <p className="muted">Type a name above (LeBron, Mahomes, Ohtani, McDavid, Caitlin Clark…) and hit + to track. Or open a game below and track players from its box score.</p>
+          </Empty>
+          <TopGames />
+        </>
       )}
 
       <Link href="/browse" className="btn ghost block mobile-only">

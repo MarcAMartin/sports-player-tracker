@@ -9,10 +9,12 @@ import {
   type BoxScore,
   type BoxScoreCategory,
   type BoxScoreTeam,
+  type TeamRef,
 } from "@player-radar/shared";
 import { useAsync, useWatchlist } from "@player-radar/shared/react";
 import { Avatar, TeamLogo } from "@/components/Avatar";
 import { BetLine } from "@/components/BetLine";
+import { FollowButton } from "@/components/FollowButton";
 import { ErrorState, Spinner } from "@/components/States";
 import { api } from "@/lib/api";
 import { playerHref } from "@/lib/links";
@@ -222,6 +224,7 @@ function BoxScoreTables({ g, highlight }: { g: BoxScore; highlight?: string }) {
           cat={cat}
           sport={g.sport}
           league={g.league}
+          team={team.team}
           isMine={(id) =>
             id === highlight || isFollowing({ id, league: g.league })
           }
@@ -235,11 +238,13 @@ function CategoryTable({
   cat,
   sport,
   league,
+  team,
   isMine,
 }: {
   cat: BoxScoreCategory;
   sport: string;
   league: string;
+  team: TeamRef;
   isMine: (id: string) => boolean;
 }) {
   const splitBench =
@@ -276,6 +281,21 @@ function CategoryTable({
                   )}
                 <tr className={isMine(a.id) ? "mine" : ""}>
                   <th scope="row">
+                    <span className="box-player-cell">
+                    <FollowButton
+                      compact
+                      player={{
+                        id: a.id,
+                        sport,
+                        league,
+                        name: a.name,
+                        shortName: a.shortName,
+                        headshot: a.headshot,
+                        position: a.position,
+                        jersey: a.jersey,
+                        team,
+                      }}
+                    />
                     <Link
                       href={playerHref({ id: a.id, sport, league })}
                       className="box-player"
@@ -286,6 +306,7 @@ function CategoryTable({
                         <span className="muted">{a.position}</span>
                       )}
                     </Link>
+                    </span>
                   </th>
                   {a.didNotPlay || !a.stats.length ? (
                     <td colSpan={cat.labels.length} className="muted dnp">

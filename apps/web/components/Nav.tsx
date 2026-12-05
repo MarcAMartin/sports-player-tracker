@@ -4,18 +4,20 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
 import { initials } from "@player-radar/shared";
-import { useAuth } from "@player-radar/shared/react";
+import { useAuth, useWatchlist } from "@player-radar/shared/react";
 import { Logo } from "./Logo";
-import { GearIcon, RadarIcon, TimelineIcon } from "./Icons";
+import { GearIcon, RadarIcon, ScoreboardIcon, TimelineIcon } from "./Icons";
 
 const TABS: { href: string; label: string; icon: ReactNode }[] = [
-  { href: "/", label: "Games", icon: <TimelineIcon /> },
+  { href: "/", label: "Player Watch", icon: <TimelineIcon /> },
+  { href: "/games", label: "Games", icon: <ScoreboardIcon /> },
   { href: "/tracker", label: "Tracker", icon: <RadarIcon /> },
   { href: "/settings", label: "Settings", icon: <GearIcon /> },
 ];
 
 function isActive(href: string, path: string) {
-  if (href === "/") return path === "/" || path.startsWith("/game/");
+  if (href === "/") return path === "/";
+  if (href === "/games") return path.startsWith("/games") || path.startsWith("/game/");
   if (href === "/tracker") return path.startsWith("/tracker") || path.startsWith("/player") || path.startsWith("/browse");
   return path.startsWith(href);
 }
@@ -32,11 +34,14 @@ function Brand() {
 }
 
 /**
- * The same three tabs everywhere: a sidebar on desktop, a bottom tab bar on phones
+ * The same tabs everywhere: a sidebar on desktop, a bottom tab bar on phones
  * (CSS decides which one is visible).
  */
 export function Nav() {
   const path = usePathname();
+  const { entries, ready } = useWatchlist();
+  // Until someone is tracked, the Tracker tab is where you add players.
+  const tabs = TABS.map((t) => (t.href === "/tracker" && ready && entries.length === 0 ? { ...t, label: "Add Player" } : t));
   const { user, status } = useAuth();
   const guest = status === "guest";
 
@@ -45,7 +50,7 @@ export function Nav() {
       <aside className="sidebar">
         <Brand />
         <nav aria-label="Main">
-          {TABS.map((t) => {
+          {tabs.map((t) => {
             const active = isActive(t.href, path);
             return (
               <Link key={t.href} href={t.href} className={active ? "active" : ""} aria-current={active ? "page" : undefined}>
@@ -92,7 +97,7 @@ export function Nav() {
       </header>
 
       <nav className="tabbar" aria-label="Main">
-        {TABS.map((t) => {
+        {tabs.map((t) => {
           const active = isActive(t.href, path);
           return (
             <Link key={t.href} href={t.href} className={active ? "active" : ""} aria-current={active ? "page" : undefined}>

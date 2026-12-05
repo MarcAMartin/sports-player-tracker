@@ -12,6 +12,17 @@ export function TimelineIcon() {
   );
 }
 
+/** A scoreboard: two rows with scores (the Games tab). */
+export function ScoreboardIcon() {
+  return (
+    <svg {...base} aria-hidden>
+      <rect x="3" y="4" width="18" height="16" rx="3" />
+      <path d="M3 12h18M7 8h5M7 16h5" />
+      <path d="M16 7.5v1.5M16 15v1.5" />
+    </svg>
+  );
+}
+
 export function RadarIcon() {
   return (
     <svg {...base} aria-hidden>

@@ -228,6 +228,51 @@ export interface TodayGame {
   url?: string;
 }
 
+/** One team in a scoreboard game. */
+export interface ScoreboardTeam extends GameCompetitor {
+  shortName?: string;
+  /** Season record, e.g. "8-1". */
+  record?: string;
+  /** Poll rank (college), 1-25. */
+  rank?: number;
+  color?: string;
+}
+
+/** Any game on a league's scoreboard for a day (the Games page), tracked players or not. */
+export interface ScoreboardGame {
+  /** `${league}:${eventId}` */
+  id: string;
+  eventId: string;
+  sport: string;
+  league: string;
+  date: string;
+  state: 'pre' | 'in' | 'post';
+  /** "6:27 - 4th", "Final", "7:30 PM ET"… */
+  statusText: string;
+  competitors: ScoreboardTeam[];
+  /** Networks, e.g. "ESPN, ABC". */
+  broadcast?: string;
+  /** True when a network airs it nationally (used to pick "top games"). */
+  national?: boolean;
+  venue?: string;
+  /** Event note such as a tournament or bowl name. */
+  note?: string;
+  odds?: GameOdds;
+}
+
+/** A league headline (ESPN news), for the strip above each league on the Games page. */
+export interface NewsItem {
+  id: string;
+  league: string;
+  headline: string;
+  description?: string;
+  published: string;
+  image?: string;
+  url?: string;
+  /** "injury" for injury news, "preview" / "recap" for game stories, else "news". */
+  kind: 'injury' | 'news' | 'preview' | 'recap';
+}
+
 // ---------------------------------------------------------------- box score
 
 export interface BoxScoreAthlete {

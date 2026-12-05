@@ -3,7 +3,7 @@ import express, { type NextFunction, type Request, type Response } from 'express
 import { LEAGUES, findLeague, type FeedCard, type PlayerSummary, type ScheduleGame, type TimelineEvent, type TodayGame } from '@player-radar/shared';
 import { createAuth } from './auth';
 import { HttpError } from './errors';
-import { UpstreamError, getBoxScore, getGameLog, getPlayer, getRoster, getGameLines, getGamesInWindow, getTeams, getUpcomingGames, searchPlayers } from './espn';
+import { UpstreamError, getBoxScore, getGameLog, getPlayer, getRoster, getGameLines, getGamesInWindow, getNews, getScoreboard, getTeams, getUpcomingGames, searchPlayers } from './espn';
 import { createMailer, type Mailer } from './mailer';
 import { createFileStorage, type Storage } from './storage';
 
@@ -266,6 +266,35 @@ export function createApp({ dataDir, storage = createFileStorage(dataDir), corsO
     const lines = await mapLimit(ids, 4, (id) => getGameLines(sport, league, id).catch(() => null));
     res.set('Cache-Control', 'public, max-age=300');
     res.json(lines.filter(Boolean));
+  });
+
+  // Latest headlines per league: /api/news?leagues=nba,nfl (default: all).
+  app.get('/api/news', async (req, res) => {
+    const wanted = String(req.query.leagues ?? '')
+      .split(',')
+      .map((x) => x.trim().toLowerCase())
+      .filter(Boolean);
+    const leagues = wanted.length ? LEAGUES.filter((l) => wanted.includes(l.key)) : LEAGUES;
+    const perLeague = await mapLimit(leagues, 5, (l) => getNews(l.sport, l.key).catch(() => []));
+    res.set('Cache-Control', 'public, max-age=300');
+    res.json(perLeague.flat());
+  });
+
+  // Every game on a day across leagues: /api/scoreboard?date=YYYYMMDD&leagues=nba,nfl (default: all).
+  app.get('/api/scoreboard', async (req, res) => {
+    const date = String(req.query.date ?? '');
+    if (!/^\d{8}$/.test(date)) throw new HttpError(400, 'date must be YYYYMMDD');
+    const wanted = String(req.query.leagues ?? '')
+      .split(',')
+      .map((x) => x.trim().toLowerCase())
+      .filter(Boolean);
+    const leagues = wanted.length ? LEAGUES.filter((l) => wanted.includes(l.key)) : LEAGUES;
+    // Days near today change minute to minute; others barely change.
+    const day = Date.UTC(+date.slice(0, 4), +date.slice(4, 6) - 1, +date.slice(6, 8));
+    const near = Math.abs(day - Date.now()) < 2 * 86_400_000;
+    const perLeague = await mapLimit(leagues, 5, (l) => getScoreboard(l.sport, l.key, date, near ? 30_000 : 10 * 60_000).catch(() => []));
+    res.set('Cache-Control', `public, max-age=${near ? 20 : 300}`);
+    res.json(perLeague.flat());
   });
 
   app.get('/api/games/:sport/:league/:id', async (req, res) => {

@@ -24,6 +24,8 @@ import type {
   TodayStatLine,
   UpcomingGame,
   GameLines,
+  ScoreboardGame,
+  NewsItem,
 } from '@player-radar/shared';
 import { TtlCache } from './cache';
 
@@ -641,4 +643,82 @@ export function getGameLines(sport: string, league: string, eventId: string): Pr
       odds: toOdds(summary?.pickcenter?.[0], comp.competitors),
     };
   });
+}
+
+// ---------------------------------------------------------------- scoreboard
+
+/** Networks that carry a game nationally in the US, for picking "top games". */
+const NATIONAL = /\b(ESPN|ESPN2|ABC|TNT|TBS|NBC|CBS|FOX|FS1|Prime Video|NBA TV|NFL Network|MLB Network|NHL Network|truTV|Peacock|Netflix)\b/i;
+
+/** Every game on a league's scoreboard for one ESPN date (YYYYMMDD, US Eastern). */
+export async function getScoreboard(sport: string, league: string, date: string, ttlMs: number): Promise<ScoreboardGame[]> {
+  const board = await cached(`${SITE}/${seg(sport)}/${seg(league)}/scoreboard?dates=${seg(date)}`, ttlMs);
+  return (board?.events ?? []).map((ev: Json): ScoreboardGame => {
+    const comp = ev.competitions?.[0] ?? {};
+    const st = ev.status?.type?.state ?? comp.status?.type?.state;
+    const state: ScoreboardGame['state'] = st === 'in' ? 'in' : st === 'post' ? 'post' : 'pre';
+    const networks: string[] = (comp.broadcasts ?? []).flatMap((b: Json) => b.names ?? []);
+    const national = (comp.broadcasts ?? []).some((b: Json) => b.market === 'national') && networks.some((n) => NATIONAL.test(n));
+    const rank = (c: Json) => {
+      const r = Number(c.curatedRank?.current);
+      return r >= 1 && r <= 25 ? r : undefined;
+    };
+    return {
+      id: `${league}:${ev.id}`,
+      eventId: String(ev.id),
+      sport,
+      league,
+      date: ev.date,
+      state,
+      statusText: ev.status?.type?.shortDetail ?? ev.status?.type?.detail ?? '',
+      competitors: (comp.competitors ?? []).map((c: Json) => ({
+        id: String(c.team?.id ?? c.id),
+        abbreviation: c.team?.abbreviation,
+        name: c.team?.displayName,
+        shortName: c.team?.shortDisplayName ?? c.team?.name,
+        logo: c.team?.logo ?? c.team?.logos?.[0]?.href,
+        color: c.team?.color,
+        score: state === 'pre' ? undefined : (c.score?.displayValue ?? c.score),
+        winner: c.winner,
+        homeAway: c.homeAway,
+        record: c.records?.find((r: Json) => r.type === 'total')?.summary ?? c.records?.[0]?.summary,
+        rank: rank(c),
+      })),
+      broadcast: networks.length ? [...new Set(networks)].join(', ') : undefined,
+      national: national || undefined,
+      venue: comp.venue?.fullName,
+      note: comp.notes?.[0]?.headline,
+      odds: state === 'pre' ? toOdds(comp.odds?.[0], comp.competitors) : undefined,
+    };
+  });
+}
+
+// ---------------------------------------------------------------- news
+
+const INJURY = /\binjur|\bruled out\b|\bout for\b|questionable|doubtful|sidelined|\btorn\b|sprain|strain|surgery|concussion|day-to-day|\bIL\b|injured list|\bIR\b/i;
+
+/** A league's latest headlines from ESPN, injury news flagged, stories ahead of game previews and recaps. */
+export async function getNews(sport: string, league: string): Promise<NewsItem[]> {
+  const raw = await cached(`${SITE}/${seg(sport)}/${seg(league)}/news?limit=25`, 10 * MINUTE);
+  const items: NewsItem[] = (raw?.articles ?? [])
+    .filter((a: Json) => a.headline && !a.premium)
+    .map((a: Json): NewsItem => {
+      const text = `${a.headline} ${a.description ?? ''}`;
+      const type = String(a.type ?? '');
+      const kind: NewsItem['kind'] = INJURY.test(text) ? 'injury' : type === 'Preview' ? 'preview' : type === 'Recap' ? 'recap' : 'news';
+      return {
+        id: String(a.id ?? a.headline),
+        league,
+        headline: a.headline,
+        description: a.description,
+        published: a.published ?? a.lastModified,
+        image: a.images?.[0]?.url,
+        url: a.links?.web?.href,
+        kind,
+      };
+    });
+  const order = { injury: 0, news: 1, preview: 2, recap: 3 } as const;
+  return items
+    .sort((x, y) => order[x.kind] - order[y.kind] || (y.published ?? '').localeCompare(x.published ?? ''))
+    .slice(0, 10);
 }

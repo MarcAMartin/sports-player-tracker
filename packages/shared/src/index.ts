@@ -4,3 +4,4 @@ export * from './radar';
 export * from './format';
 export * from './client';
 export * from './theme';
+export * from './fantasy';
