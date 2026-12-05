@@ -18,13 +18,15 @@ import { useAsync, useWatchlist } from "@player-radar/shared/react";
 import { Avatar, TeamLogo } from "@/components/Avatar";
 import { Empty, ErrorState, SkeletonCards } from "@/components/States";
 import { BetLine } from "@/components/BetLine";
+import { UpNext } from "@/components/UpNext";
 import { api } from "@/lib/api";
 import { FilterBar } from "@/components/FilterBar";
 import { gameHref, playerHref } from "@/lib/links";
 import { matchesFilter, useFilter } from "@/lib/use-filter";
 
 export function GamesView() {
-  const { entries, ready, loadTimeline, loadToday } = useWatchlist();
+  const { entries, ready, loadTimeline, loadToday, loadSchedule } =
+    useWatchlist();
   const signature = entries.map((e) => `${e.league}:${e.id}`).join(",");
   const timeline = useAsync(() => loadTimeline(), [signature], {
     keepPrevious: true,
@@ -56,6 +58,15 @@ export function GamesView() {
     const id = setInterval(reloadToday, anyLive ? 30_000 : 120_000);
     return () => clearInterval(id);
   }, [reloadToday, anyLive]);
+  // The next games across all tracked players (the "Up next" rail), refreshed every 10 minutes.
+  const schedule = useAsync(() => loadSchedule(), [signature], {
+    keepPrevious: true,
+  });
+  const reloadSchedule = schedule.reload;
+  useEffect(() => {
+    const id = setInterval(reloadSchedule, 600_000);
+    return () => clearInterval(id);
+  }, [reloadSchedule]);
   const { filter, update, clear } = useFilter("games");
   const { reload } = timeline;
 
@@ -78,6 +89,14 @@ export function GamesView() {
   );
   const later = upcoming.filter((g) => new Date(g.date) < win.tomorrow);
   const tomorrow = upcoming.filter((g) => new Date(g.date) >= win.tomorrow);
+  const upNext = (schedule.data ?? [])
+    .filter((g) => g.players.some(inLeague))
+    .slice(0, 10);
+  const upNextProps = {
+    games: upNext,
+    loading: schedule.loading,
+    error: schedule.error,
+  };
   const liveKeys = new Set(live.map((g) => playerKey(g.player)));
   // Players in a live game first, then most recently active.
   const shown = groups
@@ -89,97 +108,107 @@ export function GamesView() {
     );
 
   return (
-    <>
-      <section className="page-head">
-        <div>
-          <h1>Games</h1>
-          <p className="muted">
-            The {entries.length || ""} player{entries.length === 1 ? "" : "s"}{" "}
-            you track, live games first, then today&apos;s finals, what&apos;s
-            coming up today and tomorrow, and recent games. Tap a game for the
-            full box score.
-          </p>
-        </div>
-      </section>
+    <div className="games-layout">
+      <div className="games-main">
+        <section className="page-head">
+          <div>
+            <h1>Games</h1>
+            <p className="muted">
+              The {entries.length || ""} player{entries.length === 1 ? "" : "s"}{" "}
+              you track, live games first, then today&apos;s finals, what&apos;s
+              coming up today and tomorrow, and recent games. Tap a game for the
+              full box score.
+            </p>
+          </div>
+        </section>
 
-      <FilterBar
-        players={entries}
-        filter={filter}
-        update={update}
-        clear={clear}
-        playerPicker
-        shown={shown.length}
-      />
+        <FilterBar
+          players={entries}
+          filter={filter}
+          update={update}
+          clear={clear}
+          playerPicker
+          shown={shown.length}
+        />
 
-      {timeline.error && !timeline.data ? (
-        <ErrorState error={timeline.error} onRetry={reload} />
-      ) : !ready || (timeline.loading && !timeline.data) ? (
-        <SkeletonCards count={4} />
-      ) : entries.length === 0 ? (
-        <Empty title="No games yet">
-          <p className="muted">
-            Track a few players and every game they play will show up here with
-            their stat line.
-          </p>
-          <Link href="/tracker" className="btn primary">
-            Find players to track
-          </Link>
-        </Empty>
-      ) : shown.length === 0 ? (
-        <Empty title="No players match these filters">
-          <button className="btn" onClick={clear}>
-            Clear filters
-          </button>
-        </Empty>
-      ) : (
-        <>
-          {live.length > 0 && (
-            <TodaySection title="Live now" live>
-              {live.map((g) => (
-                <TodayCard key={g.id} g={g} />
-              ))}
-            </TodaySection>
-          )}
-          {finals.length > 0 && (
-            <TodaySection title="Earlier today">
-              {finals.map((g) => (
-                <TodayCard key={g.id} g={g} />
-              ))}
-            </TodaySection>
-          )}
-          {later.length > 0 && (
-            <TodaySection title="Later today">
-              {later.map((g) => (
-                <TodayCard key={g.id} g={g} />
-              ))}
-            </TodaySection>
-          )}
-          {tomorrow.length > 0 && (
-            <TodaySection
-              title={`Tomorrow · ${win.tomorrow.toLocaleDateString([], { weekday: "short", month: "short", day: "numeric" })}`}
-            >
-              {tomorrow.map((g) => (
-                <TodayCard key={g.id} g={g} />
-              ))}
-            </TodaySection>
-          )}
-          <section className="tl-section">
-            {todayGames.length > 0 && (
-              <h2 className="tl-section-title">Recent games</h2>
+        {timeline.error && !timeline.data ? (
+          <ErrorState error={timeline.error} onRetry={reload} />
+        ) : !ready || (timeline.loading && !timeline.data) ? (
+          <SkeletonCards count={4} />
+        ) : entries.length === 0 ? (
+          <Empty title="No games yet">
+            <p className="muted">
+              Track a few players and every game they play will show up here
+              with their stat line.
+            </p>
+            <Link href="/tracker" className="btn primary">
+              Find players to track
+            </Link>
+          </Empty>
+        ) : shown.length === 0 ? (
+          <Empty title="No players match these filters">
+            <button className="btn" onClick={clear}>
+              Clear filters
+            </button>
+          </Empty>
+        ) : (
+          <>
+            {live.length > 0 && (
+              <TodaySection title="Live now" live>
+                {live.map((g) => (
+                  <TodayCard key={g.id} g={g} />
+                ))}
+              </TodaySection>
             )}
-            <div className="pt-list">
-              {shown.map((g) => (
-                <PlayerTimeline
-                  key={playerKey(g.player)}
-                  group={g}
-                  live={liveKeys.has(playerKey(g.player))}
-                />
-              ))}
+            {finals.length > 0 && (
+              <TodaySection title="Earlier today">
+                {finals.map((g) => (
+                  <TodayCard key={g.id} g={g} />
+                ))}
+              </TodaySection>
+            )}
+            {later.length > 0 && (
+              <TodaySection title="Later today">
+                {later.map((g) => (
+                  <TodayCard key={g.id} g={g} />
+                ))}
+              </TodaySection>
+            )}
+            {tomorrow.length > 0 && (
+              <TodaySection
+                title={`Tomorrow · ${win.tomorrow.toLocaleDateString([], { weekday: "short", month: "short", day: "numeric" })}`}
+              >
+                {tomorrow.map((g) => (
+                  <TodayCard key={g.id} g={g} />
+                ))}
+              </TodaySection>
+            )}
+            <div className="up-next-inline">
+              <UpNext {...upNextProps} compact />
             </div>
-          </section>
-        </>
+            <section className="tl-section">
+              {todayGames.length > 0 && (
+                <h2 className="tl-section-title">Recent games</h2>
+              )}
+              <div className="pt-list">
+                {shown.map((g) => (
+                  <PlayerTimeline
+                    key={playerKey(g.player)}
+                    group={g}
+                    live={liveKeys.has(playerKey(g.player))}
+                  />
+                ))}
+              </div>
+            </section>
+          </>
+        )}
+      </div>
+      {entries.length > 0 && (
+        <aside className="up-next-rail">
+          <UpNext {...upNextProps} />
+        </aside>
       )}
-    </>
+    </div>
   );
 }
 

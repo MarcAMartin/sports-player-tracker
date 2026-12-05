@@ -1,6 +1,6 @@
 import cors from 'cors';
 import express, { type NextFunction, type Request, type Response } from 'express';
-import { LEAGUES, findLeague, type FeedCard, type PlayerSummary, type TimelineEvent, type TodayGame } from '@player-radar/shared';
+import { LEAGUES, findLeague, type FeedCard, type PlayerSummary, type ScheduleGame, type TimelineEvent, type TodayGame } from '@player-radar/shared';
 import { createAuth } from './auth';
 import { HttpError } from './errors';
 import { UpstreamError, getBoxScore, getGameLog, getPlayer, getRoster, getGameLines, getGamesInWindow, getTeams, getUpcomingGames, searchPlayers } from './espn';
@@ -164,6 +164,34 @@ async function buildToday(list: PlayerSummary[], window: { from: Date; to: Date 
     .sort((a, b) => order[a.state] - order[b.state] || (a.state === 'post' ? b.date.localeCompare(a.date) : a.date.localeCompare(b.date)));
 }
 
+/** The tracked players' next games, merged: each game once with every tracked player in it, soonest first. */
+async function buildSchedule(list: PlayerSummary[], limit = 30): Promise<ScheduleGame[]> {
+  const withTeams = await mapLimit(list, 8, async (player) => {
+    const detail = await getPlayer(player.sport, player.league, player.id).catch(() => null);
+    return { ...player, headshot: detail?.headshot ?? player.headshot, team: detail?.team ?? player.team } as PlayerSummary;
+  });
+  // One schedule fetch per team, however many tracked players share it.
+  const teams = new Map<string, { sport: string; league: string; teamId: string; players: PlayerSummary[] }>();
+  for (const p of withTeams) {
+    if (!p.team?.id) continue;
+    const key = `${p.league}:${p.team.id}`;
+    const t = teams.get(key) ?? { sport: p.sport, league: p.league, teamId: p.team.id, players: [] };
+    t.players.push(p);
+    teams.set(key, t);
+  }
+  const perTeam = await mapLimit([...teams.values()], 4, async (t) =>
+    (await getUpcomingGames(t.sport, t.league, t.teamId, 10).catch(() => [])).map((g) => ({ g, t })),
+  );
+  const games = new Map<string, ScheduleGame>();
+  for (const { g, t } of perTeam.flat()) {
+    const key = `${t.league}:${g.eventId}`;
+    const existing = games.get(key);
+    if (existing) existing.players.push(...t.players.filter((p) => !existing.players.some((x) => x.id === p.id)));
+    else games.set(key, { ...g, sport: t.sport, league: t.league, players: [...t.players] });
+  }
+  return [...games.values()].sort((a, b) => a.date.localeCompare(b.date)).slice(0, limit);
+}
+
 export function createApp({ dataDir, corsOrigins, mailer = createMailer(), log = true }: AppOptions) {
   const app = express();
   const watchlists = new Watchlists(dataDir);
@@ -264,6 +292,10 @@ export function createApp({ dataDir, corsOrigins, mailer = createMailer(), log =
     res.json(await buildToday(playersFromBody(req.body), parseWindow(req.body?.from, req.body?.to)));
   });
 
+  app.post('/api/public/schedule', guestLimiter, async (req, res) => {
+    res.json(await buildSchedule(playersFromBody(req.body)));
+  });
+
   // ---- Account watchlist: needs a signed-in user.
 
   const requireUser = auth.requireUser;
@@ -293,6 +325,11 @@ export function createApp({ dataDir, corsOrigins, mailer = createMailer(), log =
   // Live, finished and upcoming games in the viewer's window (?from=&to=, ISO times).
   app.get('/api/today', requireUser, async (req, res) => {
     res.json(await buildToday(await watchlists.list(req.user!.id), parseWindow(req.query.from, req.query.to)));
+  });
+
+  // The tracked players' next games, merged and soonest first.
+  app.get('/api/schedule', requireUser, async (req, res) => {
+    res.json(await buildSchedule(await watchlists.list(req.user!.id)));
   });
 
   app.use((_req, _res, next) => next(new HttpError(404, 'Not found')));

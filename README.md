@@ -181,6 +181,7 @@ All routes except `/api/health` and the sign-in routes need `Authorization: Bear
 | GET | `/api/lines/:sport/:league?ids=` | Closing lines + final scores for up to 12 past games |
 | GET | `/api/games/:sport/:league/:eventId` | Box score: status, line score and every player's stats for both teams |
 | GET | `/api/today?from=&to=` | Tracked players' games in a window (the site sends start of today → end of tomorrow), live first, with their box-score line and betting lines (signed in) |
+| GET | `/api/schedule` | The tracked players' next games merged (each game once, with every tracked player in it), soonest first, with lines where posted (signed in; guests POST `/api/public/schedule`) |
 | GET | `/api/leagues` | Supported leagues |
 | GET | `/api/search?q=&league=` | Search players |
 | GET | `/api/players/:sport/:league/:id` | Bio, season highlights, splits, next/last game |

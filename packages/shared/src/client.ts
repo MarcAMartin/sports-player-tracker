@@ -6,6 +6,7 @@ import type {
   TimelineEvent,
   TodayGame,
   UpcomingGame,
+  ScheduleGame,
   GameLines,
   User,
   GameLog,
@@ -113,11 +114,15 @@ export function createApiClient({ baseUrl, getToken, onUnauthorized, timeoutMs =
     /** Games in a window (default on the server: last 24h to next 48h). */
     today: (window?: { from: string; to: string }) =>
       request<TodayGame[]>(`/api/today${window ? `?from=${encodeURIComponent(window.from)}&to=${encodeURIComponent(window.to)}` : ''}`),
+    /** The tracked players' next games, merged and soonest first. */
+    schedule: () => request<ScheduleGame[]>('/api/schedule'),
     /** Guest versions: the tracked list lives in the browser and is sent along. */
     publicFeed: (players: PlayerSummary[]) =>
       request<FeedCard[]>('/api/public/feed', { method: 'POST', body: JSON.stringify({ players }) }),
     publicTimeline: (players: PlayerSummary[]) =>
       request<TimelineEvent[]>('/api/public/timeline', { method: 'POST', body: JSON.stringify({ players }) }),
+    publicSchedule: (players: PlayerSummary[]) =>
+      request<ScheduleGame[]>('/api/public/schedule', { method: 'POST', body: JSON.stringify({ players }) }),
     publicToday: (players: PlayerSummary[], window?: { from: string; to: string }) =>
       request<TodayGame[]>('/api/public/today', { method: 'POST', body: JSON.stringify({ players, ...window }) }),
 

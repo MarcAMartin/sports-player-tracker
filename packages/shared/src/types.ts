@@ -294,6 +294,14 @@ export interface UpcomingGame {
   odds?: GameOdds;
 }
 
+/** An upcoming game on the combined schedule of the tracked players (Games page "Up next"). */
+export interface ScheduleGame extends UpcomingGame {
+  sport: string;
+  league: string;
+  /** Tracked players taking part (both teams). */
+  players: PlayerSummary[];
+}
+
 /** Closing lines + final score for a past game (Previous tab rows). */
 export interface GameLines {
   eventId: string;
