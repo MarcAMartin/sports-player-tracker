@@ -17,6 +17,7 @@ export function PlayerAutocomplete({ autoFocus = false }: { autoFocus?: boolean 
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState(0);
   const wrap = useRef<HTMLDivElement>(null);
+  const input = useRef<HTMLInputElement>(null);
   const listId = useId();
   const { results, loading, error, query } = usePlayerSearch(api, text, league);
   const suggestions = results.slice(0, 8);
@@ -24,16 +25,27 @@ export function PlayerAutocomplete({ autoFocus = false }: { autoFocus?: boolean 
   const showList = open && q.length >= 2;
 
   useEffect(() => {
-    const onDown = (e: MouseEvent) => {
+    // pointerdown covers taps on phones as well as mouse clicks.
+    const onDown = (e: PointerEvent) => {
       if (wrap.current && !wrap.current.contains(e.target as Node)) setOpen(false);
     };
-    document.addEventListener("mousedown", onDown);
-    return () => document.removeEventListener("mousedown", onDown);
+    document.addEventListener("pointerdown", onDown);
+    return () => document.removeEventListener("pointerdown", onDown);
   }, []);
 
   const go = (p: PlayerSummary) => {
     setOpen(false);
+    input.current?.blur();
     router.push(playerHref(p));
+  };
+
+  /** After tracking from the list: clear it, close it and put the phone keyboard away. */
+  const tracked = (added: boolean) => {
+    if (!added) return;
+    setText("");
+    setOpen(false);
+    setActive(0);
+    input.current?.blur();
   };
 
   return (
@@ -43,6 +55,7 @@ export function PlayerAutocomplete({ autoFocus = false }: { autoFocus?: boolean 
           ⌕
         </span>
         <input
+          ref={input}
           type="search"
           role="combobox"
           aria-expanded={showList}
@@ -111,7 +124,7 @@ export function PlayerAutocomplete({ autoFocus = false }: { autoFocus?: boolean 
                     {[p.position, p.team?.abbreviation ?? p.team?.name, leagueLabel(p.league)].filter(Boolean).join(" · ")}
                   </span>
                 </div>
-                <FollowButton player={p} compact />
+                <FollowButton player={p} compact onToggled={tracked} />
               </li>
             ))
           )}
