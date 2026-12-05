@@ -27,8 +27,9 @@ export function GamesView() {
   const timeline = useAsync(() => loadTimeline(), [signature], {
     keepPrevious: true,
   });
-  // Start of today to the end of tomorrow, in this browser's time zone. `dayKey` rolls the
-  // window over at local midnight.
+  // Upcoming games run to the end of tomorrow in this browser's time zone (`dayKey` rolls that
+  // over at local midnight). Finished games are the last 18 hours, as before, so last night's
+  // games are still there after midnight.
   const [dayKey, setDayKey] = useState(() => new Date().toDateString());
   useEffect(() => {
     const id = setInterval(() => setDayKey(new Date().toDateString()), 60_000);
@@ -36,7 +37,7 @@ export function GamesView() {
   }, []);
   const win = useMemo(() => localWindow(new Date(dayKey)), [dayKey]);
   const today = useAsync(
-    () => loadToday({ from: win.start.toISOString(), to: win.end.toISOString() }),
+    () => loadToday({ from: new Date(Date.now() - RECENT_FINALS_MS).toISOString(), to: win.end.toISOString() }),
     [signature, dayKey],
     { keepPrevious: true },
   );
@@ -165,6 +166,8 @@ export function GamesView() {
     </>
   );
 }
+
+const RECENT_FINALS_MS = 18 * 60 * 60 * 1000;
 
 /** Local midnight today, tomorrow, and the day after (the end of tomorrow). */
 function localWindow(d: Date) {
