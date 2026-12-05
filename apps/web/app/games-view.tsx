@@ -57,10 +57,20 @@ export function GamesView() {
   const anyLive = todayGames.some((g) => g.state === "in");
   const reloadToday = today.reload;
 
-  // Live box scores refresh every 30 seconds while a tracked player is on the court/field.
+  // Live box scores (and fantasy points) refresh every 20 seconds while a tracked player is
+  // playing, and right away when you come back to the tab or app.
   useEffect(() => {
-    const id = setInterval(reloadToday, anyLive ? 30_000 : 120_000);
-    return () => clearInterval(id);
+    const id = setInterval(() => {
+      if (document.visibilityState === "visible") reloadToday();
+    }, anyLive ? 20_000 : 120_000);
+    const onVisible = () => {
+      if (document.visibilityState === "visible") reloadToday();
+    };
+    document.addEventListener("visibilitychange", onVisible);
+    return () => {
+      clearInterval(id);
+      document.removeEventListener("visibilitychange", onVisible);
+    };
   }, [reloadToday, anyLive]);
   // The next games across all tracked players (the "Up next" rail), refreshed every 10 minutes.
   const schedule = useAsync(() => loadSchedule(), [revision], {
@@ -103,6 +113,7 @@ export function GamesView() {
     error: schedule.error,
   };
   const liveKeys = new Set(live.map((g) => playerKey(g.player)));
+  const liveByPlayer = new Map(live.map((g) => [playerKey(g.player), g]));
   // Today's finals open each player's Recent games, newest first.
   const finalsByPlayer = new Map<string, TodayGame[]>();
   for (const g of [...finals].sort((a, b) => b.date.localeCompare(a.date))) {
@@ -212,6 +223,7 @@ export function GamesView() {
                     group={g}
                     finals={finalsByPlayer.get(playerKey(g.player)) ?? []}
                     live={liveKeys.has(playerKey(g.player))}
+                    liveGame={liveByPlayer.get(playerKey(g.player))}
                     compact={compact}
                   />
                 ))}
@@ -399,19 +411,34 @@ function TodayCard({
   );
 }
 
-/** Standard and PPR fantasy points for a football player's game so far. */
+/** Standard, half-PPR and PPR fantasy points for a football player's game so far (updates live). */
 function FantasyLine({ stats, live }: { stats: TodayGame["stats"]; live?: boolean }) {
   const pts = fantasyPoints(stats);
   if (!pts) return null;
   return (
-    <div className="fantasy-line" title="Fantasy points: 1 per 25 pass yds, 4 per pass TD, -2 per INT, 1 per 10 rush/rec yds, 6 per TD, -2 per fumble lost; PPR adds 1 per catch">
-      <span className="fantasy-label">Fantasy{live ? " · live" : ""}</span>
-      <span>
-        <b>{pts.standard.toFixed(1)}</b> STD
+    <div
+      className={`fantasy-line ${live ? "live" : ""}`}
+      title="Fantasy points: 1 per 25 pass yds, 4 per pass TD, -2 per INT, 1 per 10 rush/rec yds, 6 per TD, -2 per fumble lost; Half adds 0.5 and PPR 1 per catch"
+    >
+      <span className="fantasy-label">
+        {live && <span className="live-dot" aria-hidden />}
+        Fantasy{live ? " · live" : ""}
       </span>
-      <span>
-        <b>{pts.ppr.toFixed(1)}</b> PPR
-      </span>
+      {(
+        [
+          ["STD", pts.standard],
+          ["HALF", pts.half],
+          ["PPR", pts.ppr],
+        ] as const
+      ).map(([label, v]) => (
+        <span key={label}>
+          {/* Keyed by value so it flashes each time the number changes. */}
+          <b key={v} className="fantasy-val">
+            {v.toFixed(1)}
+          </b>{" "}
+          {label}
+        </span>
+      ))}
     </div>
   );
 }
@@ -420,9 +447,12 @@ function PlayerTimeline({
   group,
   finals,
   live = false,
+  liveGame,
   compact = false,
 }: {
   group: PlayerGroup;
+  /** The game this player is in right now, if any (compact rows show it instead of the last final). */
+  liveGame?: TodayGame;
   /** Compact layout: one slim row with the latest game; tap to open the full card. */
   compact?: boolean;
   /** This player's games that finished in the last 18 hours, newest first. */
@@ -451,7 +481,7 @@ function PlayerTimeline({
         player={player}
         meta={meta}
         live={live}
-        final={finals[0]}
+        final={liveGame ?? finals[0]}
         last={games[0]}
         onExpand={() => setExpanded(true)}
       />
@@ -559,8 +589,9 @@ function CompactTimeline({
   // Today's final carries the freshest line; otherwise the newest game-log entry.
   const mine = final?.competitors.find((c) => c.id === final.teamId);
   const opp = final?.competitors.find((c) => c.id !== final.teamId);
-  const result = final ? (mine?.winner == null ? "" : mine.winner ? "W" : "L") : (last?.game.result ?? "");
-  const when = final ? formatGameDate(final.date) : last ? formatGameDate(last.game.date) : "";
+  const inGame = final?.state === "in";
+  const result = inGame ? `${mine?.score ?? ""}-${opp?.score ?? ""}` : final ? (mine?.winner == null ? "" : mine.winner ? "W" : "L") : (last?.game.result ?? "");
+  const when = inGame ? final.statusText : final ? formatGameDate(final.date) : last ? formatGameDate(last.game.date) : "";
   const vs = final ? `${mine?.homeAway === "away" ? "@" : "vs"} ${opp?.abbreviation ?? ""}` : last ? `${last.game.atVs} ${last.game.opponent?.abbreviation ?? ""}` : "";
   const fantasy = player.sport === "football" && final ? fantasyPoints(final.stats) : undefined;
   const stats = final?.stats[0]
@@ -586,21 +617,27 @@ function CompactTimeline({
               <span className="muted">
                 {when} {vs}
               </span>
-              {fantasy && (
-                <span className="slim-fantasy">
-                  <b>{fantasy.standard.toFixed(1)}</b> <small>STD</small> <b>{fantasy.ppr.toFixed(1)}</b> <small>PPR</small>
-                </span>
-              )}
-              {stats.map((s) => (
-                <span key={s.label}>
-                  <b>{s.value}</b> <small>{s.label}</small>
-                </span>
-              ))}
             </>
           ) : (
             <span className="muted">No recent games</span>
           )}
         </span>
+        {/* Fantasy first, so it's the part that stays visible on a narrow phone. */}
+        {when && (fantasy || stats.length > 0) && (
+          <span className="slim-line slim-stats">
+            {fantasy && (
+              <span className={`slim-fantasy ${inGame ? "live" : ""}`} title="Fantasy points: Standard / PPR">
+                <b key={`s${fantasy.standard}`}>{fantasy.standard.toFixed(1)}</b> <small>STD</small>{" "}
+                <b key={`p${fantasy.ppr}`}>{fantasy.ppr.toFixed(1)}</b> <small>PPR</small>
+              </span>
+            )}
+            {stats.map((s) => (
+              <span key={s.label}>
+                <b>{s.value}</b> <small>{s.label}</small>
+              </span>
+            ))}
+          </span>
+        )}
       </button>
       <button className="pt-compact-more" onClick={onExpand} aria-label={`Show ${player.name}'s games`}>
         ▾

@@ -698,7 +698,7 @@ body { -webkit-tap-highlight-color: transparent; }
 .slim-line > .muted { flex-shrink: 0; }
 .slim-line b { color: var(--text); font-variant-numeric: tabular-nums; }
 .slim-line small { font-size: 0.72rem; }
-.slim-line > b:first-child { width: 14px; flex-shrink: 0; }
+.slim-line > b:first-child { min-width: 14px; flex-shrink: 0; }
 .feed-row-avg { display: none; gap: 10px; }
 .feed-row-avg span { display: flex; flex-direction: column; align-items: center; min-width: 34px; }
 .feed-row-avg b { font-size: 0.95rem; font-variant-numeric: tabular-nums; }
@@ -778,7 +778,7 @@ body { -webkit-tap-highlight-color: transparent; }
 /* Fantasy points on football game cards. */
 .fantasy-line { display: flex; align-items: baseline; gap: 12px; padding: 6px 10px; border-radius: 10px; background: color-mix(in srgb, var(--accent2) 12%, transparent); font-size: 0.82rem; color: var(--muted); }
 .fantasy-line b { color: var(--text); font-size: 1rem; font-variant-numeric: tabular-nums; }
-.fantasy-label { font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--accent2); font-weight: 700; margin-right: auto; }
+.fantasy-label { white-space: nowrap; font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--accent2); font-weight: 700; margin-right: auto; }
 .slim-fantasy { color: var(--accent2); }
 .slim-fantasy b { color: var(--accent2); }
 
@@ -875,3 +875,16 @@ body { -webkit-tap-highlight-color: transparent; }
 .delete-form { display: flex; flex-direction: column; gap: 12px; }
 .delete-form p { margin: 0; }
 .error-text { color: var(--loss); }
+
+/* Live fantasy points: the number flashes when it changes. */
+.fantasy-line.live { background: color-mix(in srgb, var(--accent) 12%, transparent); }
+.fantasy-line.live .fantasy-label { color: var(--accent); display: inline-flex; align-items: center; gap: 6px; }
+.fantasy-val, .slim-fantasy.live b { animation: fantasy-flash 1.2s ease-out; }
+.slim-fantasy.live, .slim-fantasy.live b { color: var(--accent); }
+@keyframes fantasy-flash { 0% { color: var(--accent); text-shadow: 0 0 10px var(--accent); } 100% { text-shadow: none; } }
+@media (prefers-reduced-motion: reduce) { .fantasy-val, .slim-fantasy.live b { animation: none; } }
+.fantasy-board .section-title { display: flex; align-items: center; gap: 6px; }
+.fantasy-board.live { border-color: color-mix(in srgb, var(--accent) 40%, var(--border)); }
+.fantasy-who { color: inherit; white-space: nowrap; }
+.fantasy-board td b { color: var(--accent); }
+.slim-stats .slim-fantasy { flex-shrink: 0; }

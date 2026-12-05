@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
 import { Fragment, useEffect, useState } from "react";
 import {
+  fantasyBoard,
   formatGameDate,
   leagueLabel,
   type BoxScore,
@@ -204,6 +205,8 @@ function BoxScoreTables({ g, highlight }: { g: BoxScore; highlight?: string }) {
   }
 
   return (
+    <>
+    <FantasyBoard g={g} isMine={(id) => id === highlight || isFollowing({ id, league: g.league })} />
     <section className="card boxscore">
       <div className="seg" role="tablist" aria-label="Team">
         {g.teams.map((t, i) => (
@@ -231,6 +234,58 @@ function BoxScoreTables({ g, highlight }: { g: BoxScore; highlight?: string }) {
           }
         />
       ))}
+    </section>
+    </>
+  );
+}
+
+/** Football only: fantasy points for the game's top scorers, tracked players always shown. */
+function FantasyBoard({ g, isMine }: { g: BoxScore; isMine: (id: string) => boolean }) {
+  const [all, setAll] = useState(false);
+  const rows = fantasyBoard(g);
+  if (!rows.length) return null;
+  const shown = all ? rows : rows.filter((r, i) => i < 8 || isMine(r.athlete.id));
+  const live = g.state === "in";
+  return (
+    <section className={`card fantasy-board ${live ? "live" : ""}`}>
+      <h2 className="section-title">
+        {live && <span className="live-dot" aria-hidden />} Fantasy points{live ? " · live" : ""}
+      </h2>
+      <div className="table-wrap">
+        <table className="stat-table box-table">
+          <thead>
+            <tr>
+              <th>Player</th>
+              <th title="Standard scoring">STD</th>
+              <th title="Half point per reception">HALF</th>
+              <th title="Point per reception">PPR</th>
+            </tr>
+          </thead>
+          <tbody>
+            {shown.map(({ athlete: a, team, points }) => (
+              <tr key={a.id} className={isMine(a.id) ? "mine" : ""}>
+                <th scope="row">
+                  <Link href={playerHref({ id: a.id, sport: g.sport, league: g.league })} className="fantasy-who">
+                    {a.shortName ?? a.name} <span className="muted small">{[team.abbreviation, a.position].filter(Boolean).join(" · ")}</span>
+                  </Link>
+                </th>
+                <td>{points.standard.toFixed(1)}</td>
+                <td>{points.half.toFixed(1)}</td>
+                <td>
+                  <b key={points.ppr} className="fantasy-val">
+                    {points.ppr.toFixed(1)}
+                  </b>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      {rows.length > shown.length || all ? (
+        <button type="button" className="btn small ghost" onClick={() => setAll((v) => !v)}>
+          {all ? "Show top players" : `Show all ${rows.length}`}
+        </button>
+      ) : null}
     </section>
   );
 }

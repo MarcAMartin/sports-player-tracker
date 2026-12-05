@@ -1,8 +1,10 @@
-import type { TodayStatLine } from './types';
+import type { BoxScore, BoxScoreAthlete, TeamRef, TodayStatLine } from './types';
 
 export interface FantasyPoints {
   /** Standard scoring: no points for catches. */
   standard: number;
+  /** Half point per reception. */
+  half: number;
   /** Point per reception: standard + 1 per catch. */
   ppr: number;
 }
@@ -48,5 +50,32 @@ export function fantasyPoints(lines: TodayStatLine[]): FantasyPoints | undefined
   }
   if (!counted) return undefined;
   const round = (n: number) => Math.round(n * 10) / 10;
-  return { standard: round(base), ppr: round(base + catches) };
+  return { standard: round(base), half: round(base + catches / 2), ppr: round(base + catches) };
+}
+
+export interface FantasyRow {
+  athlete: BoxScoreAthlete;
+  team: TeamRef;
+  points: FantasyPoints;
+}
+
+/** Every player's fantasy points in a football box score, highest PPR first. */
+export function fantasyBoard(g: BoxScore): FantasyRow[] {
+  if (g.sport !== 'football') return [];
+  const byPlayer = new Map<string, { athlete: BoxScoreAthlete; team: TeamRef; lines: TodayStatLine[] }>();
+  for (const t of g.teams) {
+    for (const cat of t.categories) {
+      for (const a of cat.athletes) {
+        const row = byPlayer.get(a.id) ?? { athlete: a, team: t.team, lines: [] };
+        row.lines.push({ category: cat.name, labels: cat.labels, values: a.stats });
+        byPlayer.set(a.id, row);
+      }
+    }
+  }
+  const rows: FantasyRow[] = [];
+  for (const { athlete, team, lines } of byPlayer.values()) {
+    const points = fantasyPoints(lines);
+    if (points && (points.ppr !== 0 || points.standard !== 0)) rows.push({ athlete, team, points });
+  }
+  return rows.sort((a, b) => b.points.ppr - a.points.ppr);
 }
