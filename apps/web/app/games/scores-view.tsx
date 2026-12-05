@@ -9,6 +9,9 @@ import { NewsStrip } from "@/components/NewsStrip";
 import { api } from "@/lib/api";
 
 const LEAGUE_KEY = "statline.games.league";
+/** League order on the Games page: the big four first, soccer last. */
+const PRIORITY = ["nba", "nfl", "mlb", "nhl", "wnba", "college-football", "mens-college-basketball", "womens-college-basketball", "eng.1", "usa.1"];
+const ORDERED = [...LEAGUES].sort((a, b) => (PRIORITY.indexOf(a.key) + 1 || 99) - (PRIORITY.indexOf(b.key) + 1 || 99));
 
 const midnight = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate());
 const addDays = (d: Date, n: number) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + n);
@@ -62,11 +65,7 @@ export function ScoresView() {
   }, [games]);
   const byTeam = useMemo(() => trackedByTeam(entries), [entries]);
   const shown = games.filter((g) => !league || g.league === league);
-  // Leagues with live games first, then leagues still to play, then ones that are all final.
-  const stage = (list: typeof shown) => (list.some((g) => g.state === "in") ? 0 : list.some((g) => g.state === "pre") ? 1 : 2);
-  const groups = LEAGUES.map((l) => ({ league: l, games: sortGames(shown.filter((g) => g.league === l.key)) }))
-    .filter((x) => x.games.length)
-    .sort((a, b) => stage(a.games) - stage(b.games));
+  const groups = ORDERED.map((l) => ({ league: l, games: sortGames(shown.filter((g) => g.league === l.key)) })).filter((x) => x.games.length);
   const liveCount = shown.filter((g) => g.state === "in").length;
   // The day's headlines (injuries first) for each league on screen; today only.
   const leagueKeys = groups.map((x) => x.league.key).join(",");
@@ -87,7 +86,8 @@ export function ScoresView() {
         <button className={`chip ${league === "" ? "active" : ""}`} aria-pressed={league === ""} onClick={() => setLeague("")}>
           All {games.length > 0 && <span className="chip-count">{games.length}</span>}
         </button>
-        {[...LEAGUES].sort((a, b) => Number(!counts[a.key]) - Number(!counts[b.key])).map((l) => (
+        {/* Leagues playing that day in priority order; ones with no games at the end. */}
+        {[...ORDERED].sort((a, b) => Number(!counts[a.key]) - Number(!counts[b.key])).map((l) => (
           <button key={l.key} className={`chip ${league === l.key ? "active" : ""}`} aria-pressed={league === l.key} onClick={() => setLeague(l.key)} disabled={!counts[l.key] && league !== l.key && !!board.data} title={l.name}>
             <span aria-hidden>{SPORT_EMOJI[l.sport]}</span> {l.short}
             {counts[l.key] ? <span className="chip-count">{counts[l.key]}</span> : null}
