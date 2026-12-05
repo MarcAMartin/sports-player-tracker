@@ -104,6 +104,8 @@ h1 { font-size: clamp(1.8rem, 4vw, 2.6rem); }
 .chip { padding: 6px 12px; border-radius: 999px; border: 1px solid var(--border); background: var(--surface); color: var(--muted); font-size: 0.85rem; font-weight: 600; }
 .chip:hover { color: var(--text); }
 .chip.active { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); }
+.chip.idle:not(.active) { opacity: 0.5; }
+.chip:disabled { opacity: 0.3; cursor: not-allowed; }
 .follow-btn { padding: 8px 14px; border-radius: 999px; border: 1px solid var(--accent); background: transparent; color: var(--accent); font-weight: 700; white-space: nowrap; }
 .follow-btn:hover { background: var(--accent-soft); }
 .follow-btn.is-following { background: var(--accent); color: var(--on-accent); }
@@ -850,3 +852,15 @@ body { -webkit-tap-highlight-color: transparent; }
 .score-card .bet-line { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; gap: 4px; margin: 2px 0 0; }
 .score-card .bet-line::-webkit-scrollbar { display: none; }
 .score-card .bet-chip { flex-shrink: 0; font-size: 0.72rem; padding: 2px 7px; }
+
+/* ---------- add to home screen */
+.install-sheet { position: fixed; z-index: 39; left: 12px; right: 12px; bottom: calc(76px + env(safe-area-inset-bottom)); padding: 14px; border-radius: 16px; background: var(--surface-raised); border: 1px solid var(--accent); box-shadow: var(--shadow); display: flex; flex-direction: column; gap: 10px; animation: demo-pop 0.3s ease-out; }
+.install-close { position: absolute; top: 6px; right: 8px; width: 32px; height: 32px; border: 0; background: none; color: var(--dim); font-size: 1.4rem; line-height: 1; }
+.install-row { display: flex; gap: 12px; align-items: center; padding-right: 24px; }
+.install-logo { flex-shrink: 0; display: flex; border-radius: 12px; overflow: hidden; }
+.install-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.install-text strong { font-size: 0.95rem; }
+.install-text span { font-size: 0.8rem; color: var(--muted); }
+.install-steps { margin: 0; font-size: 0.84rem; padding: 8px 10px; border-radius: 10px; background: var(--surface); border: 1px solid var(--border); }
+.install-actions { display: flex; justify-content: flex-end; gap: 8px; }
+.install-actions .btn.ghost { align-self: auto; }

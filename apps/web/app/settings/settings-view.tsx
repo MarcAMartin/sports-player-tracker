@@ -6,6 +6,7 @@ import { useAuth, useWatchlist } from "@player-radar/shared/react";
 import { api } from "@/lib/api";
 import { setTheme } from "@/lib/theme";
 import { useTheme } from "@/lib/use-theme";
+import { installSteps, promptInstall, useInstall } from "@/lib/install";
 import { notificationsSupported, setAlertsEnabled, useAlertsEnabled } from "@/lib/alerts";
 
 export function SettingsView() {
@@ -105,6 +106,8 @@ export function SettingsView() {
 
       <AlertsSettings />
 
+      <InstallSettings />
+
       <section className="card settings">
         <h2 className="section-title">About</h2>
         <p className="muted small">
@@ -141,6 +144,28 @@ function AlertsSettings() {
       )}
       {on && current === "unsupported" && (
         <p className="small warn-text">This browser can&apos;t show notifications. On iPhone, add StatLine to your home screen first. Alerts still show inside StatLine.</p>
+      )}
+    </section>
+  );
+}
+
+/** Add StatLine to the home screen: the browser's install dialog, or steps where there isn't one. */
+function InstallSettings() {
+  const { canPrompt, standalone, platform } = useInstall();
+  const [steps, setSteps] = useState(false);
+  return (
+    <section className="card settings">
+      <h2 className="section-title">Home screen app</h2>
+      {standalone ? (
+        <p className="muted small">You&apos;re using StatLine from your home screen. ✓</p>
+      ) : (
+        <>
+          <button type="button" className="btn primary" style={{ alignSelf: "flex-start" }} onClick={async () => setSteps(!(await promptInstall()))}>
+            Add StatLine to home screen
+          </button>
+          {(steps || (platform === "ios" && !canPrompt)) && <p className="small">{installSteps(platform)}</p>}
+          <p className="muted small">Adds a StatLine icon that opens full-screen like an app. On iPhone it&apos;s also needed for scoring alerts.</p>
+        </>
       )}
     </section>
   );

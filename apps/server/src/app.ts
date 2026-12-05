@@ -3,7 +3,7 @@ import express, { type NextFunction, type Request, type Response } from 'express
 import { LEAGUES, findLeague, type FeedCard, type PlayerSummary, type ScheduleGame, type TimelineEvent, type TodayGame } from '@player-radar/shared';
 import { createAuth } from './auth';
 import { HttpError } from './errors';
-import { UpstreamError, getBoxScore, getGameLog, getPlayer, getRoster, getGameLines, getGamesInWindow, getInjuries, getScoreboard, getTeams, getUpcomingGames, searchPlayers } from './espn';
+import { UpstreamError, getBoxScore, getGameLog, getPlayer, getRoster, getGameLines, getGamesInWindow, getGameDays, getInjuries, getScoreboard, getTeams, getUpcomingGames, searchPlayers } from './espn';
 import { createMailer, type Mailer } from './mailer';
 import { createFileStorage, type Storage } from './storage';
 
@@ -266,6 +266,18 @@ export function createApp({ dataDir, storage = createFileStorage(dataDir), corsO
     const lines = await mapLimit(ids, 4, (id) => getGameLines(sport, league, id).catch(() => null));
     res.set('Cache-Control', 'public, max-age=300');
     res.json(lines.filter(Boolean));
+  });
+
+  // Upcoming game days per league: /api/game-days?leagues=nba,nfl → { nba: ['20261205', …] }.
+  app.get('/api/game-days', async (req, res) => {
+    const wanted = String(req.query.leagues ?? '')
+      .split(',')
+      .map((x) => x.trim().toLowerCase())
+      .filter(Boolean);
+    const leagues = wanted.length ? LEAGUES.filter((l) => wanted.includes(l.key)) : LEAGUES;
+    const perLeague = await mapLimit(leagues, 5, (l) => getGameDays(l.sport, l.key).catch(() => [] as string[]));
+    res.set('Cache-Control', 'public, max-age=1800');
+    res.json(Object.fromEntries(leagues.map((l, i) => [l.key, perLeague[i]])));
   });
 
   // Latest injury reports per league: /api/injuries?leagues=nba,nfl (default: all).

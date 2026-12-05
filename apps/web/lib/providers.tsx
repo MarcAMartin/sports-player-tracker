@@ -4,6 +4,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { useEffect, type ReactNode } from "react";
 import { AuthProvider, WatchlistProvider, useAuth } from "@player-radar/shared/react";
 import { Nav } from "@/components/Nav";
+import { InstallPrompt } from "@/components/InstallPrompt";
 import { ScoringAlerts } from "@/components/ScoringAlerts";
 import { Spinner } from "@/components/States";
 import { api, browserStorage, guestWatchlist, session } from "./api";
@@ -54,6 +55,7 @@ function AuthGate({ children }: { children: ReactNode }) {
         </div>
       </div>
       <ScoringAlerts />
+      <InstallPrompt />
     </WatchlistProvider>
   );
 }

@@ -39,6 +39,7 @@ export function ScoresView() {
     } catch {}
     return () => clearInterval(id);
   }, []);
+  const gameDays = useAsync(() => api.gameDays(), [], { keepPrevious: true });
   const setLeague = (key: string) => {
     setLeagueState(key);
     try {
@@ -63,6 +64,29 @@ export function ScoresView() {
     for (const g of games) c[g.league] = (c[g.league] ?? 0) + 1;
     return c;
   }, [games]);
+  // In season = plays on the picked day or within the next two weeks.
+  const days = gameDays.data;
+  const soon = ymd(addDays(today, 14));
+  const chips = ORDERED.map((l) => ({ l, active: !!counts[l.key] || !!days?.[l.key]?.some((d) => d >= ymd(today) && d <= soon) || !days })).sort(
+    (a, b) => Number(!a.active) - Number(!b.active),
+  );
+  // Picking a league with no games that day jumps to its next game day.
+  const pickLeague = (key: string) => {
+    setLeague(key);
+    if (!key || counts[key] || !board.data) return;
+    const next = days?.[key]?.find((d) => d > date) ?? days?.[key]?.find((d) => d >= ymd(today));
+    if (next) setDay(new Date(+next.slice(0, 4), +next.slice(4, 6) - 1, +next.slice(6, 8)));
+  };
+  // A remembered league with nothing today opens on its next game day (once per visit).
+  const autoJumped = useRef(false);
+  useEffect(() => {
+    if (autoJumped.current || !league || !board.data || !days || date !== ymd(today)) return;
+    autoJumped.current = true;
+    if (counts[league]) return;
+    const next = days[league]?.find((d) => d > date);
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- one-time jump once the data is in
+    if (next) setDay(new Date(+next.slice(0, 4), +next.slice(4, 6) - 1, +next.slice(6, 8)));
+  }, [league, board.data, days, date, today, counts]);
   const byTeam = useMemo(() => trackedByTeam(entries), [entries]);
   const shown = games.filter((g) => !league || g.league === league);
   const groups = ORDERED.map((l) => ({ league: l, games: sortGames(shown.filter((g) => g.league === l.key)) })).filter((x) => x.games.length);
@@ -83,16 +107,26 @@ export function ScoresView() {
       <DateStrip day={day} today={today} onPick={setDay} />
 
       <div className="chip-row scores-sports" role="group" aria-label="League">
-        <button className={`chip ${league === "" ? "active" : ""}`} aria-pressed={league === ""} onClick={() => setLeague("")}>
+        <button className={`chip ${league === "" ? "active" : ""}`} aria-pressed={league === ""} onClick={() => pickLeague("")}>
           All {games.length > 0 && <span className="chip-count">{games.length}</span>}
         </button>
-        {/* Leagues playing that day in priority order; ones with no games at the end. */}
-        {[...ORDERED].sort((a, b) => Number(!counts[a.key]) - Number(!counts[b.key])).map((l) => (
-          <button key={l.key} className={`chip ${league === l.key ? "active" : ""}`} aria-pressed={league === l.key} onClick={() => setLeague(l.key)} disabled={!counts[l.key] && league !== l.key && !!board.data} title={l.name}>
-            <span aria-hidden>{SPORT_EMOJI[l.sport]}</span> {l.short}
-            {counts[l.key] ? <span className="chip-count">{counts[l.key]}</span> : null}
-          </button>
-        ))}
+        {/* In-season leagues always in priority order (greyed on days they don't play); off-season ones last. */}
+        {chips.map(({ l, active }) => {
+          const has = !!counts[l.key];
+          return (
+            <button
+              key={l.key}
+              className={`chip ${league === l.key ? "active" : ""} ${has ? "" : "idle"}`}
+              aria-pressed={league === l.key}
+              onClick={() => pickLeague(l.key)}
+              disabled={!has && !active && league !== l.key && !!board.data}
+              title={has ? l.name : active ? `${l.name}: jump to the next game day` : `${l.name}: off-season`}
+            >
+              <span aria-hidden>{SPORT_EMOJI[l.sport]}</span> {l.short}
+              {has ? <span className="chip-count">{counts[l.key]}</span> : null}
+            </button>
+          );
+        })}
       </div>
 
       {board.error && !board.data ? (
