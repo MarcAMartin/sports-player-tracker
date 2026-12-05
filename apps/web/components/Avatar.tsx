@@ -1,0 +1,35 @@
+"use client";
+
+import { useState } from "react";
+import { initials, teamColor } from "@player-radar/shared";
+
+interface Props {
+  name: string;
+  src?: string;
+  color?: string;
+  size?: number;
+}
+
+export function Avatar({ name, src, color, size = 56 }: Props) {
+  const [failed, setFailed] = useState(false);
+  const ring = teamColor(color);
+  return (
+    <div
+      className="avatar"
+      style={{ width: size, height: size, borderColor: ring, background: `${ring}22`, fontSize: size * 0.34 }}
+    >
+      {src && !failed ? (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img src={src} alt={name} loading="lazy" onError={() => setFailed(true)} />
+      ) : (
+        <span>{initials(name)}</span>
+      )}
+    </div>
+  );
+}
+
+export function TeamLogo({ src, alt, size = 20 }: { src?: string; alt: string; size?: number }) {
+  if (!src) return null;
+  // eslint-disable-next-line @next/next/no-img-element
+  return <img className="team-logo" src={src} alt={alt} width={size} height={size} loading="lazy" />;
+}

@@ -1,0 +1,285 @@
+/**
+ * Thin client for ESPN's public (unauthenticated) JSON endpoints, plus normalizers that turn
+ * their responses into the shapes defined in @player-radar/shared.
+ *
+ * These endpoints are undocumented, so every field access is defensive.
+ */
+import type {
+  GameInfo,
+  GameLog,
+  GameLogEntry,
+  NewsItem,
+  PlayerDetail,
+  PlayerSummary,
+  Roster,
+  StatHighlight,
+  StatTable,
+  TeamRef,
+} from '@player-radar/shared';
+import { TtlCache } from './cache';
+
+const SITE = 'https://site.api.espn.com/apis/site/v2/sports';
+const COMMON = 'https://site.web.api.espn.com/apis/common/v3';
+
+const MINUTE = 60_000;
+const cache = new TtlCache();
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+type Json = any;
+
+export class UpstreamError extends Error {
+  constructor(
+    message: string,
+    public status: number,
+  ) {
+    super(message);
+  }
+}
+
+async function getJson(url: string): Promise<Json> {
+  let res: Response;
+  try {
+    res = await fetch(url, {
+      headers: { Accept: 'application/json', 'User-Agent': 'PlayerRadar/0.1' },
+      signal: AbortSignal.timeout(10_000),
+    });
+  } catch (err) {
+    console.error(`ESPN unreachable: ${url}`, (err as Error).cause ?? err);
+    throw new UpstreamError("Couldn't reach ESPN. Check the server's internet connection.", 502);
+  }
+  if (!res.ok) {
+    throw new UpstreamError(res.status === 404 ? 'Not found' : `ESPN request failed (${res.status})`, res.status === 404 ? 404 : 502);
+  }
+  return res.json();
+}
+
+function cached(url: string, ttlMs: number): Promise<Json> {
+  return cache.get(url, ttlMs, () => getJson(url));
+}
+
+const seg = encodeURIComponent;
+
+// ---------------------------------------------------------------- normalizers
+
+export function toTeam(t: Json): TeamRef | undefined {
+  if (!t || !t.id) return undefined;
+  return {
+    id: String(t.id),
+    name: t.displayName ?? t.name ?? '',
+    abbreviation: t.abbreviation ?? undefined,
+    logo: t.logos?.[0]?.href ?? t.logo ?? undefined,
+    color: t.color ?? undefined,
+  };
+}
+
+export function toSearchResult(item: Json): PlayerSummary {
+  return {
+    id: String(item.id),
+    sport: item.sport,
+    league: String(item.league ?? item.defaultLeagueSlug ?? '').toLowerCase(),
+    name: item.displayName,
+    shortName: item.shortName,
+    headshot: item.headshot?.href,
+    position: item.position?.abbreviation,
+    jersey: item.jersey,
+    active: item.isActive ?? undefined,
+    team: toTeam(item.teamRelationships?.find((r: Json) => r.type === 'team')?.core),
+  };
+}
+
+export function toGame(ev: Json): GameInfo | undefined {
+  if (!ev?.id) return undefined;
+  return {
+    id: String(ev.id),
+    date: ev.date,
+    name: ev.name,
+    shortName: ev.shortName,
+    state: typeof ev.status === 'string' ? ev.status : ev.status?.type?.state,
+    statusText: ev.fullStatus?.type?.shortDetail ?? ev.fullStatus?.type?.description,
+    competitors: (ev.competitors ?? []).map((c: Json) => ({
+      abbreviation: c.abbreviation ?? c.team?.abbreviation,
+      name: c.displayName ?? c.team?.displayName,
+      logo: c.logo ?? c.team?.logo,
+      score: c.score?.displayValue ?? c.score,
+      winner: c.winner,
+      homeAway: c.homeAway,
+    })),
+    url: ev.links?.[0]?.href,
+  };
+}
+
+export function toNews(a: Json): NewsItem {
+  return {
+    id: String(a.id ?? a.dataSourceIdentifier ?? a.headline),
+    headline: a.headline,
+    description: a.description,
+    published: a.published ?? a.lastModified,
+    image: a.images?.[0]?.url,
+    url: a.links?.web?.href,
+  };
+}
+
+export function toStatTable(stats: Json): StatTable | undefined {
+  if (!stats?.labels || !Array.isArray(stats.splits)) return undefined;
+  return {
+    labels: stats.labels,
+    names: stats.names ?? stats.labels,
+    displayNames: stats.displayNames ?? stats.labels,
+    rows: stats.splits.map((s: Json) => ({ name: s.displayName, values: (s.stats ?? []).map(String) })),
+  };
+}
+
+export function toPlayerDetail(sport: string, league: string, athlete: Json, overview: Json): PlayerDetail {
+  const highlights: StatHighlight[] = (athlete.statsSummary?.statistics ?? []).map((s: Json) => ({
+    label: s.abbreviation ?? s.shortDisplayName,
+    name: s.name,
+    displayName: s.displayName,
+    value: s.displayValue,
+    rank: s.rankDisplayValue,
+  }));
+  const ev = overview?.nextGame?.league?.events?.[0];
+  return {
+    id: String(athlete.id),
+    sport,
+    league,
+    name: athlete.displayName ?? athlete.fullName,
+    shortName: athlete.shortName,
+    headshot: athlete.headshot?.href,
+    position: athlete.position?.abbreviation,
+    jersey: athlete.displayJersey?.replace('#', '') ?? athlete.jersey,
+    team: toTeam(athlete.team),
+    active: athlete.active,
+    age: athlete.age,
+    height: athlete.displayHeight,
+    weight: athlete.displayWeight,
+    birthPlace: athlete.displayBirthPlace,
+    birthDate: athlete.displayDOB,
+    experience: athlete.displayExperience,
+    draft: athlete.displayDraft,
+    status: athlete.status?.name,
+    highlightsTitle: athlete.statsSummary?.displayName,
+    highlights,
+    stats: toStatTable(overview?.statistics),
+    news: (overview?.news ?? []).slice(0, 8).map(toNews),
+    game: toGame(ev),
+    gameLabel: overview?.nextGame?.displayName,
+    espnUrl: athlete.links?.find((l: Json) => l.rel?.includes('playercard'))?.href ?? athlete.links?.[0]?.href,
+  };
+}
+
+export function toGameLog(raw: Json): GameLog {
+  const events = raw?.events ?? {};
+  const seasonType = (raw?.seasonTypes ?? []).find((st: Json) =>
+    (st.categories ?? []).some((c: Json) => c.type === 'event' && c.events?.length),
+  );
+  const games: GameLogEntry[] = [];
+  for (const cat of seasonType?.categories ?? []) {
+    if (cat.type !== 'event') continue;
+    for (const e of cat.events ?? []) {
+      const meta = events[e.eventId] ?? {};
+      games.push({
+        eventId: String(e.eventId),
+        date: meta.gameDate,
+        atVs: meta.atVs,
+        result: meta.gameResult,
+        score: meta.score,
+        opponent: meta.opponent
+          ? {
+              id: String(meta.opponent.id ?? ''),
+              name: meta.opponent.displayName,
+              abbreviation: meta.opponent.abbreviation,
+              logo: meta.opponent.logo,
+            }
+          : undefined,
+        values: (e.stats ?? []).map(String),
+      });
+    }
+  }
+  games.sort((a, b) => (b.date ?? '').localeCompare(a.date ?? ''));
+  return {
+    season: seasonType?.displayName,
+    labels: raw?.labels ?? [],
+    names: raw?.names ?? [],
+    displayNames: raw?.displayNames ?? [],
+    games,
+  };
+}
+
+const GROUP_NAMES: Record<string, string> = {
+  specialTeam: 'Special Teams',
+  injuredReserveOrOut: 'Injured Reserve / Out',
+  practiceSquad: 'Practice Squad',
+};
+
+function prettyGroup(raw: string): string {
+  const key = raw.charAt(0).toLowerCase() + raw.slice(1);
+  if (GROUP_NAMES[key]) return GROUP_NAMES[key];
+  return raw.replace(/([a-z])([A-Z])/g, '$1 $2').replace(/^\w/, (c) => c.toUpperCase());
+}
+
+export function toRoster(raw: Json): Roster {
+  const athletes: Json[] = raw?.athletes ?? [];
+  const toPlayer = (a: Json): PlayerSummary => ({
+    id: String(a.id),
+    sport: '',
+    league: '',
+    name: a.displayName ?? a.fullName,
+    headshot: a.headshot?.href,
+    position: a.position?.abbreviation,
+    jersey: a.jersey,
+  });
+  const grouped = athletes.length > 0 && Array.isArray(athletes[0]?.items);
+  const groups = grouped
+    ? athletes.map((g) => ({
+        name: prettyGroup(String(g.position ?? 'Players')),
+        players: (g.items ?? []).map(toPlayer),
+      })).filter((g) => g.players.length > 0)
+    : [{ name: 'Players', players: athletes.map(toPlayer) }];
+  return { team: toTeam(raw?.team) ?? { id: '', name: '' }, groups };
+}
+
+// ---------------------------------------------------------------- fetchers
+
+export async function searchPlayers(q: string, league?: string): Promise<PlayerSummary[]> {
+  const url = `${COMMON}/search?query=${seg(q)}&limit=25&type=player`;
+  const data = await cached(url, 10 * MINUTE);
+  let items: PlayerSummary[] = (data?.items ?? []).filter((i: Json) => i.type === 'player').map(toSearchResult);
+  if (league) items = items.filter((i) => i.league === league.toLowerCase());
+  return items;
+}
+
+export async function getPlayer(sport: string, league: string, id: string): Promise<PlayerDetail> {
+  const base = `${COMMON}/sports/${seg(sport)}/${seg(league)}/athletes/${seg(id)}`;
+  const [athleteRes, overview] = await Promise.all([
+    cached(base, 30 * MINUTE),
+    cached(`${base}/overview`, 5 * MINUTE).catch(() => null),
+  ]);
+  const athlete = athleteRes?.athlete;
+  if (!athlete) throw new UpstreamError('Player not found', 404);
+  return toPlayerDetail(sport, league, athlete, overview);
+}
+
+export async function getGameLog(sport: string, league: string, id: string): Promise<GameLog> {
+  const url = `${COMMON}/sports/${seg(sport)}/${seg(league)}/athletes/${seg(id)}/gamelog`;
+  return toGameLog(await cached(url, 5 * MINUTE));
+}
+
+export async function getTeams(sport: string, league: string): Promise<TeamRef[]> {
+  const data = await cached(`${SITE}/${seg(sport)}/${seg(league)}/teams?limit=500`, 24 * 60 * MINUTE);
+  const teams: Json[] = data?.sports?.[0]?.leagues?.[0]?.teams ?? [];
+  return teams
+    .map((t) => toTeam(t.team))
+    .filter((t): t is TeamRef => !!t)
+    .sort((a, b) => a.name.localeCompare(b.name));
+}
+
+export async function getRoster(sport: string, league: string, teamId: string): Promise<Roster> {
+  const roster = toRoster(await cached(`${SITE}/${seg(sport)}/${seg(league)}/teams/${seg(teamId)}/roster`, 60 * MINUTE));
+  for (const g of roster.groups) for (const p of g.players) Object.assign(p, { sport, league, team: roster.team });
+  return roster;
+}
+
+export async function getNews(sport: string, league: string, limit = 20): Promise<NewsItem[]> {
+  const data = await cached(`${SITE}/${seg(sport)}/${seg(league)}/news?limit=${limit}`, 10 * MINUTE);
+  return (data?.articles ?? []).map(toNews);
+}

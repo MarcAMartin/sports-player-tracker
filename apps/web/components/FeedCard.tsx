@@ -1,0 +1,78 @@
+"use client";
+
+import Link from "next/link";
+import { describeGame, formatGameDate, leagueLabel, teamColor, type FeedCard as Card } from "@player-radar/shared";
+import { playerHref } from "@/lib/links";
+import { Avatar } from "./Avatar";
+import { FollowButton } from "./FollowButton";
+
+/** Pick a handful of box-score columns worth showing for the most recent game. */
+function lastGameLine(card: Card): { label: string; value: string }[] {
+  const g = card.lastGame;
+  const labels = card.lastGameLabels ?? [];
+  if (!g) return [];
+  const wanted = ["PTS", "REB", "AST", "YDS", "TD", "CMP", "G", "A", "H", "HR", "RBI", "SOG", "SV", "REC"];
+  const picks = wanted.map((w) => labels.indexOf(w)).filter((i) => i >= 0 && g.values[i] != null);
+  const idx = picks.length ? picks.slice(0, 4) : labels.slice(0, 4).map((_, i) => i);
+  return idx.map((i) => ({ label: labels[i], value: g.values[i] }));
+}
+
+export function FeedCard({ card }: { card: Card }) {
+  const { player } = card;
+  const color = teamColor(player.team?.color);
+  const line = lastGameLine(card);
+  return (
+    <Link href={playerHref(player)} className="card feed-card" style={{ ["--team" as string]: color }}>
+      <div className="feed-card-head">
+        <Avatar name={player.name} src={player.headshot} color={player.team?.color} size={60} />
+        <div className="feed-card-title">
+          <strong>{player.name}</strong>
+          <span className="muted">
+            {[player.position, player.team?.abbreviation, leagueLabel(player.league)].filter(Boolean).join(" · ")}
+          </span>
+        </div>
+        <FollowButton player={player} compact />
+      </div>
+
+      {card.error ? (
+        <p className="muted small">Couldn&apos;t load latest stats: {card.error}</p>
+      ) : (
+        <>
+          {card.highlights.length > 0 && (
+            <div className="highlights">
+              {card.highlights.slice(0, 4).map((h) => (
+                <div key={h.name} className="highlight">
+                  <span className="hl-value">{h.value}</span>
+                  <span className="hl-label">{h.label}</span>
+                </div>
+              ))}
+            </div>
+          )}
+          {card.lastGame && (
+            <div className="last-game">
+              <span className={`result ${card.lastGame.result === "W" ? "win" : card.lastGame.result === "L" ? "loss" : ""}`}>
+                {card.lastGame.result ?? "–"}
+              </span>
+              <span className="muted small">
+                {formatGameDate(card.lastGame.date)} {card.lastGame.atVs} {card.lastGame.opponent?.abbreviation} {card.lastGame.score}
+              </span>
+              <span className="line">
+                {line.map((s) => (
+                  <span key={s.label}>
+                    <b>{s.value}</b> {s.label}
+                  </span>
+                ))}
+              </span>
+            </div>
+          )}
+          {card.game && card.gameLabel?.toLowerCase().includes("next") && (
+            <p className="next-game small">
+              <span className="pill">Next</span> {describeGame(card.game)}
+            </p>
+          )}
+          {card.news && <p className="feed-news small">📰 {card.news.headline}</p>}
+        </>
+      )}
+    </Link>
+  );
+}

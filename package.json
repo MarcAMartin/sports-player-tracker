@@ -1,0 +1,24 @@
+{
+  "name": "player-radar",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Player Radar - track your favorite athletes across leagues (web, iOS, Android, local Node backend)",
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "server": "npm run dev -w @player-radar/server",
+    "web": "npm run dev -w @player-radar/web",
+    "mobile": "npm run start -w @player-radar/mobile",
+    "dev": "concurrently -n server,web -c cyan,magenta \"npm run server\" \"npm run web\"",
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "test": "npm run test --workspaces --if-present"
+  },
+  "devDependencies": {
+    "concurrently": "^9.2.0"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

@@ -1,0 +1,145 @@
+/** A league the app knows how to browse. `sport` + `key` map directly onto ESPN URL segments. */
+export interface League {
+  key: string;
+  sport: string;
+  name: string;
+  short: string;
+}
+
+export interface TeamRef {
+  id: string;
+  name: string;
+  abbreviation?: string;
+  logo?: string;
+  /** Hex colour without the leading '#'. */
+  color?: string;
+}
+
+/** Enough to uniquely identify a player at ESPN. */
+export interface PlayerRef {
+  id: string;
+  sport: string;
+  league: string;
+}
+
+export interface PlayerSummary extends PlayerRef {
+  name: string;
+  shortName?: string;
+  headshot?: string;
+  position?: string;
+  jersey?: string;
+  team?: TeamRef;
+  active?: boolean;
+}
+
+export interface StatHighlight {
+  label: string;
+  name: string;
+  displayName: string;
+  value: string;
+  rank?: string;
+}
+
+/** A stat table: column metadata plus one row per split (season, career, last 5, ...). */
+export interface StatTable {
+  labels: string[];
+  names: string[];
+  displayNames: string[];
+  rows: { name: string; values: string[] }[];
+}
+
+export interface GameCompetitor {
+  abbreviation?: string;
+  name?: string;
+  logo?: string;
+  score?: string;
+  winner?: boolean;
+  homeAway?: 'home' | 'away';
+}
+
+export interface GameInfo {
+  id: string;
+  date: string;
+  name: string;
+  shortName?: string;
+  /** 'pre' | 'in' | 'post' */
+  state?: string;
+  statusText?: string;
+  competitors: GameCompetitor[];
+  url?: string;
+}
+
+export interface NewsItem {
+  id: string;
+  headline: string;
+  description?: string;
+  published?: string;
+  image?: string;
+  url?: string;
+}
+
+export interface PlayerDetail extends PlayerSummary {
+  age?: number;
+  height?: string;
+  weight?: string;
+  birthPlace?: string;
+  birthDate?: string;
+  experience?: string;
+  draft?: string;
+  status?: string;
+  highlightsTitle?: string;
+  highlights: StatHighlight[];
+  stats?: StatTable;
+  news: NewsItem[];
+  /** Either the upcoming game or, if none is scheduled, the most recent one. */
+  game?: GameInfo;
+  gameLabel?: string;
+  espnUrl?: string;
+}
+
+export interface GameLogEntry {
+  eventId: string;
+  date: string;
+  atVs?: string;
+  result?: string;
+  score?: string;
+  opponent?: TeamRef;
+  values: string[];
+}
+
+export interface GameLog {
+  season?: string;
+  labels: string[];
+  names: string[];
+  displayNames: string[];
+  games: GameLogEntry[];
+}
+
+export interface WatchlistEntry extends PlayerSummary {
+  addedAt: string;
+}
+
+export interface FeedCard {
+  player: WatchlistEntry;
+  highlights: StatHighlight[];
+  game?: GameInfo;
+  gameLabel?: string;
+  lastGame?: GameLogEntry;
+  lastGameLabels?: string[];
+  news?: NewsItem;
+  error?: string;
+}
+
+export interface RosterGroup {
+  name: string;
+  players: PlayerSummary[];
+}
+
+export interface Roster {
+  team: TeamRef;
+  groups: RosterGroup[];
+}
+
+export interface ApiError {
+  error: string;
+}
