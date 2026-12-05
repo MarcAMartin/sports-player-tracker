@@ -485,3 +485,26 @@ body { -webkit-tap-highlight-color: transparent; }
 .bet-chip.under { border-color: color-mix(in srgb, var(--accent2) 55%, var(--border)); color: var(--accent2); }
 .bet-chip.push { color: var(--warn, #ffc24b); }
 .bet-provider { margin-left: 4px; }
+
+/* ---------- player card tabs */
+.pt-tabs { display: inline-flex; gap: 4px; padding: 3px; margin-top: 12px; border-radius: 999px; background: var(--surface-raised); }
+.pt-tabs button { padding: 6px 14px; border: 0; border-radius: 999px; background: transparent; color: var(--muted); font-weight: 600; font-size: 0.85rem; cursor: pointer; }
+.pt-tabs button.active { background: var(--surface); color: var(--text); box-shadow: inset 0 0 0 1px var(--border); }
+.pt-result.day { flex-direction: column; width: 38px; height: 38px; line-height: 1; font-size: 0.95rem; color: var(--text); background: var(--surface); box-shadow: inset 0 0 0 1px var(--border); display: flex; align-items: center; justify-content: center; gap: 1px; }
+.pt-result.day small { font-size: 0.6rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }
+.pt-game-body .bet-line { margin-top: 4px; }
+.bet-none { font-style: italic; }
+
+/* ---------- injuries */
+.feed-card.injured.out { border-color: color-mix(in srgb, var(--loss) 60%, var(--border)); background: linear-gradient(180deg, color-mix(in srgb, var(--loss) 14%, var(--surface)), color-mix(in srgb, var(--loss) 5%, var(--surface))); }
+.feed-card.injured.questionable { border-color: color-mix(in srgb, var(--warn, #ffc24b) 60%, var(--border)); background: linear-gradient(180deg, color-mix(in srgb, var(--warn, #ffc24b) 13%, var(--surface)), color-mix(in srgb, var(--warn, #ffc24b) 4%, var(--surface))); }
+.injury-banner { display: flex; flex-direction: column; gap: 4px; padding: 10px 12px; border-radius: 12px; font-size: 0.85rem; }
+.injury-banner.out { background: color-mix(in srgb, var(--loss) 16%, transparent); border: 1px solid color-mix(in srgb, var(--loss) 45%, transparent); }
+.injury-banner.questionable { background: color-mix(in srgb, var(--warn, #ffc24b) 14%, transparent); border: 1px solid color-mix(in srgb, var(--warn, #ffc24b) 45%, transparent); }
+.injury-head { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; color: var(--text); }
+.injury-status { font-weight: 800; text-transform: uppercase; letter-spacing: 0.05em; font-size: 0.78rem; }
+.injury-banner.out .injury-status { color: var(--loss); }
+.injury-banner.questionable .injury-status { color: var(--warn, #ffc24b); }
+.injury-note { margin: 0; color: var(--muted); line-height: 1.4; }
+.feed-card .injury-banner { margin: 10px 0 2px; }
+.player-hero + .injury-banner { margin: -4px 0 16px; }

@@ -5,6 +5,8 @@ import type {
   FeedCard,
   TimelineEvent,
   TodayGame,
+  UpcomingGame,
+  GameLines,
   User,
   GameLog,
   League,
@@ -92,6 +94,9 @@ export function createApiClient({ baseUrl, getToken, onUnauthorized, timeoutMs =
     teams: (league: string) => request<TeamRef[]>(`/api/leagues/${encodeURIComponent(league)}/teams`),
     roster: (league: string, teamId: string) =>
       request<Roster>(`/api/leagues/${encodeURIComponent(league)}/teams/${encodeURIComponent(teamId)}/roster`),
+    upcoming: (ref: PlayerRef) => request<UpcomingGame[]>(`${p(ref)}/upcoming`),
+    lines: (sport: string, league: string, eventIds: string[]) =>
+      request<GameLines[]>(`/api/lines/${encodeURIComponent(sport)}/${encodeURIComponent(league)}?ids=${eventIds.map(encodeURIComponent).join(',')}`),
     boxScore: (ref: { sport: string; league: string; eventId: string }) =>
       request<BoxScore>(
         `/api/games/${encodeURIComponent(ref.sport)}/${encodeURIComponent(ref.league)}/${encodeURIComponent(ref.eventId)}`,

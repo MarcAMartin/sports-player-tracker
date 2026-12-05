@@ -3,7 +3,7 @@ import express, { type NextFunction, type Request, type Response } from 'express
 import { LEAGUES, findLeague, type FeedCard, type PlayerSummary, type TimelineEvent, type TodayGame } from '@player-radar/shared';
 import { createAuth } from './auth';
 import { HttpError } from './errors';
-import { UpstreamError, getBoxScore, getGameLog, getPlayer, getRoster, getGamesInWindow, getTeams, searchPlayers } from './espn';
+import { UpstreamError, getBoxScore, getGameLog, getPlayer, getRoster, getGameLines, getGamesInWindow, getTeams, getUpcomingGames, searchPlayers } from './espn';
 import { createMailer, type Mailer } from './mailer';
 import { Watchlists } from './watchlist';
 
@@ -81,6 +81,7 @@ function buildFeed(list: PlayerSummary[]): Promise<FeedCard[]> {
       ]);
       return {
         player: { ...player, headshot: detail.headshot ?? player.headshot, team: detail.team ?? player.team },
+        injury: detail.injury,
         highlights: detail.highlights,
         game: detail.game,
         gameLabel: detail.gameLabel,
@@ -194,6 +195,27 @@ export function createApp({ dataDir, corsOrigins, mailer = createMailer(), log =
     const { sport, league, id } = req.params;
     res.set('Cache-Control', 'public, max-age=60');
     res.json(await getGameLog(sport, league, id));
+  });
+
+  // The next 10 games for a player's (current) team, with betting lines where posted.
+  app.get('/api/players/:sport/:league/:id/upcoming', async (req, res) => {
+    const { sport, league, id } = req.params;
+    const player = await getPlayer(sport, league, id);
+    res.set('Cache-Control', 'public, max-age=120');
+    res.json(player.team?.id ? await getUpcomingGames(sport, league, player.team.id, 10) : []);
+  });
+
+  // Closing lines + final scores for up to 12 past games: /api/lines/:sport/:league?ids=1,2,3
+  app.get('/api/lines/:sport/:league', async (req, res) => {
+    const { sport, league } = req.params;
+    const ids = String(req.query.ids ?? '')
+      .split(',')
+      .map((x) => x.trim())
+      .filter((x) => /^\d+$/.test(x))
+      .slice(0, 12);
+    const lines = await mapLimit(ids, 4, (id) => getGameLines(sport, league, id).catch(() => null));
+    res.set('Cache-Control', 'public, max-age=300');
+    res.json(lines.filter(Boolean));
   });
 
   app.get('/api/games/:sport/:league/:id', async (req, res) => {

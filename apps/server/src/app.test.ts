@@ -213,3 +213,16 @@ test('scoreboardDates covers every US-Eastern day the window touches', () => {
   // Pacific "today + tomorrow" for Dec 4–5 runs 08:00Z Dec 4 → 08:00Z Dec 6 = ET Dec 4 03:00 → Dec 6 03:00.
   assert.deepEqual(scoreboardDates(new Date('2026-12-04T08:00:00Z'), new Date('2026-12-06T08:00:00Z')), ['20261204', '20261205', '20261206']);
 });
+
+test('toInjury maps ESPN statuses to red/yellow and ignores healthy players', async () => {
+  const { toInjury } = await import('./espn');
+  assert.equal(toInjury({ injuries: [] }), undefined);
+  const out = toInjury({
+    injuries: [{ status: 'Out', date: '2026-11-12T21:35:00Z', shortComment: 'Hand surgery', details: { type: 'Hand', side: 'Right', returnDate: '2026-12-13T00:00:00Z' } }],
+  });
+  assert.deepEqual(out, { status: 'Out', severity: 'out', type: 'Hand', side: 'Right', note: 'Hand surgery', returnDate: '2026-12-13T00:00:00Z', date: '2026-11-12T21:35:00Z' });
+  assert.equal(toInjury({ injuries: [{ status: 'Day-To-Day' }] })?.severity, 'questionable');
+  assert.equal(toInjury({ injuries: [{ status: 'Questionable' }] })?.severity, 'questionable');
+  assert.equal(toInjury({ injuries: [{ status: 'Injured Reserve' }] })?.severity, 'out');
+  assert.equal(toInjury({ injuries: [{ status: 'Doubtful' }] })?.severity, 'out');
+});

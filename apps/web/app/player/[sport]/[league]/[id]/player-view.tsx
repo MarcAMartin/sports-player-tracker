@@ -6,6 +6,7 @@ import { buildRadar, describeGame, formatGameDate, leagueLabel, teamColor } from
 import { Avatar, TeamLogo } from "@/components/Avatar";
 import { FollowButton } from "@/components/FollowButton";
 import { GameLogChart } from "@/components/GameLogChart";
+import { InjuryBanner } from "@/components/InjuryBanner";
 import { RadarChart } from "@/components/RadarChart";
 import { StatTable } from "@/components/StatTable";
 import { ErrorState, Spinner } from "@/components/States";
@@ -58,6 +59,8 @@ export function PlayerView() {
           </div>
         </div>
       </header>
+
+      {p.injury && <InjuryBanner injury={p.injury} />}
 
       {p.highlights.length > 0 && (
         <section className="card">

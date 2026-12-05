@@ -4,9 +4,9 @@ Track your favorite athletes across the NBA, WNBA, NFL, MLB, NHL, college and so
 
 The website has the same three views on desktop and on phones:
 
-- **Games**: **Live now** (box score refreshes every 30s while a tracked player is in a game), **Earlier today**, **Later today**, **Tomorrow** (upcoming games run to the end of tomorrow in your browser's time zone; finished games are the last 18 hours), each card with the game total, over/under, spread and moneyline (DraftKings lines via ESPN), then one card per player with their recent games (expand for more, or open the full profile). Filter to certain leagues and/or pick specific players to follow (remembered per browser). Tap any game for its **box score**: line score plus both teams' full player stats, refreshing live during games.
+- **Games**: **Live now** (box score refreshes every 30s while a tracked player is in a game), **Earlier today**, **Later today**, **Tomorrow** (upcoming games run to the end of tomorrow in your browser's time zone; finished games are the last 18 hours), each card with the game total, over/under, spread and moneyline (DraftKings lines via ESPN), then one card per player with **Previous** / **Upcoming** tabs: past games with their closing lines (total vs O/U, who covered) and the next 10 scheduled games with current lines once books post them. Filter to certain leagues and/or pick specific players to follow (remembered per browser). Tap any game for its **box score**: line score plus both teams' full player stats, refreshing live during games.
 - **Browse without an account**: guests can search and track players right away; the list stays in that browser and moves into the account on sign-up / sign-in.
-- **Tracker**: search-as-you-type to add players, plus a card per tracked player. With a long list, filter by name/team/position, pick several leagues at once, and sort by recently added, name or league.
+- **Tracker**: search-as-you-type to add players, plus a card per tracked player. Injured players stand out: red for Out / Doubtful / IR, yellow for Questionable / Day-To-Day, with the injury, expected return and latest note. With a long list, filter by name/team/position, pick several leagues at once, and sort by recently added, name or league.
 - **Settings**: your account, server connection status, sign out.
 
 On desktop the views are in a left sidebar; on phones they're in a bottom tab bar, and the site can be added to the home screen to open full-screen like an app. Sign-in is email + password, then a 6-digit code emailed to you (two-factor).
@@ -177,6 +177,8 @@ All routes except `/api/health` and the sign-in routes need `Authorization: Bear
 | GET / PATCH | `/api/auth/me` | Current user / change name |
 | POST | `/api/auth/logout` | End this session |
 | GET | `/api/timeline` | Recent games for tracked players, newest first (signed in) |
+| GET | `/api/players/:sport/:league/:id/upcoming` | Next 10 games for the player's team, with lines where posted |
+| GET | `/api/lines/:sport/:league?ids=` | Closing lines + final scores for up to 12 past games |
 | GET | `/api/games/:sport/:league/:eventId` | Box score: status, line score and every player's stats for both teams |
 | GET | `/api/today?from=&to=` | Tracked players' games in a window (the site sends start of today → end of tomorrow), live first, with their box-score line and betting lines (signed in) |
 | GET | `/api/leagues` | Supported leagues |

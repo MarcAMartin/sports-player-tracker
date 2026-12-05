@@ -5,6 +5,7 @@ import { describeGame, formatGameDate, leagueLabel, teamColor, type FeedCard as 
 import { playerHref } from "@/lib/links";
 import { Avatar } from "./Avatar";
 import { FollowButton } from "./FollowButton";
+import { InjuryBanner } from "./InjuryBanner";
 
 /** Pick a handful of box-score columns worth showing for the most recent game. */
 function lastGameLine(card: Card): { label: string; value: string }[] {
@@ -22,7 +23,11 @@ export function FeedCard({ card }: { card: Card }) {
   const color = teamColor(player.team?.color);
   const line = lastGameLine(card);
   return (
-    <Link href={playerHref(player)} className="card feed-card" style={{ ["--team" as string]: color }}>
+    <Link
+      href={playerHref(player)}
+      className={`card feed-card ${card.injury ? `injured ${card.injury.severity}` : ""}`}
+      style={{ ["--team" as string]: color }}
+    >
       <div className="feed-card-head">
         <Avatar name={player.name} src={player.headshot} color={player.team?.color} size={60} />
         <div className="feed-card-title">
@@ -33,6 +38,8 @@ export function FeedCard({ card }: { card: Card }) {
         </div>
         <FollowButton player={player} compact />
       </div>
+
+      {card.injury && <InjuryBanner injury={card.injury} />}
 
       {card.error ? (
         <p className="muted small">Couldn&apos;t load latest stats: {card.error}</p>

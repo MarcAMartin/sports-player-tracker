@@ -70,6 +70,20 @@ export interface GameInfo {
   url?: string;
 }
 
+/** Current injury / availability report. */
+export interface InjuryReport {
+  /** As ESPN reports it: "Out", "Day-To-Day", "Questionable", "Doubtful", "Injured Reserve"… */
+  status: string;
+  /** `out` = won't play (red), `questionable` = game-time decision (yellow). */
+  severity: 'out' | 'questionable';
+  /** e.g. "Hand" */
+  type?: string;
+  side?: string;
+  note?: string;
+  returnDate?: string;
+  date?: string;
+}
+
 export interface PlayerDetail extends PlayerSummary {
   age?: number;
   height?: string;
@@ -79,6 +93,7 @@ export interface PlayerDetail extends PlayerSummary {
   experience?: string;
   draft?: string;
   status?: string;
+  injury?: InjuryReport;
   highlightsTitle?: string;
   highlights: StatHighlight[];
   stats?: StatTable;
@@ -112,6 +127,7 @@ export interface WatchlistEntry extends PlayerSummary {
 
 export interface FeedCard {
   player: PlayerSummary;
+  injury?: InjuryReport;
   highlights: StatHighlight[];
   game?: GameInfo;
   gameLabel?: string;
@@ -261,4 +277,27 @@ export interface BoxScore {
   teams: BoxScoreTeam[];
   odds?: GameOdds;
   url?: string;
+}
+
+/** A scheduled game for a player's team (the Upcoming tab). */
+export interface UpcomingGame {
+  eventId: string;
+  date: string;
+  /** False when ESPN only knows the day, not the start time. */
+  timeValid: boolean;
+  teamId?: string;
+  competitors: GameCompetitor[];
+  venue?: string;
+  broadcast?: string;
+  /** "Regular Season", "Postseason"… */
+  seasonType?: string;
+  odds?: GameOdds;
+}
+
+/** Closing lines + final score for a past game (Previous tab rows). */
+export interface GameLines {
+  eventId: string;
+  state: 'pre' | 'in' | 'post';
+  competitors: GameCompetitor[];
+  odds?: GameOdds;
 }

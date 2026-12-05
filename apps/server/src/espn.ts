@@ -10,6 +10,7 @@ import type {
   BoxScoreCategory,
   BoxScoreTeam,
   GameOdds,
+  InjuryReport,
   GameInfo,
   GameLog,
   GameLogEntry,
@@ -21,6 +22,8 @@ import type {
   TeamRef,
   TodayGame,
   TodayStatLine,
+  UpcomingGame,
+  GameLines,
 } from '@player-radar/shared';
 import { TtlCache } from './cache';
 
@@ -124,6 +127,26 @@ export function toStatTable(stats: Json): StatTable | undefined {
   };
 }
 
+const OUT = ['out', 'injured reserve', 'ir', 'doubtful', 'suspension', 'suspended', 'physically unable to perform', 'pup', 'non-football injury', 'reserve'];
+
+/** The latest injury entry, mapped to red (out) / yellow (questionable). Undefined when healthy. */
+export function toInjury(athlete: Json): InjuryReport | undefined {
+  const list: Json[] = athlete?.injuries ?? [];
+  const inj = [...list].sort((a, b) => String(b.date ?? '').localeCompare(String(a.date ?? '')))[0];
+  const status: string | undefined = inj?.status ?? inj?.type?.description;
+  if (!inj || !status || /^active$/i.test(status)) return undefined;
+  const key = status.toLowerCase();
+  return {
+    status,
+    severity: OUT.some((w) => key.startsWith(w)) ? 'out' : 'questionable',
+    type: inj.details?.type,
+    side: inj.details?.side && inj.details.side !== 'Not Specified' ? inj.details.side : undefined,
+    note: inj.shortComment,
+    returnDate: inj.details?.returnDate,
+    date: inj.date,
+  };
+}
+
 export function toPlayerDetail(sport: string, league: string, athlete: Json, overview: Json): PlayerDetail {
   const highlights: StatHighlight[] = (athlete.statsSummary?.statistics ?? []).map((s: Json) => ({
     label: s.abbreviation ?? s.shortDisplayName,
@@ -152,6 +175,7 @@ export function toPlayerDetail(sport: string, league: string, athlete: Json, ove
     experience: athlete.displayExperience,
     draft: athlete.displayDraft,
     status: athlete.status?.name,
+    injury: toInjury(athlete),
     highlightsTitle: athlete.statsSummary?.displayName,
     highlights,
     stats: toStatTable(overview?.statistics),
@@ -523,4 +547,98 @@ export async function getBoxScore(sport: string, league: string, eventId: string
   const summary = await cached(url, 15_000);
   if (!summary?.header) throw new UpstreamError('Game not found', 404);
   return toBoxScore(summary, sport, league, eventId);
+}
+
+// ---------------------------------------------------------------- upcoming schedule
+
+const etDate = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York', year: 'numeric', month: '2-digit', day: '2-digit' });
+
+/** Lines for one scheduled game: the scoreboard for its day has spread/O-U, the summary adds moneylines. */
+async function oddsFor(sport: string, league: string, ev: Json): Promise<UpcomingGame['odds']> {
+  const day = etDate.format(new Date(ev.date)).replaceAll('-', '');
+  const board = await cached(`${SITE}/${seg(sport)}/${seg(league)}/scoreboard?dates=${day}`, 5 * MINUTE).catch(() => null);
+  const match = (board?.events ?? []).find((e: Json) => String(e.id) === String(ev.id));
+  let odds = toOdds(match?.competitions?.[0]?.odds?.[0], match?.competitions?.[0]?.competitors);
+  if (odds && odds.awayMoneyline == null) {
+    const summary = await cached(`${SITE}/${seg(sport)}/${seg(league)}/summary?event=${seg(String(ev.id))}`, 10 * MINUTE).catch(() => null);
+    odds = toOdds(summary?.pickcenter?.[0], summary?.header?.competitions?.[0]?.competitors) ?? odds;
+  }
+  return odds;
+}
+
+/** A team's next scheduled games (soonest first), with betting lines where books have posted them. */
+export async function getUpcomingGames(sport: string, league: string, teamId: string, limit = 10): Promise<UpcomingGame[]> {
+  const fixture = sport === 'soccer' ? '?fixture=true' : '';
+  const data = await cached(`${SITE}/${seg(sport)}/${seg(league)}/teams/${seg(teamId)}/schedule${fixture}`, 30 * MINUTE);
+  const now = Date.now();
+  const events: Json[] = (data?.events ?? [])
+    .filter((e: Json) => {
+      const state = e.competitions?.[0]?.status?.type?.state;
+      return state === 'pre' && new Date(e.date).getTime() > now - 6 * HOUR;
+    })
+    .sort((a: Json, b: Json) => String(a.date).localeCompare(String(b.date)))
+    .slice(0, limit);
+
+  return mapOdds(events, async (ev) => {
+    const comp = ev.competitions[0];
+    return {
+      eventId: String(ev.id),
+      date: ev.date,
+      timeValid: comp.timeValid !== false,
+      teamId,
+      competitors: (comp.competitors ?? []).map((c: Json) => ({
+        id: String(c.team?.id ?? c.id),
+        abbreviation: c.team?.abbreviation,
+        name: c.team?.displayName,
+        logo: c.team?.logo ?? c.team?.logos?.[0]?.href,
+        homeAway: c.homeAway,
+      })),
+      venue: comp.venue?.fullName,
+      broadcast: comp.broadcasts?.[0]?.media?.shortName,
+      seasonType: ev.seasonType?.name,
+      odds: await oddsFor(sport, league, ev).catch(() => undefined),
+    };
+  });
+}
+
+/** Small helper: map with at most 3 in flight (each may hit ESPN twice). */
+async function mapOdds<T, R>(items: T[], fn: (item: T) => Promise<R>): Promise<R[]> {
+  const out: R[] = new Array(items.length);
+  let next = 0;
+  await Promise.all(
+    Array.from({ length: Math.min(3, items.length) }, async () => {
+      while (next < items.length) {
+        const i = next++;
+        out[i] = await fn(items[i]);
+      }
+    }),
+  );
+  return out;
+}
+
+// ---------------------------------------------------------------- lines for past games
+
+// Small objects only (summaries are large): final scores and closing lines barely change.
+const linesCache = new TtlCache(3000);
+
+export function getGameLines(sport: string, league: string, eventId: string): Promise<GameLines> {
+  const url = `${SITE}/${seg(sport)}/${seg(league)}/summary?event=${seg(eventId)}`;
+  return linesCache.get(url, 6 * HOUR, async () => {
+    const summary = await getJson(url);
+    const comp = summary?.header?.competitions?.[0] ?? {};
+    const st = comp.status?.type?.state;
+    const state: GameLines['state'] = st === 'in' ? 'in' : st === 'post' ? 'post' : 'pre';
+    return {
+      eventId,
+      state,
+      competitors: (comp.competitors ?? []).map((c: Json) => ({
+        id: String(c.team?.id ?? c.id),
+        abbreviation: c.team?.abbreviation,
+        score: c.score?.displayValue ?? c.score,
+        winner: c.winner,
+        homeAway: c.homeAway,
+      })),
+      odds: toOdds(summary?.pickcenter?.[0], comp.competitors),
+    };
+  });
 }

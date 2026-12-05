@@ -12,11 +12,13 @@ import {
   type PlayerSummary,
   type TimelineEvent,
   type TodayGame,
+  type GameLines,
 } from "@player-radar/shared";
 import { useAsync, useWatchlist } from "@player-radar/shared/react";
 import { Avatar, TeamLogo } from "@/components/Avatar";
 import { Empty, ErrorState, SkeletonCards } from "@/components/States";
 import { BetLine } from "@/components/BetLine";
+import { api } from "@/lib/api";
 import { FilterBar } from "@/components/FilterBar";
 import { gameHref, playerHref } from "@/lib/links";
 import { matchesFilter, useFilter } from "@/lib/use-filter";
@@ -37,7 +39,11 @@ export function GamesView() {
   }, []);
   const win = useMemo(() => localWindow(new Date(dayKey)), [dayKey]);
   const today = useAsync(
-    () => loadToday({ from: new Date(Date.now() - RECENT_FINALS_MS).toISOString(), to: win.end.toISOString() }),
+    () =>
+      loadToday({
+        from: new Date(Date.now() - RECENT_FINALS_MS).toISOString(),
+        to: win.end.toISOString(),
+      }),
     [signature, dayKey],
     { keepPrevious: true },
   );
@@ -67,7 +73,9 @@ export function GamesView() {
   const finals = todayGames.filter(
     (g) => g.state === "post" && inLeague(g.player),
   );
-  const upcoming = todayGames.filter((g) => g.state === "pre" && inLeague(g.player));
+  const upcoming = todayGames.filter(
+    (g) => g.state === "pre" && inLeague(g.player),
+  );
   const later = upcoming.filter((g) => new Date(g.date) < win.tomorrow);
   const tomorrow = upcoming.filter((g) => new Date(g.date) >= win.tomorrow);
   const liveKeys = new Set(live.map((g) => playerKey(g.player)));
@@ -88,12 +96,20 @@ export function GamesView() {
           <p className="muted">
             The {entries.length || ""} player{entries.length === 1 ? "" : "s"}{" "}
             you track, live games first, then today&apos;s finals, what&apos;s
-            coming up today and tomorrow, and recent games. Tap a game for the full box score.
+            coming up today and tomorrow, and recent games. Tap a game for the
+            full box score.
           </p>
         </div>
       </section>
 
-      <FilterBar players={entries} filter={filter} update={update} clear={clear} playerPicker shown={shown.length} />
+      <FilterBar
+        players={entries}
+        filter={filter}
+        update={update}
+        clear={clear}
+        playerPicker
+        shown={shown.length}
+      />
 
       {timeline.error && !timeline.data ? (
         <ErrorState error={timeline.error} onRetry={reload} />
@@ -171,7 +187,8 @@ const RECENT_FINALS_MS = 18 * 60 * 60 * 1000;
 
 /** Local midnight today, tomorrow, and the day after (the end of tomorrow). */
 function localWindow(d: Date) {
-  const at = (days: number) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + days);
+  const at = (days: number) =>
+    new Date(d.getFullYear(), d.getMonth(), d.getDate() + days);
   return { start: at(0), tomorrow: at(1), end: at(2) };
 }
 
@@ -326,9 +343,10 @@ function PlayerTimeline({
   group: PlayerGroup;
   live?: boolean;
 }) {
+  const [tab, setTab] = useState<"previous" | "upcoming">("previous");
   const [open, setOpen] = useState(false);
   const { player, games } = group;
-  const [latest, ...older] = games;
+  const latest = games[0];
   const meta = [
     player.position,
     player.team?.abbreviation,
@@ -371,35 +389,207 @@ function PlayerTimeline({
         </Link>
       </header>
 
-      {latest ? (
-        <ol className="pt-games" id={panelId}>
-          <GameRow e={latest} />
-          {open && older.map((e) => <GameRow key={e.id} e={e} />)}
-        </ol>
-      ) : (
-        <p className="muted small pt-empty">No recent games.</p>
-      )}
+      <div
+        className="pt-tabs"
+        role="tablist"
+        aria-label={`${player.name} games`}
+      >
+        {(["previous", "upcoming"] as const).map((t) => (
+          <button
+            key={t}
+            role="tab"
+            aria-selected={tab === t}
+            aria-controls={panelId}
+            className={tab === t ? "active" : ""}
+            onClick={() => {
+              setTab(t);
+              setOpen(false);
+            }}
+          >
+            {t === "previous" ? "Previous" : "Upcoming"}
+          </button>
+        ))}
+      </div>
 
-      {older.length > 0 && (
-        <button
-          className="pt-toggle"
-          aria-expanded={open}
-          aria-controls={panelId}
-          onClick={() => setOpen((o) => !o)}
-        >
-          {open
-            ? "Show less"
-            : `Show ${older.length} more game${older.length === 1 ? "" : "s"}`}
-          <span className={`chev ${open ? "up" : ""}`} aria-hidden>
-            ▾
-          </span>
-        </button>
-      )}
+      <div id={panelId} role="tabpanel">
+        {tab === "previous" ? (
+          <PreviousGames
+            player={player}
+            games={games}
+            open={open}
+            onToggle={() => setOpen((o) => !o)}
+          />
+        ) : (
+          <UpcomingGames
+            player={player}
+            open={open}
+            onToggle={() => setOpen((o) => !o)}
+          />
+        )}
+      </div>
     </section>
   );
 }
 
-function GameRow({ e }: { e: TimelineEvent }) {
+function MoreToggle({
+  count,
+  open,
+  onToggle,
+}: {
+  count: number;
+  open: boolean;
+  onToggle: () => void;
+}) {
+  if (count <= 1) return null;
+  return (
+    <button className="pt-toggle" aria-expanded={open} onClick={onToggle}>
+      {open ? "Show less" : `Show all ${count} games`}
+      <span className={`chev ${open ? "up" : ""}`} aria-hidden>
+        ▾
+      </span>
+    </button>
+  );
+}
+
+/** Past games with their closing lines (fetched for the rows on screen only). */
+function PreviousGames({
+  player,
+  games,
+  open,
+  onToggle,
+}: {
+  player: PlayerSummary;
+  games: TimelineEvent[];
+  open: boolean;
+  onToggle: () => void;
+}) {
+  const visible = open ? games : games.slice(0, 1);
+  const ids = visible.map((e) => e.game.eventId);
+  const lines = useAsync(
+    () =>
+      ids.length
+        ? api.lines(player.sport, player.league, ids)
+        : Promise.resolve([]),
+    [player.sport, player.league, ids.join(",")],
+    { keepPrevious: true },
+  );
+  if (!games.length)
+    return <p className="muted small pt-empty">No recent games.</p>;
+  const byId = new Map((lines.data ?? []).map((l) => [l.eventId, l]));
+  return (
+    <>
+      <ol className="pt-games">
+        {visible.map((e) => (
+          <GameRow key={e.id} e={e} lines={byId.get(e.game.eventId)} />
+        ))}
+      </ol>
+      <MoreToggle count={games.length} open={open} onToggle={onToggle} />
+    </>
+  );
+}
+
+/** The team's next games (loaded when the tab opens), with lines where books have posted them. */
+function UpcomingGames({
+  player,
+  open,
+  onToggle,
+}: {
+  player: PlayerSummary;
+  open: boolean;
+  onToggle: () => void;
+}) {
+  const upcoming = useAsync(
+    () => api.upcoming(player),
+    [player.sport, player.league, player.id],
+  );
+  if (upcoming.error)
+    return (
+      <p className="muted small pt-empty">
+        Couldn&apos;t load the schedule: {upcoming.error.message}
+      </p>
+    );
+  if (!upcoming.data)
+    return <p className="muted small pt-empty">Loading schedule…</p>;
+  if (!upcoming.data.length)
+    return <p className="muted small pt-empty">No upcoming games scheduled.</p>;
+  const visible = open ? upcoming.data : upcoming.data.slice(0, 1);
+  return (
+    <>
+      <ol className="pt-games">
+        {visible.map((g) => {
+          const mine = g.competitors.find((c) => c.id === g.teamId);
+          const opp = g.competitors.find((c) => c.id !== g.teamId);
+          const d = new Date(g.date);
+          const time = g.timeValid
+            ? d.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })
+            : "TBD";
+          return (
+            <li key={g.eventId}>
+              <Link
+                href={gameHref(
+                  {
+                    sport: player.sport,
+                    league: player.league,
+                    eventId: g.eventId,
+                  },
+                  player.id,
+                )}
+                className="pt-game"
+              >
+                <span className="pt-result day">
+                  <small>
+                    {d.toLocaleDateString([], { weekday: "short" })}
+                  </small>
+                  {d.getDate()}
+                </span>
+                <div className="pt-game-body">
+                  <span className="small">
+                    <b>
+                      {d.toLocaleDateString([], {
+                        month: "short",
+                        day: "numeric",
+                      })}{" "}
+                      · {time}
+                    </b>{" "}
+                    · {mine?.homeAway === "away" ? "@" : "vs"}{" "}
+                    <TeamLogo src={opp?.logo} alt="" size={16} />{" "}
+                    {opp?.abbreviation}
+                  </span>
+                  <span className="muted small">
+                    {[g.broadcast, g.venue].filter(Boolean).join(" · ")}
+                  </span>
+                  {g.odds ? (
+                    <BetLine
+                      game={{
+                        state: "pre",
+                        competitors: g.competitors,
+                        odds: g.odds,
+                      }}
+                    />
+                  ) : (
+                    <span className="muted small bet-none">
+                      Lines not posted yet
+                    </span>
+                  )}
+                </div>
+                <span className="pt-go" aria-hidden>
+                  ›
+                </span>
+              </Link>
+            </li>
+          );
+        })}
+      </ol>
+      <MoreToggle
+        count={upcoming.data.length}
+        open={open}
+        onToggle={onToggle}
+      />
+    </>
+  );
+}
+
+function GameRow({ e, lines }: { e: TimelineEvent; lines?: GameLines }) {
   const g = e.game;
   const line = boxScore(e.labels, g.values, 5);
   const resultClass = g.result === "W" ? "win" : g.result === "L" ? "loss" : "";
@@ -433,6 +623,7 @@ function GameRow({ e }: { e: TimelineEvent }) {
               </span>
             ))}
           </div>
+          {lines?.odds && <BetLine game={lines} />}
         </div>
         <span className="pt-go" aria-hidden>
           ›
