@@ -3,7 +3,7 @@ import express, { type NextFunction, type Request, type Response } from 'express
 import { LEAGUES, findLeague, type FeedCard, type PlayerSummary, type TimelineEvent, type TodayGame } from '@player-radar/shared';
 import { createAuth } from './auth';
 import { HttpError } from './errors';
-import { UpstreamError, getGameLog, getPlayer, getRoster, getTeams, getTodayGame, searchPlayers } from './espn';
+import { UpstreamError, getBoxScore, getGameLog, getPlayer, getRoster, getTeams, getTodayGame, searchPlayers } from './espn';
 import { createMailer, type Mailer } from './mailer';
 import { Watchlists } from './watchlist';
 
@@ -181,6 +181,11 @@ export function createApp({ dataDir, corsOrigins, mailer = createMailer(), log =
     const { sport, league, id } = req.params;
     res.set('Cache-Control', 'public, max-age=60');
     res.json(await getGameLog(sport, league, id));
+  });
+
+  app.get('/api/games/:sport/:league/:id', async (req, res) => {
+    const { sport, league, id } = req.params;
+    res.json(await getBoxScore(sport, league, id));
   });
 
   app.get('/api/leagues/:league/teams', async (req, res) => {

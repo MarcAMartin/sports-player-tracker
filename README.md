@@ -4,7 +4,7 @@ Track your favorite athletes across the NBA, WNBA, NFL, MLB, NHL, college and so
 
 The website has the same three views on desktop and on phones:
 
-- **Timeline**: **Live now** (box score refreshes every 30s while a tracked player is in a game), **Earlier today**, **Later today**, then one card per player with their recent games (expand for more, or open the full profile).
+- **Games**: **Live now** (box score refreshes every 30s while a tracked player is in a game), **Earlier today**, **Later today**, then one card per player with their recent games (expand for more, or open the full profile). Tap any game for its **box score**: line score plus both teams' full player stats, refreshing live during games.
 - **Browse without an account**: guests can search and track players right away; the list stays in that browser and moves into the account on sign-up / sign-in.
 - **Tracker**: search-as-you-type to add players, plus a card per tracked player.
 - **Settings**: your account, server connection status, sign out.
@@ -177,6 +177,7 @@ All routes except `/api/health` and the sign-in routes need `Authorization: Bear
 | GET / PATCH | `/api/auth/me` | Current user / change name |
 | POST | `/api/auth/logout` | End this session |
 | GET | `/api/timeline` | Recent games for tracked players, newest first (signed in) |
+| GET | `/api/games/:sport/:league/:eventId` | Box score: status, line score and every player's stats for both teams |
 | GET | `/api/today` | Tracked players' games today, live first, with their box-score line (signed in) |
 | GET | `/api/leagues` | Supported leagues |
 | GET | `/api/search?q=&league=` | Search players |

@@ -8,13 +8,13 @@ import { useAuth } from "@player-radar/shared/react";
 import { GearIcon, RadarIcon, TimelineIcon } from "./Icons";
 
 const TABS: { href: string; label: string; icon: ReactNode }[] = [
-  { href: "/", label: "Timeline", icon: <TimelineIcon /> },
+  { href: "/", label: "Games", icon: <TimelineIcon /> },
   { href: "/tracker", label: "Tracker", icon: <RadarIcon /> },
   { href: "/settings", label: "Settings", icon: <GearIcon /> },
 ];
 
 function isActive(href: string, path: string) {
-  if (href === "/") return path === "/";
+  if (href === "/") return path === "/" || path.startsWith("/game/");
   if (href === "/tracker") return path.startsWith("/tracker") || path.startsWith("/player") || path.startsWith("/browse");
   return path.startsWith(href);
 }

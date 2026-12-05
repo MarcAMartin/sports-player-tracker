@@ -194,3 +194,53 @@ export interface TodayGame {
   didNotPlay?: boolean;
   url?: string;
 }
+
+// ---------------------------------------------------------------- box score
+
+export interface BoxScoreAthlete {
+  id: string;
+  name: string;
+  shortName?: string;
+  headshot?: string;
+  position?: string;
+  jersey?: string;
+  starter?: boolean;
+  didNotPlay?: boolean;
+  /** e.g. "COACH'S DECISION" */
+  reason?: string;
+  stats: string[];
+}
+
+export interface BoxScoreCategory {
+  /** "Passing", "Batting"… (absent when a sport has a single table, like basketball). */
+  name?: string;
+  labels: string[];
+  descriptions?: string[];
+  athletes: BoxScoreAthlete[];
+  totals?: string[];
+}
+
+export interface BoxScoreTeam {
+  team: TeamRef;
+  homeAway?: 'home' | 'away';
+  score?: string;
+  winner?: boolean;
+  record?: string;
+  /** Points per period / quarter / inning / half. */
+  linescores: string[];
+  categories: BoxScoreCategory[];
+}
+
+export interface BoxScore {
+  eventId: string;
+  sport: string;
+  league: string;
+  /** 'pre' | 'in' | 'post' */
+  state: 'pre' | 'in' | 'post';
+  statusText: string;
+  date: string;
+  venue?: string;
+  /** Away team first, then home. */
+  teams: BoxScoreTeam[];
+  url?: string;
+}

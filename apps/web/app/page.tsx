@@ -1,5 +1,5 @@
-import { TimelineView } from "./timeline-view";
+import { GamesView } from "./games-view";
 
-export default function TimelinePage() {
-  return <TimelineView />;
+export default function GamesPage() {
+  return <GamesView />;
 }

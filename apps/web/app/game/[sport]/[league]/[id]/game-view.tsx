@@ -1,0 +1,233 @@
+"use client";
+
+import Link from "next/link";
+import { useParams, useRouter, useSearchParams } from "next/navigation";
+import { Fragment, useEffect, useState } from "react";
+import { formatGameDate, leagueLabel, type BoxScore, type BoxScoreCategory, type BoxScoreTeam } from "@player-radar/shared";
+import { useAsync, useWatchlist } from "@player-radar/shared/react";
+import { Avatar, TeamLogo } from "@/components/Avatar";
+import { ErrorState, Spinner } from "@/components/States";
+import { api } from "@/lib/api";
+import { playerHref } from "@/lib/links";
+
+/** Column headers for the line score: quarters, periods, innings or halves (+ overtime). */
+function periodLabels(sport: string, n: number): string[] {
+  const regulation = sport === "hockey" ? 3 : sport === "soccer" ? 2 : sport === "baseball" ? Infinity : 4;
+  return Array.from({ length: n }, (_, i) => {
+    if (sport === "soccer") return i < 2 ? `${i + 1}H` : `ET${i - 1}`;
+    if (i < regulation) return String(i + 1);
+    const ot = i - regulation + 1;
+    return sport === "hockey" && ot > 1 ? "SO" : ot === 1 ? "OT" : `${ot}OT`;
+  });
+}
+
+export function GameView() {
+  const { sport, league, id } = useParams<{ sport: string; league: string; id: string }>();
+  const highlight = useSearchParams().get("player") ?? undefined;
+  const router = useRouter();
+  const game = useAsync(() => api.boxScore({ sport, league, eventId: id }), [sport, league, id], { keepPrevious: true });
+  const { reload } = game;
+  const live = game.data?.state === "in";
+
+  // Live box scores refresh every 20 seconds.
+  useEffect(() => {
+    if (!live) return;
+    const t = setInterval(reload, 20_000);
+    return () => clearInterval(t);
+  }, [live, reload]);
+
+  useEffect(() => {
+    const [a, h] = game.data?.teams ?? [];
+    if (a && h) document.title = `${a.team.abbreviation} ${a.score ?? ""} @ ${h.team.abbreviation} ${h.score ?? ""} · Player Radar`;
+  }, [game.data]);
+
+  if (game.error && !game.data) return <ErrorState error={game.error} onRetry={reload} />;
+  if (!game.data) return <Spinner label="Loading box score" />;
+
+  return (
+    <article className="game-page">
+      <button className="link back-link" onClick={() => (window.history.length > 1 ? router.back() : router.push("/"))}>
+        ← Back
+      </button>
+      <Scoreboard g={game.data} />
+      <BoxScoreTables g={game.data} highlight={highlight} />
+    </article>
+  );
+}
+
+function Scoreboard({ g }: { g: BoxScore }) {
+  const [away, home] = g.teams;
+  const labels = periodLabels(g.sport, Math.max(away?.linescores.length ?? 0, home?.linescores.length ?? 0));
+  const when = g.state === "pre" ? formatGameDate(g.date, true) : g.statusText;
+
+  return (
+    <section className={`card scoreboard ${g.state}`}>
+      <div className="sb-row">
+        <TeamSide t={away} final={g.state === "post"} />
+        <div className="sb-mid">
+          <span className={`sb-status ${g.state}`}>
+            {g.state === "in" && <span className="live-dot" aria-hidden />}
+            {when}
+          </span>
+          <span className="muted small">{leagueLabel(g.league)}</span>
+        </div>
+        <TeamSide t={home} final={g.state === "post"} right />
+      </div>
+
+      {labels.length > 0 && (
+        <div className="table-wrap">
+          <table className="stat-table linescore">
+            <thead>
+              <tr>
+                <th />
+                {labels.map((l, i) => (
+                  <th key={i}>{l}</th>
+                ))}
+                <th>{g.sport === "baseball" ? "R" : "T"}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {[away, home].filter(Boolean).map((t) => (
+                <tr key={t!.team.id}>
+                  <th scope="row">{t!.team.abbreviation}</th>
+                  {labels.map((_, i) => (
+                    <td key={i}>{t!.linescores[i] ?? ""}</td>
+                  ))}
+                  <td>
+                    <b>{t!.score}</b>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+      <p className="muted small sb-foot">
+        {[g.state !== "pre" ? formatGameDate(g.date) : null, g.venue].filter(Boolean).join(" · ")}
+      </p>
+    </section>
+  );
+}
+
+function TeamSide({ t, final, right = false }: { t?: BoxScoreTeam; final: boolean; right?: boolean }) {
+  if (!t) return <div />;
+  const lost = final && t.winner === false;
+  return (
+    <div className={`sb-team ${right ? "right" : ""} ${lost ? "lost" : ""}`}>
+      <TeamLogo src={t.team.logo} alt="" size={52} />
+      <div className="sb-team-text">
+        <strong>{t.team.abbreviation}</strong>
+        <span className="muted small">{t.record ?? t.team.name}</span>
+      </div>
+      <span className="sb-score">{t.score ?? ""}</span>
+    </div>
+  );
+}
+
+function BoxScoreTables({ g, highlight }: { g: BoxScore; highlight?: string }) {
+  const { isFollowing } = useWatchlist();
+  const withHighlight = g.teams.findIndex((t) => t.categories.some((c) => c.athletes.some((a) => a.id === highlight)));
+  const [tab, setTab] = useState(Math.max(0, withHighlight));
+  const team = g.teams[tab];
+  const hasStats = g.teams.some((t) => t.categories.length);
+
+  if (!hasStats) {
+    return (
+      <section className="card">
+        <p className="muted">{g.state === "pre" ? "The box score shows up here once the game starts." : "No box score available for this game."}</p>
+      </section>
+    );
+  }
+
+  return (
+    <section className="card boxscore">
+      <div className="seg" role="tablist" aria-label="Team">
+        {g.teams.map((t, i) => (
+          <button key={t.team.id} role="tab" aria-selected={tab === i} className={tab === i ? "active" : ""} onClick={() => setTab(i)}>
+            <TeamLogo src={t.team.logo} alt="" size={20} /> {t.team.name || t.team.abbreviation}
+          </button>
+        ))}
+      </div>
+      {team?.categories.map((cat, i) => (
+        <CategoryTable
+          key={`${team.team.id}-${i}`}
+          cat={cat}
+          sport={g.sport}
+          league={g.league}
+          isMine={(id) => id === highlight || isFollowing({ id, league: g.league })}
+        />
+      ))}
+    </section>
+  );
+}
+
+function CategoryTable({
+  cat,
+  sport,
+  league,
+  isMine,
+}: {
+  cat: BoxScoreCategory;
+  sport: string;
+  league: string;
+  isMine: (id: string) => boolean;
+}) {
+  const splitBench = cat.athletes.some((a) => a.starter) && cat.athletes.some((a) => a.starter === false);
+  const cols = cat.labels.length + 1;
+  return (
+    <div className="box-cat">
+      {cat.name && <h3 className="section-title">{cat.name}</h3>}
+      <div className="table-wrap">
+        <table className="stat-table box-table">
+          <thead>
+            <tr>
+              <th>{splitBench ? "Starters" : "Player"}</th>
+              {cat.labels.map((l, i) => (
+                <th key={i} title={cat.descriptions?.[i]}>
+                  {l}
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {cat.athletes.map((a, i) => (
+              <Fragment key={a.id + i}>
+                {splitBench && i > 0 && cat.athletes[i - 1].starter && !a.starter && (
+                  <tr className="box-divider">
+                    <th scope="row" colSpan={cols}>
+                      Bench
+                    </th>
+                  </tr>
+                )}
+                <tr className={isMine(a.id) ? "mine" : ""}>
+                  <th scope="row">
+                    <Link href={playerHref({ id: a.id, sport, league })} className="box-player">
+                      <Avatar name={a.name} src={a.headshot} size={26} />
+                      <span>{a.shortName ?? a.name}</span>
+                      {a.position && <span className="muted">{a.position}</span>}
+                    </Link>
+                  </th>
+                  {a.didNotPlay || !a.stats.length ? (
+                    <td colSpan={cat.labels.length} className="muted dnp">
+                      {a.reason ? `DNP · ${a.reason.toLowerCase()}` : "Did not play"}
+                    </td>
+                  ) : (
+                    a.stats.map((v, j) => <td key={j}>{v}</td>)
+                  )}
+                </tr>
+              </Fragment>
+            ))}
+            {cat.totals && (
+              <tr className="box-totals">
+                <th scope="row">Team</th>
+                {cat.totals.map((v, j) => (
+                  <td key={j}>{v}</td>
+                ))}
+              </tr>
+            )}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  );
+}

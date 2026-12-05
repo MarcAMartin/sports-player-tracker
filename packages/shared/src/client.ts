@@ -1,5 +1,6 @@
 import type {
   AuthChallenge,
+  BoxScore,
   AuthSession,
   FeedCard,
   TimelineEvent,
@@ -91,6 +92,10 @@ export function createApiClient({ baseUrl, getToken, onUnauthorized, timeoutMs =
     teams: (league: string) => request<TeamRef[]>(`/api/leagues/${encodeURIComponent(league)}/teams`),
     roster: (league: string, teamId: string) =>
       request<Roster>(`/api/leagues/${encodeURIComponent(league)}/teams/${encodeURIComponent(teamId)}/roster`),
+    boxScore: (ref: { sport: string; league: string; eventId: string }) =>
+      request<BoxScore>(
+        `/api/games/${encodeURIComponent(ref.sport)}/${encodeURIComponent(ref.league)}/${encodeURIComponent(ref.eventId)}`,
+      ),
     watchlist: () => request<WatchlistEntry[]>('/api/watchlist'),
     follow: (player: PlayerSummary) =>
       request<WatchlistEntry[]>('/api/watchlist', { method: 'POST', body: JSON.stringify(player) }),

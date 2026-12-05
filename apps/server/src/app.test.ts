@@ -183,9 +183,9 @@ test('athleteLines finds a player in single- and multi-category box scores', () 
       players: [
         {
           statistics: [
-            { name: 'passing', text: 'Passing', labels: ['C/ATT', 'YDS'], athletes: [{ athlete: { id: '1' }, stats: ['20/30', '250'] }] },
-            { name: 'rushing', text: 'Rushing', labels: ['CAR', 'YDS'], athletes: [{ athlete: { id: '1' }, stats: ['4', '22'] }] },
-            { name: 'receiving', text: 'Receiving', labels: ['REC', 'YDS'], athletes: [{ athlete: { id: '2' }, stats: ['5', '80'] }] },
+            { name: 'passing', labels: ['C/ATT', 'YDS'], athletes: [{ athlete: { id: '1' }, stats: ['20/30', '250'] }] },
+            { name: 'rushing', labels: ['CAR', 'YDS'], athletes: [{ athlete: { id: '1' }, stats: ['4', '22'] }] },
+            { name: 'receiving', labels: ['REC', 'YDS'], athletes: [{ athlete: { id: '2' }, stats: ['5', '80'] }] },
           ],
         },
       ],

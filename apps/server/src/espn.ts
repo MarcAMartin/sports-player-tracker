@@ -5,6 +5,10 @@
  * These endpoints are undocumented, so every field access is defensive.
  */
 import type {
+  BoxScore,
+  BoxScoreAthlete,
+  BoxScoreCategory,
+  BoxScoreTeam,
   GameInfo,
   GameLog,
   GameLogEntry,
@@ -270,6 +274,18 @@ export async function getRoster(sport: string, league: string, teamId: string): 
 
 // ---------------------------------------------------------------- today / live games
 
+/** A box-score category's display name ("Passing", "Batting"…), or undefined for single-table sports. */
+function categoryName(cat: Json, multi: boolean): string | undefined {
+  if (!multi) return undefined;
+  const raw = cat.name ?? cat.type;
+  if (raw) return prettyGroup(String(raw));
+  const labels: string[] = cat.labels ?? [];
+  if (labels.includes('IP')) return 'Pitching';
+  if (labels.includes('AB')) return 'Batting';
+  if (labels.includes('SV%') || labels.includes('GA')) return 'Goalies';
+  return cat.text;
+}
+
 const HOUR = 60 * MINUTE;
 
 /** Pull one athlete's lines out of a game summary's box score (all sports ESPN covers). */
@@ -286,7 +302,7 @@ export function athleteLines(summary: Json, athleteId: string): { stats: TodaySt
       if (a.didNotPlay) didNotPlay = true;
       if (!a.stats?.length) continue;
       stats.push({
-        category: cats.length > 1 ? cat.text ?? prettyGroup(String(cat.name ?? '')) : undefined,
+        category: categoryName(cat, cats.length > 1),
         labels: cat.labels ?? [],
         values: a.stats.map(String),
       });
@@ -354,4 +370,100 @@ export async function getTodayGame(player: PlayerSummary, teamId: string | undef
     didNotPlay: lines.didNotPlay || (state !== 'pre' && lines.found && !lines.stats.length) || undefined,
     url: ev.links?.[0]?.href,
   };
+}
+
+// ---------------------------------------------------------------- box score
+
+function toBoxAthlete(a: Json, stats: string[]): BoxScoreAthlete {
+  const p = a.athlete ?? {};
+  return {
+    id: String(p.id),
+    name: p.displayName ?? p.fullName ?? '',
+    shortName: p.shortName,
+    headshot: p.headshot?.href,
+    position: a.position?.abbreviation ?? p.position?.abbreviation,
+    jersey: a.jersey ?? p.jersey,
+    starter: a.starter,
+    didNotPlay: a.didNotPlay || undefined,
+    reason: a.didNotPlay ? a.reason : undefined,
+    stats,
+  };
+}
+
+/** Normalize an ESPN game summary into a box score (basketball, football, baseball, hockey, soccer). */
+export function toBoxScore(summary: Json, sport: string, league: string, eventId: string): BoxScore {
+  const comp = summary?.header?.competitions?.[0] ?? {};
+  const st = comp.status?.type ?? {};
+  const state: BoxScore['state'] = st.state === 'in' ? 'in' : st.state === 'post' ? 'post' : 'pre';
+
+  const teams: BoxScoreTeam[] = (comp.competitors ?? []).map((c: Json) => ({
+    team: toTeam(c.team) ?? { id: String(c.id), name: '' },
+    homeAway: c.homeAway,
+    score: state === 'pre' ? undefined : (c.score?.displayValue ?? c.score),
+    winner: c.winner,
+    record: c.record?.find((r: Json) => r.type === 'total')?.summary ?? c.record?.[0]?.summary,
+    linescores: (c.linescores ?? []).map((l: Json) => String(l.displayValue ?? l.value ?? '')),
+    categories: [],
+  }));
+  const byId = new Map(teams.map((t) => [t.team.id, t]));
+
+  for (const tp of summary?.boxscore?.players ?? []) {
+    const team = byId.get(String(tp.team?.id));
+    if (!team) continue;
+    const cats: Json[] = tp.statistics ?? [];
+    team.categories = cats
+      .map(
+        (cat): BoxScoreCategory => ({
+          name: categoryName(cat, cats.length > 1),
+          labels: cat.labels ?? [],
+          descriptions: cat.descriptions,
+          athletes: (cat.athletes ?? []).map((a: Json) => toBoxAthlete(a, (a.stats ?? []).map(String))),
+          totals: cat.totals?.some((v: Json) => v !== '' && v != null) ? cat.totals.map(String) : undefined,
+        }),
+      )
+      .filter((c) => c.athletes.length > 0);
+  }
+
+  // Soccer: players and their match stats live under rosters[].
+  for (const r of summary?.rosters ?? []) {
+    const team = byId.get(String(r.team?.id));
+    if (!team || team.categories.length) continue;
+    const roster: Json[] = r.roster ?? [];
+    const sample = roster.find((x) => x.stats?.length);
+    if (!sample) continue;
+    const keep = ['G', 'A', 'SH', 'ST', 'SV', 'GA', 'FC', 'FA', 'OF', 'YC', 'RC'];
+    const cols: Json[] = keep.map((k) => sample.stats.find((x: Json) => x.abbreviation === k)).filter(Boolean);
+    const played = roster.filter((x) => x.starter || x.subbedIn);
+    team.categories = [
+      {
+        labels: cols.map((c) => c.abbreviation),
+        descriptions: cols.map((c) => c.displayName),
+        athletes: played.map((x) => {
+          const vals = new Map<string, string>((x.stats ?? []).map((s: Json) => [s.abbreviation, String(s.displayValue)]));
+          return toBoxAthlete(x, cols.map((c) => vals.get(c.abbreviation) ?? ''));
+        }),
+      },
+    ];
+  }
+
+  teams.sort((a, b) => (a.homeAway === 'away' ? -1 : b.homeAway === 'away' ? 1 : 0));
+  return {
+    eventId,
+    sport,
+    league,
+    state,
+    statusText: st.shortDetail ?? st.detail ?? st.description ?? '',
+    date: comp.date ?? summary?.header?.date ?? '',
+    venue: summary?.gameInfo?.venue?.fullName,
+    teams,
+    url: summary?.header?.links?.[0]?.href,
+  };
+}
+
+export async function getBoxScore(sport: string, league: string, eventId: string): Promise<BoxScore> {
+  const url = `${SITE}/${seg(sport)}/${seg(league)}/summary?event=${seg(eventId)}`;
+  // Short cache: live games change by the second; finished ones are re-read rarely anyway.
+  const summary = await cached(url, 15_000);
+  if (!summary?.header) throw new UpstreamError('Game not found', 404);
+  return toBoxScore(summary, sport, league, eventId);
 }
