@@ -100,7 +100,7 @@ export async function promptInstall(): Promise<boolean> {
 
 /** How to add the site by hand when the browser has no install dialog. */
 export function installSteps(p: InstallPlatform): string {
-  if (p === "ios") return "Tap the Share button (in Safari it may be under •••), then choose “Add to Home Screen”.";
+  if (p === "ios") return "Press and hold the address bar, tap “Share”, then choose “Add to Home Screen”.";
   if (p === "android") return "Open your browser menu (⋮), then tap “Add to Home screen” or “Install app”.";
   return "In Chrome or Edge, use the install icon in the address bar. On a phone, open StatLine in your browser and add it to your home screen.";
 }
