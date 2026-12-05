@@ -234,7 +234,8 @@ section > .section-title { margin: 12px 0 8px; }
 .loss-text { color: var(--loss); }
 
 /* ---------- auth */
-.auth-page { flex: 1; display: grid; grid-template-columns: minmax(0, 600px) minmax(0, 400px); justify-content: center; align-content: center; column-gap: clamp(48px, 6vw, 96px); min-height: 100vh; padding: 48px clamp(24px, 4vw, 64px); background: radial-gradient(800px 600px at 25% 30%, rgba(43, 245, 166, 0.08), transparent 70%); }
+/* One width for the landing pitch and the demo under it, so their edges line up. */
+.auth-page { --hero-w: 540px; flex: 1; display: grid; grid-template-columns: minmax(0, var(--hero-w)) minmax(0, 400px); justify-content: center; align-content: center; column-gap: clamp(48px, 6vw, 96px); min-height: 100vh; padding: 48px clamp(24px, 4vw, 64px); background: radial-gradient(800px 600px at 25% 30%, rgba(43, 245, 166, 0.08), transparent 70%); }
 .auth-hero { display: flex; flex-direction: column; justify-content: center; align-items: flex-start; gap: 32px; min-width: 0; }
 .auth-panel { display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 28px; min-width: 0; }
 /* The hero already shows the logo on desktop; the small brand mark is for phones. */
@@ -580,7 +581,7 @@ body { -webkit-tap-highlight-color: transparent; }
 .seg.theme-picker { max-width: 260px; margin-bottom: 0; }
 
 /* ---------- landing page demo reel (components/DemoReel.tsx) */
-.demo { width: 100%; max-width: 440px; display: flex; flex-direction: column; gap: 10px; }
+.demo { width: 100%; max-width: var(--hero-w); display: flex; flex-direction: column; gap: 10px; }
 .demo-window { border-radius: 18px; border: 1px solid var(--border); background: var(--surface); box-shadow: 0 30px 70px var(--shadow); overflow: hidden; }
 .demo-bar { display: flex; align-items: center; gap: 6px; padding: 10px 14px; border-bottom: 1px solid var(--border); background: var(--sunken); }
 .demo-bar span { width: 9px; height: 9px; border-radius: 50%; background: var(--border); }
@@ -645,7 +646,7 @@ body { -webkit-tap-highlight-color: transparent; }
 @media (prefers-reduced-motion: reduce) { .demo-scene, .demo-chip.fresh, .demo-caret { animation: none; } .demo-result, .demo-toast, .demo-track, .demo-steps i { transition: none; } }
 
 /* ---------- landing pitch (share-card design) */
-.hero-copy { display: flex; flex-direction: column; gap: 18px; width: 100%; max-width: 560px; container-type: inline-size; }
+.hero-copy { display: flex; flex-direction: column; gap: 18px; width: 100%; max-width: var(--hero-w); container-type: inline-size; }
 .hero-brand { display: flex; align-items: center; gap: 16px; }
 .hero-logo { display: flex; border-radius: 16px; border: 1px solid color-mix(in srgb, var(--accent) 35%, transparent); }
 .hero-logo svg { display: block; }
@@ -666,3 +667,6 @@ body { -webkit-tap-highlight-color: transparent; }
 .hero-copy.compact .hero-tagline { font-size: 1.05rem; margin-top: -2px; }
 /* Small sizes round glyphs up a touch, so leave a little room for the first line on phones. */
 .hero-copy.compact .hero-headline { font-size: 9.4cqi; }
+/* Desktop: the league chips stretch to the same width as the headline and demo. */
+.hero-copy:not(.compact) .hero-leagues { flex-wrap: nowrap; }
+.hero-copy:not(.compact) .hero-leagues span { flex: 1 1 auto; text-align: center; }
