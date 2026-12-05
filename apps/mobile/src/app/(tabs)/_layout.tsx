@@ -2,9 +2,15 @@ import { Tabs } from 'expo-router';
 import { useWatchlist } from '@player-radar/shared/react';
 import { GamesIcon, GearIcon, RadarIcon, WatchIcon } from '@/components/icons';
 import { c } from '@/lib/theme';
+import { useRefresh } from '@/lib/use-refresh';
 
 export default function TabsLayout() {
-  const { entries, ready } = useWatchlist();
+  const { entries, ready, mode, refresh } = useWatchlist();
+  // Signed in, the tracked list lives on the server: pick up players added or removed on the website
+  // (or another phone) every 2 minutes and whenever the app comes back to the foreground.
+  useRefresh(() => {
+    if (mode === 'account') void refresh();
+  }, 120_000);
   return (
     <Tabs
       screenOptions={{

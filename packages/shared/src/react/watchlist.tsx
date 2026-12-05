@@ -21,6 +21,7 @@ interface WatchlistValue {
   error?: string;
   isFollowing: (p: { id: string; league: string }) => boolean;
   toggle: (p: PlayerSummary) => Promise<void>;
+  /** Reload the saved list (signed in: from the server, e.g. to pick up edits made on another device). */
   refresh: () => Promise<void>;
   /** Feed cards / timeline for the tracked players, from whichever endpoint fits the mode. */
   loadFeed: () => Promise<FeedCard[]>;
@@ -43,6 +44,10 @@ function slim(p: PlayerSummary): PlayerSummary {
  * to move a guest's device-local list into the account once.
  * Guest: pass `local` and the list is kept on this device only.
  */
+function sameList(a: WatchlistEntry[], b: WatchlistEntry[]) {
+  return a.length === b.length && a.every((e, i) => playerKey(e) === playerKey(b[i]!));
+}
+
 export function WatchlistProvider({
   api,
   local,
@@ -75,13 +80,21 @@ export function WatchlistProvider({
       setSaved(list);
       return;
     }
+    // A tap made while this request is out wins: its own server answer is newer than ours.
+    const seq = writeSeq.current;
     try {
       const list = await api.watchlist();
+      if (seq !== writeSeq.current) return;
+      // Polled regularly (to pick up changes made on another device), so skip no-op updates.
+      if (sameList(list, latest.current)) {
+        setError(undefined);
+        return;
+      }
       setEntries(list);
       setSaved(list);
       setError(undefined);
     } catch (e) {
-      setError((e as Error).message);
+      if (seq === writeSeq.current) setError((e as Error).message);
     } finally {
       setReady(true);
     }
