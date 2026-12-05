@@ -4,6 +4,8 @@ import Link from "next/link";
 import { useState } from "react";
 import { useAuth, useWatchlist } from "@player-radar/shared/react";
 import { api } from "@/lib/api";
+import { setTheme } from "@/lib/theme";
+import { useTheme } from "@/lib/use-theme";
 
 export function SettingsView() {
   const { user, status, setUser, signOut } = useAuth();
@@ -12,6 +14,7 @@ export function SettingsView() {
   const [name, setName] = useState(user?.name ?? "");
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState<string>();
+  const theme = useTheme();
 
   const save = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -86,6 +89,18 @@ export function SettingsView() {
           </button>
         </section>
       )}
+
+      <section className="card settings">
+        <h2 className="section-title">Appearance</h2>
+        <div className="seg theme-picker" role="group" aria-label="Theme">
+          {(["dark", "light"] as const).map((t) => (
+            <button key={t} type="button" className={theme === t ? "active" : ""} aria-pressed={theme === t} onClick={() => setTheme(t)}>
+              {t === "dark" ? "Dark" : "Light"}
+            </button>
+          ))}
+        </div>
+        <p className="muted small">Saved in this browser. Dark is the default.</p>
+      </section>
 
       <section className="card settings">
         <h2 className="section-title">About</h2>

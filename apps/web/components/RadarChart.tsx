@@ -1,6 +1,7 @@
-import { buildRadar, palette, radarPolygon, radarVertices, type StatTable } from "@player-radar/shared";
+import { buildRadar, radarPolygon, radarVertices, type StatTable } from "@player-radar/shared";
 
-const SERIES_COLORS = [palette.accent, palette.accent2];
+// CSS variables, so the chart follows the light/dark theme.
+const SERIES_COLORS = ["var(--accent)", "var(--accent2)"];
 
 /** "Season vs Career" radar - the signature visual of StatLine. */
 export function RadarChart({ stats, size = 300 }: { stats?: StatTable; size?: number }) {
@@ -28,15 +29,14 @@ export function RadarChart({ stats, size = 300 }: { stats?: StatTable; size?: nu
             <polygon
               key={s}
               points={radarPolygon(data.axes.map((a) => a.scaled[s]), c, c, r)}
-              fill={SERIES_COLORS[s]}
+              style={{ fill: SERIES_COLORS[s], stroke: SERIES_COLORS[s] }}
               fillOpacity={s === 0 ? 0.28 : 0.12}
-              stroke={SERIES_COLORS[s]}
               strokeWidth={2}
               strokeLinejoin="round"
             />
           ))}
         {radarVertices(data.axes.map((a) => a.scaled[0]), c, c, r).map(([x, y], i) => (
-          <circle key={i} cx={x} cy={y} r={3} fill={palette.accent} />
+          <circle key={i} cx={x} cy={y} r={3} style={{ fill: SERIES_COLORS[0] }} />
         ))}
         {radarVertices(Array(n).fill(1.2), c, c, r).map(([x, y], i) => (
           <text
