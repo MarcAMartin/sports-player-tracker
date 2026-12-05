@@ -36,7 +36,8 @@ function Brand() {
  */
 export function Nav() {
   const path = usePathname();
-  const { user } = useAuth();
+  const { user, status } = useAuth();
+  const guest = status === "guest";
 
   return (
     <>
@@ -62,6 +63,17 @@ export function Nav() {
             </span>
           </Link>
         )}
+        {guest && (
+          <div className="sidebar-user guest">
+            <span className="sidebar-user-text">
+              <strong>Browsing as guest</strong>
+              <span className="muted">Sign in to sync your players</span>
+            </span>
+            <Link href="/login" className="btn small primary">
+              Sign in
+            </Link>
+          </div>
+        )}
       </aside>
 
       <header className="topbar">
@@ -69,6 +81,11 @@ export function Nav() {
         {user && (
           <Link href="/settings" className="nav-avatar" aria-label="Account settings">
             {initials(user.name)}
+          </Link>
+        )}
+        {guest && (
+          <Link href="/login" className="btn small primary">
+            Sign in
           </Link>
         )}
       </header>

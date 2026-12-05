@@ -3,7 +3,7 @@ import express, { type NextFunction, type Request, type Response } from 'express
 import { LEAGUES, findLeague, type FeedCard, type PlayerSummary, type TimelineEvent } from '@player-radar/shared';
 import { createAuth } from './auth';
 import { HttpError } from './errors';
-import { UpstreamError, getGameLog, getNews, getPlayer, getRoster, getTeams, searchPlayers } from './espn';
+import { UpstreamError, getGameLog, getPlayer, getRoster, getTeams, searchPlayers } from './espn';
 import { createMailer, type Mailer } from './mailer';
 import { Watchlists } from './watchlist';
 
@@ -37,6 +37,86 @@ async function mapLimit<T, R>(items: T[], limit: number, fn: (item: T) => Promis
   return out;
 }
 
+export const MAX_GUEST_PLAYERS = 25;
+
+function isPlayer(p: unknown): p is PlayerSummary {
+  const o = p as Partial<PlayerSummary> | null;
+  return !!o && typeof o.id === 'string' && typeof o.sport === 'string' && typeof o.league === 'string' && typeof o.name === 'string';
+}
+
+function playersFromBody(body: unknown): PlayerSummary[] {
+  const players = (body as { players?: unknown })?.players;
+  if (!Array.isArray(players)) throw new HttpError(400, 'Body must be { players: [...] }');
+  if (players.length > MAX_GUEST_PLAYERS) throw new HttpError(400, `Track at most ${MAX_GUEST_PLAYERS} players without an account`);
+  if (!players.every(isPlayer)) throw new HttpError(400, 'Each player needs id, sport, league and name');
+  return players.map(({ id, sport, league, name, shortName, headshot, position, jersey, team }) => ({
+    id, sport, league, name, shortName, headshot, position, jersey, team,
+  }));
+}
+
+/** Small fixed-window per-IP limiter for the unauthenticated fan-out endpoints. */
+function rateLimit(max: number, windowMs: number) {
+  const hits = new Map<string, { count: number; reset: number }>();
+  return (req: Request, _res: Response, next: NextFunction) => {
+    const now = Date.now();
+    const key = req.ip ?? 'unknown';
+    let h = hits.get(key);
+    if (!h || h.reset < now) {
+      if (hits.size > 5000) hits.clear();
+      h = { count: 0, reset: now + windowMs };
+      hits.set(key, h);
+    }
+    if (++h.count > max) return next(new HttpError(429, 'Too many requests, try again in a minute'));
+    next();
+  };
+}
+
+/** Latest stats, last game and next game for each player. */
+function buildFeed(list: PlayerSummary[]): Promise<FeedCard[]> {
+  return mapLimit(list, 4, async (player): Promise<FeedCard> => {
+    try {
+      const [detail, log] = await Promise.all([
+        getPlayer(player.sport, player.league, player.id),
+        getGameLog(player.sport, player.league, player.id).catch(() => null),
+      ]);
+      return {
+        player: { ...player, headshot: detail.headshot ?? player.headshot, team: detail.team ?? player.team },
+        highlights: detail.highlights,
+        game: detail.game,
+        gameLabel: detail.gameLabel,
+        lastGame: log?.games[0],
+        lastGameLabels: log?.labels,
+      };
+    } catch (err) {
+      return { player, highlights: [], error: (err as Error).message };
+    }
+  });
+}
+
+/** Recent games for every player, newest first. */
+async function buildTimeline(list: PlayerSummary[]): Promise<TimelineEvent[]> {
+  const perPlayer = await mapLimit(list, 4, async (player): Promise<TimelineEvent[]> => {
+    const [detail, log] = await Promise.all([
+      getPlayer(player.sport, player.league, player.id).catch(() => null),
+      getGameLog(player.sport, player.league, player.id).catch(() => null),
+    ]);
+    if (!log) return [];
+    const who: PlayerSummary = { ...player, headshot: detail?.headshot ?? player.headshot, team: detail?.team ?? player.team };
+    return log.games.slice(0, 8).map((g) => ({
+      id: `game:${player.league}:${player.id}:${g.eventId}`,
+      date: g.date ?? '',
+      player: who,
+      game: g,
+      labels: log.labels,
+    }));
+  });
+  return perPlayer
+    .flat()
+    .filter((e) => e.date)
+    .sort((a, b) => b.date.localeCompare(a.date))
+    .slice(0, 100);
+}
+
 export function createApp({ dataDir, corsOrigins, mailer = createMailer(), log = true }: AppOptions) {
   const app = express();
   const watchlists = new Watchlists(dataDir);
@@ -64,8 +144,7 @@ export function createApp({ dataDir, corsOrigins, mailer = createMailer(), log =
 
   app.use('/api/auth', auth.router);
 
-  // Everything below needs a signed-in user.
-  app.use('/api', auth.requireUser);
+  // ---- Public player data: no account needed (guests can browse).
 
   app.get('/api/leagues', (_req, res) => {
     res.json(LEAGUES);
@@ -100,90 +179,39 @@ export function createApp({ dataDir, corsOrigins, mailer = createMailer(), log =
     res.json(await getRoster(league.sport, league.key, req.params.teamId));
   });
 
-  app.get('/api/news', async (req, res) => {
-    if (req.query.league) {
-      const league = leagueOr404(String(req.query.league));
-      return res.json(await getNews(league.sport, league.key));
-    }
-    // Mixed top stories from the major leagues.
-    const majors = LEAGUES.filter((l) => ['nba', 'nfl', 'mlb', 'nhl', 'eng.1'].includes(l.key));
-    const lists = await Promise.all(majors.map((l) => getNews(l.sport, l.key, 8).catch(() => [])));
-    const all = lists.flat().sort((a, b) => (b.published ?? '').localeCompare(a.published ?? ''));
-    res.json(all.slice(0, 30));
+  // Guests keep their tracked list in the browser and send it here.
+  const guestLimiter = rateLimit(60, 60_000);
+  app.post('/api/public/feed', guestLimiter, async (req, res) => {
+    res.json(await buildFeed(playersFromBody(req.body)));
+  });
+  app.post('/api/public/timeline', guestLimiter, async (req, res) => {
+    res.json(await buildTimeline(playersFromBody(req.body)));
   });
 
-  app.get('/api/watchlist', async (req, res) => {
+  // ---- Account watchlist: needs a signed-in user.
+
+  const requireUser = auth.requireUser;
+
+  app.get('/api/watchlist', requireUser, async (req, res) => {
     res.json(await watchlists.list(req.user!.id));
   });
 
-  app.post('/api/watchlist', async (req, res) => {
+  app.post('/api/watchlist', requireUser, async (req, res) => {
     const p = req.body as Partial<PlayerSummary>;
-    if (!p?.id || !p.sport || !p.league || !p.name) {
-      throw new HttpError(400, 'Body must include id, sport, league and name');
-    }
-    res.status(201).json(await watchlists.add(req.user!.id, p as PlayerSummary));
+    if (!isPlayer(p)) throw new HttpError(400, 'Body must include id, sport, league and name');
+    res.status(201).json(await watchlists.add(req.user!.id, p));
   });
 
-  app.delete('/api/watchlist/:league/:id', async (req, res) => {
-    res.json(await watchlists.remove(req.user!.id, req.params.league, req.params.id));
+  app.delete('/api/watchlist/:league/:id', requireUser, async (req, res) => {
+    res.json(await watchlists.remove(req.user!.id, String(req.params.league), String(req.params.id)));
   });
 
-  app.get('/api/feed', async (req, res) => {
-    const list = await watchlists.list(req.user!.id);
-    const cards = await mapLimit(list, 4, async (player): Promise<FeedCard> => {
-      try {
-        const [detail, log] = await Promise.all([
-          getPlayer(player.sport, player.league, player.id),
-          getGameLog(player.sport, player.league, player.id).catch(() => null),
-        ]);
-        return {
-          player: { ...player, headshot: detail.headshot ?? player.headshot, team: detail.team ?? player.team },
-          highlights: detail.highlights,
-          game: detail.game,
-          gameLabel: detail.gameLabel,
-          lastGame: log?.games[0],
-          lastGameLabels: log?.labels,
-          news: detail.news[0],
-        };
-      } catch (err) {
-        return { player, highlights: [], error: (err as Error).message };
-      }
-    });
-    res.json(cards);
+  app.get('/api/feed', requireUser, async (req, res) => {
+    res.json(await buildFeed(await watchlists.list(req.user!.id)));
   });
 
-  // Recent games and news for every tracked player, newest first.
-  app.get('/api/timeline', async (req, res) => {
-    const list = await watchlists.list(req.user!.id);
-    const perPlayer = await mapLimit(list, 4, async (player): Promise<TimelineEvent[]> => {
-      const [detail, log] = await Promise.all([
-        getPlayer(player.sport, player.league, player.id).catch(() => null),
-        getGameLog(player.sport, player.league, player.id).catch(() => null),
-      ]);
-      const who: PlayerSummary = { ...player, headshot: detail?.headshot ?? player.headshot, team: detail?.team ?? player.team };
-      const games: TimelineEvent[] = (log?.games ?? []).slice(0, 6).map((g) => ({
-        id: `game:${player.league}:${player.id}:${g.eventId}`,
-        type: 'game',
-        date: g.date,
-        player: who,
-        game: g,
-        labels: log!.labels,
-      }));
-      const news: TimelineEvent[] = (detail?.news ?? []).slice(0, 4).map((n) => ({
-        id: `news:${player.league}:${player.id}:${n.id}`,
-        type: 'news',
-        date: n.published ?? '',
-        player: who,
-        news: n,
-      }));
-      return [...games, ...news];
-    });
-    const events = perPlayer
-      .flat()
-      .filter((e) => e.date)
-      .sort((a, b) => b.date.localeCompare(a.date))
-      .slice(0, 80);
-    res.json(events);
+  app.get('/api/timeline', requireUser, async (req, res) => {
+    res.json(await buildTimeline(await watchlists.list(req.user!.id)));
   });
 
   app.use((_req, _res, next) => next(new HttpError(404, 'Not found')));

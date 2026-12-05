@@ -6,7 +6,6 @@ import type {
   User,
   GameLog,
   League,
-  NewsItem,
   PlayerDetail,
   PlayerRef,
   PlayerSummary,
@@ -91,7 +90,6 @@ export function createApiClient({ baseUrl, getToken, onUnauthorized, timeoutMs =
     teams: (league: string) => request<TeamRef[]>(`/api/leagues/${encodeURIComponent(league)}/teams`),
     roster: (league: string, teamId: string) =>
       request<Roster>(`/api/leagues/${encodeURIComponent(league)}/teams/${encodeURIComponent(teamId)}/roster`),
-    news: (league?: string) => request<NewsItem[]>(`/api/news${league ? `?league=${encodeURIComponent(league)}` : ''}`),
     watchlist: () => request<WatchlistEntry[]>('/api/watchlist'),
     follow: (player: PlayerSummary) =>
       request<WatchlistEntry[]>('/api/watchlist', { method: 'POST', body: JSON.stringify(player) }),
@@ -101,6 +99,11 @@ export function createApiClient({ baseUrl, getToken, onUnauthorized, timeoutMs =
       }),
     feed: () => request<FeedCard[]>('/api/feed'),
     timeline: () => request<TimelineEvent[]>('/api/timeline'),
+    /** Guest versions: the tracked list lives in the browser and is sent along. */
+    publicFeed: (players: PlayerSummary[]) =>
+      request<FeedCard[]>('/api/public/feed', { method: 'POST', body: JSON.stringify({ players }) }),
+    publicTimeline: (players: PlayerSummary[]) =>
+      request<TimelineEvent[]>('/api/public/timeline', { method: 'POST', body: JSON.stringify({ players }) }),
 
     auth: {
       signup: (body: { name: string; email: string; password: string }) =>

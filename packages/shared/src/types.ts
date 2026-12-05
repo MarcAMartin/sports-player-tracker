@@ -69,15 +69,6 @@ export interface GameInfo {
   url?: string;
 }
 
-export interface NewsItem {
-  id: string;
-  headline: string;
-  description?: string;
-  published?: string;
-  image?: string;
-  url?: string;
-}
-
 export interface PlayerDetail extends PlayerSummary {
   age?: number;
   height?: string;
@@ -90,7 +81,6 @@ export interface PlayerDetail extends PlayerSummary {
   highlightsTitle?: string;
   highlights: StatHighlight[];
   stats?: StatTable;
-  news: NewsItem[];
   /** Either the upcoming game or, if none is scheduled, the most recent one. */
   game?: GameInfo;
   gameLabel?: string;
@@ -120,13 +110,12 @@ export interface WatchlistEntry extends PlayerSummary {
 }
 
 export interface FeedCard {
-  player: WatchlistEntry;
+  player: PlayerSummary;
   highlights: StatHighlight[];
   game?: GameInfo;
   gameLabel?: string;
   lastGame?: GameLogEntry;
   lastGameLabels?: string[];
-  news?: NewsItem;
   error?: string;
 }
 
@@ -171,11 +160,9 @@ export interface AuthSession {
 
 export interface TimelineEvent {
   id: string;
-  type: 'game' | 'news';
   date: string;
   player: PlayerSummary;
-  game?: GameLogEntry;
+  game: GameLogEntry;
   /** Column labels for `game.values`. */
-  labels?: string[];
-  news?: NewsItem;
+  labels: string[];
 }

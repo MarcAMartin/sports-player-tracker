@@ -8,7 +8,6 @@ import type {
   GameInfo,
   GameLog,
   GameLogEntry,
-  NewsItem,
   PlayerDetail,
   PlayerSummary,
   Roster,
@@ -108,17 +107,6 @@ export function toGame(ev: Json): GameInfo | undefined {
   };
 }
 
-export function toNews(a: Json): NewsItem {
-  return {
-    id: String(a.id ?? a.dataSourceIdentifier ?? a.headline),
-    headline: a.headline,
-    description: a.description,
-    published: a.published ?? a.lastModified,
-    image: a.images?.[0]?.url,
-    url: a.links?.web?.href,
-  };
-}
-
 export function toStatTable(stats: Json): StatTable | undefined {
   if (!stats?.labels || !Array.isArray(stats.splits)) return undefined;
   return {
@@ -160,7 +148,6 @@ export function toPlayerDetail(sport: string, league: string, athlete: Json, ove
     highlightsTitle: athlete.statsSummary?.displayName,
     highlights,
     stats: toStatTable(overview?.statistics),
-    news: (overview?.news ?? []).slice(0, 8).map(toNews),
     game: toGame(ev),
     gameLabel: overview?.nextGame?.displayName,
     espnUrl: athlete.links?.find((l: Json) => l.rel?.includes('playercard'))?.href ?? athlete.links?.[0]?.href,
@@ -277,9 +264,4 @@ export async function getRoster(sport: string, league: string, teamId: string): 
   const roster = toRoster(await cached(`${SITE}/${seg(sport)}/${seg(league)}/teams/${seg(teamId)}/roster`, 60 * MINUTE));
   for (const g of roster.groups) for (const p of g.players) Object.assign(p, { sport, league, team: roster.team });
   return roster;
-}
-
-export async function getNews(sport: string, league: string, limit = 20): Promise<NewsItem[]> {
-  const data = await cached(`${SITE}/${seg(sport)}/${seg(league)}/news?limit=${limit}`, 10 * MINUTE);
-  return (data?.articles ?? []).map(toNews);
 }

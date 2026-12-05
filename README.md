@@ -1,10 +1,11 @@
 # 📡 Player Radar
 
-Track your favorite athletes across the NBA, WNBA, NFL, MLB, NHL, college and soccer leagues: season stats, a "season vs career" radar chart, recent game logs, upcoming games and news.
+Track your favorite athletes across the NBA, WNBA, NFL, MLB, NHL, college and soccer leagues: season stats, a "season vs career" radar chart, recent game logs and upcoming games.
 
 The website has the same three views on desktop and on phones:
 
-- **Timeline**: every game and headline from the players you track, newest first.
+- **Timeline**: every game from the players you track with their stat line, newest first.
+- **Browse without an account**: guests can search and track players right away; the list stays in that browser and moves into the account on sign-up / sign-in.
 - **Tracker**: search-as-you-type to add players, plus a card per tracked player.
 - **Settings**: your account, server connection status, sign out.
 
@@ -175,17 +176,17 @@ All routes except `/api/health` and the sign-in routes need `Authorization: Bear
 | POST | `/api/auth/reset` | `{challengeId, code, password}` → `{token, user}` |
 | GET / PATCH | `/api/auth/me` | Current user / change name |
 | POST | `/api/auth/logout` | End this session |
-| GET | `/api/timeline` | Recent games + news for tracked players, newest first |
+| GET | `/api/timeline` | Recent games for tracked players, newest first (signed in) |
 | GET | `/api/leagues` | Supported leagues |
 | GET | `/api/search?q=&league=` | Search players |
-| GET | `/api/players/:sport/:league/:id` | Bio, season highlights, splits, next/last game, news |
+| GET | `/api/players/:sport/:league/:id` | Bio, season highlights, splits, next/last game |
 | GET | `/api/players/:sport/:league/:id/gamelog` | Current-season game log |
 | GET | `/api/leagues/:league/teams` | Teams in a league |
 | GET | `/api/leagues/:league/teams/:teamId/roster` | Team roster |
-| GET | `/api/news?league=` | Headlines (mixed top stories without `league`) |
 | GET / POST | `/api/watchlist` | List players you track / track a player (`PlayerSummary` JSON body) |
 | DELETE | `/api/watchlist/:league/:id` | Stop tracking |
-| GET | `/api/feed` | Latest stats, last game, next game and news for every tracked player |
+| GET | `/api/feed` | Latest stats, last game and next game for every tracked player (signed in) |
+| POST | `/api/public/feed`, `/api/public/timeline` | Same for guests: body `{ "players": [...] }` (max 25), no account needed |
 
 ### About the data
 

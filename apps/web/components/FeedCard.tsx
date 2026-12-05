@@ -70,7 +70,6 @@ export function FeedCard({ card }: { card: Card }) {
               <span className="pill">Next</span> {describeGame(card.game)}
             </p>
           )}
-          {card.news && <p className="feed-news small">📰 {card.news.headline}</p>}
         </>
       )}
     </Link>

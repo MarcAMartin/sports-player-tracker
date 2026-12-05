@@ -6,7 +6,6 @@ import { buildRadar, describeGame, formatGameDate, leagueLabel, teamColor } from
 import { Avatar, TeamLogo } from "@/components/Avatar";
 import { FollowButton } from "@/components/FollowButton";
 import { GameLogChart } from "@/components/GameLogChart";
-import { NewsList } from "@/components/NewsList";
 import { RadarChart } from "@/components/RadarChart";
 import { StatTable } from "@/components/StatTable";
 import { ErrorState, Spinner } from "@/components/States";
@@ -157,13 +156,6 @@ export function PlayerView() {
         <section className="card">
           <h2 className="section-title">Splits</h2>
           <StatTable table={p.stats} />
-        </section>
-      )}
-
-      {p.news.length > 0 && (
-        <section className="card">
-          <h2 className="section-title">Latest news</h2>
-          <NewsList items={p.news} />
         </section>
       )}
     </article>

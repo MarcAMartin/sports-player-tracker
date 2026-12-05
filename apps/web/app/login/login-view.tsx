@@ -1,5 +1,6 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import type { AuthChallenge } from "@player-radar/shared";
 import { useAuth } from "@player-radar/shared/react";
@@ -12,7 +13,9 @@ type Mode = "signin" | "signup" | "forgot";
  * Sign-up and password reset use the same emailed-code step.
  */
 export function LoginView() {
-  const { completeSignIn } = useAuth();
+  const { completeSignIn, continueAsGuest, status } = useAuth();
+  const router = useRouter();
+  const isGuest = status === "guest";
   const [mode, setMode] = useState<Mode>("signin");
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
@@ -85,7 +88,7 @@ export function LoginView() {
           <i style={{ top: "70%", left: "66%" }} />
         </div>
         <h2>Every player you care about, on one radar.</h2>
-        <p>Live stats, game logs and headlines across the NBA, NFL, MLB, NHL, WNBA and soccer.</p>
+        <p>Live stats, game logs and upcoming games for players across the NBA, NFL, MLB, NHL, WNBA and soccer.</p>
       </aside>
 
       <section className="auth-panel">
@@ -155,6 +158,25 @@ export function LoginView() {
                 </span>
               )}
             </div>
+
+            <div className="auth-divider">
+              <span>or</span>
+            </div>
+            <button
+              type="button"
+              className="btn ghost block"
+              onClick={async () => {
+                if (!isGuest) await continueAsGuest();
+                router.push("/tracker");
+              }}
+            >
+              {isGuest ? "← Keep browsing as a guest" : "Browse without an account →"}
+            </button>
+            <p className="muted small center">
+              {isGuest
+                ? "Players you tracked as a guest move into your account when you sign in."
+                : "Search and track players right away. Your list stays in this browser until you sign up."}
+            </p>
           </form>
         ) : (
           <form

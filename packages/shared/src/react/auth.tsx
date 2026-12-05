@@ -9,13 +9,16 @@ export interface SessionStorage {
   remove(): Promise<void>;
 }
 
-export type AuthStatus = 'loading' | 'signedOut' | 'signedIn';
+/** `guest` = browsing without an account (tracked players are kept on this device only). */
+export type AuthStatus = 'loading' | 'signedOut' | 'signedIn' | 'guest';
 
 interface AuthValue {
   status: AuthStatus;
   user: User | null;
   /** Call with the session returned by `api.auth.verify` / `api.auth.reset`. */
   completeSignIn: (session: AuthSession) => Promise<void>;
+  /** Skip the login and browse as a guest. */
+  continueAsGuest: () => Promise<void>;
   signOut: () => Promise<void>;
   setUser: (user: User) => void;
 }
@@ -60,7 +63,8 @@ export function AuthProvider({
       .get()
       .then(async (raw) => {
         if (!live) return;
-        const saved = raw ? (JSON.parse(raw) as { token?: string; user?: User }) : null;
+        const saved = raw ? (JSON.parse(raw) as { token?: string; user?: User; guest?: boolean }) : null;
+        if (saved?.guest) return setStatus('guest');
         if (!saved?.token || !saved.user) return clear();
         session.token = saved.token;
         setUserState(saved.user);
@@ -92,10 +96,17 @@ export function AuthProvider({
     [persist],
   );
 
+  const continueAsGuest = useCallback(async () => {
+    session.token = null;
+    setUserState(null);
+    setStatus('guest');
+    await storage.set(JSON.stringify({ guest: true })).catch(() => {});
+  }, [session, storage]);
+
   const signOut = useCallback(async () => {
-    await api.auth.logout().catch(() => {});
+    if (session.token) await api.auth.logout().catch(() => {});
     await clear();
-  }, [api, clear]);
+  }, [api, clear, session]);
 
   const setUser = useCallback(
     (u: User) => {
@@ -105,7 +116,10 @@ export function AuthProvider({
     [persist, session],
   );
 
-  const value = useMemo(() => ({ status, user, completeSignIn, signOut, setUser }), [status, user, completeSignIn, signOut, setUser]);
+  const value = useMemo(
+    () => ({ status, user, completeSignIn, continueAsGuest, signOut, setUser }),
+    [status, user, completeSignIn, continueAsGuest, signOut, setUser],
+  );
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }
 

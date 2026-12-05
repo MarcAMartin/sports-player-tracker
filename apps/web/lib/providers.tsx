@@ -5,7 +5,7 @@ import { useEffect, type ReactNode } from "react";
 import { AuthProvider, WatchlistProvider, useAuth } from "@player-radar/shared/react";
 import { Nav } from "@/components/Nav";
 import { Spinner } from "@/components/States";
-import { api, browserStorage, session } from "./api";
+import { api, browserStorage, guestWatchlist, session } from "./api";
 
 export function Providers({ children }: { children: ReactNode }) {
   return (
@@ -15,7 +15,7 @@ export function Providers({ children }: { children: ReactNode }) {
   );
 }
 
-/** Sends signed-out visitors to /login and signed-in users away from it. */
+/** Sends signed-out visitors to /login and signed-in users away from it. Guests can go anywhere. */
 function AuthGate({ children }: { children: ReactNode }) {
   const { status, user } = useAuth();
   const path = usePathname();
@@ -37,8 +37,14 @@ function AuthGate({ children }: { children: ReactNode }) {
   if (onLogin) return <>{children}</>;
 
   return (
-    // Re-mount per user so one account never sees another's tracked players.
-    <WatchlistProvider key={user!.id} api={api}>
+    // Re-mount per user so one account never sees another's tracked players. Guests keep their
+    // list in this browser; it moves into the account the first time they sign in.
+    <WatchlistProvider
+      key={user?.id ?? "guest"}
+      api={api}
+      local={status === "guest" ? guestWatchlist : undefined}
+      carryOver={status === "signedIn" ? guestWatchlist : undefined}
+    >
       <div className="shell">
         <Nav />
         <div className="shell-main">

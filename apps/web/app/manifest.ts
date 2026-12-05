@@ -5,7 +5,7 @@ export default function manifest(): MetadataRoute.Manifest {
   return {
     name: "Player Radar",
     short_name: "Radar",
-    description: "Track your favorite athletes: games, stats and news.",
+    description: "Track your favorite athletes: games, stats and game logs.",
     start_url: "/",
     display: "standalone",
     background_color: "#070B12",

@@ -39,10 +39,24 @@ async function signUp(email: string, password = 'correct horse') {
   return (await res.json()) as { token: string; user: { id: string; email: string } };
 }
 
-test('health is public, data routes need a session', async () => {
+test('player data is public (guests can browse); the account watchlist needs a session', async () => {
   assert.equal((await get('/api/health')).status, 200);
-  assert.equal((await get('/api/leagues')).status, 401);
-  assert.equal((await get('/api/leagues', 'bogus')).status, 401);
+  assert.equal((await get('/api/leagues')).status, 200);
+  assert.equal((await get('/api/watchlist')).status, 401);
+  assert.equal((await get('/api/feed')).status, 401);
+  assert.equal((await get('/api/timeline', 'bogus')).status, 401);
+  assert.equal((await get('/api/news')).status, 404);
+});
+
+test('guest feed and timeline validate the posted player list', async () => {
+  const empty = await post('/api/public/feed', { players: [] });
+  assert.equal(empty.status, 200);
+  assert.deepEqual(await empty.json(), []);
+  assert.deepEqual(await (await post('/api/public/timeline', { players: [] })).json(), []);
+  assert.equal((await post('/api/public/feed', {})).status, 400);
+  assert.equal((await post('/api/public/feed', { players: [{ id: '1' }] })).status, 400);
+  const tooMany = Array.from({ length: 26 }, (_, i) => ({ id: String(i), sport: 'basketball', league: 'nba', name: `P${i}` }));
+  assert.equal((await post('/api/public/timeline', { players: tooMany })).status, 400);
 });
 
 test('sign-up emails a code and creates the account only after it is confirmed', async () => {

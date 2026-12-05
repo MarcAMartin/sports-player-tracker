@@ -2,20 +2,17 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { boxScore, groupByDay, leagueLabel, timeAgo, type TimelineEvent } from "@player-radar/shared";
+import { boxScore, groupByDay, leagueLabel, type TimelineEvent } from "@player-radar/shared";
 import { useAsync, useWatchlist } from "@player-radar/shared/react";
 import { Avatar, TeamLogo } from "@/components/Avatar";
 import { Empty, ErrorState, SkeletonCards } from "@/components/States";
-import { api } from "@/lib/api";
 import { playerHref } from "@/lib/links";
 
-type Filter = "all" | "game" | "news";
-
 export function TimelineView() {
-  const { entries, ready } = useWatchlist();
+  const { entries, ready, loadTimeline } = useWatchlist();
   const signature = entries.map((e) => `${e.league}:${e.id}`).join(",");
-  const timeline = useAsync(() => api.timeline(), [signature], { keepPrevious: true });
-  const [filter, setFilter] = useState<Filter>("all");
+  const timeline = useAsync(() => loadTimeline(), [signature], { keepPrevious: true });
+  const [filter, setFilter] = useState("all");
   const { reload } = timeline;
 
   useEffect(() => {
@@ -23,22 +20,25 @@ export function TimelineView() {
     return () => clearInterval(id);
   }, [reload]);
 
-  const events = (timeline.data ?? []).filter((e) => filter === "all" || e.type === filter);
+  const leagues = [...new Set(entries.map((e) => e.league))];
+  const events = (timeline.data ?? []).filter((e) => filter === "all" || e.player.league === filter);
 
   return (
     <>
       <section className="page-head">
         <div>
           <h1>Timeline</h1>
-          <p className="muted">Games and news from the {entries.length || ""} player{entries.length === 1 ? "" : "s"} you track, newest first.</p>
+          <p className="muted">Every game from the {entries.length || ""} player{entries.length === 1 ? "" : "s"} you track, newest first.</p>
         </div>
-        <div className="chip-row">
-          {(["all", "game", "news"] as Filter[]).map((f) => (
-            <button key={f} className={`chip ${filter === f ? "active" : ""}`} onClick={() => setFilter(f)}>
-              {f === "all" ? "All" : f === "game" ? "Games" : "News"}
-            </button>
-          ))}
-        </div>
+        {leagues.length > 1 && (
+          <div className="chip-row">
+            {["all", ...leagues].map((f) => (
+              <button key={f} className={`chip ${filter === f ? "active" : ""}`} onClick={() => setFilter(f)}>
+                {f === "all" ? "All" : leagueLabel(f)}
+              </button>
+            ))}
+          </div>
+        )}
       </section>
 
       {timeline.error && !timeline.data ? (
@@ -47,7 +47,7 @@ export function TimelineView() {
         <SkeletonCards count={4} />
       ) : entries.length === 0 ? (
         <Empty title="Nothing on your timeline yet">
-          <p className="muted">Track a few players and their games and headlines will show up here.</p>
+          <p className="muted">Track a few players and every game they play will show up here with their stat line.</p>
           <Link href="/tracker" className="btn primary">
             Find players to track
           </Link>
@@ -61,7 +61,9 @@ export function TimelineView() {
               <h2 className="timeline-day-label">{g.day}</h2>
               <ol>
                 {g.items.map((e) => (
-                  <li key={e.id}>{e.type === "game" ? <GameEvent e={e} /> : <NewsEvent e={e} />}</li>
+                  <li key={e.id}>
+                    <GameEvent e={e} />
+                  </li>
                 ))}
               </ol>
             </section>
@@ -73,7 +75,7 @@ export function TimelineView() {
 }
 
 function GameEvent({ e }: { e: TimelineEvent }) {
-  const g = e.game!;
+  const g = e.game;
   const line = boxScore(e.labels, g.values, 5);
   return (
     <Link href={playerHref(e.player)} className="tl-card">
@@ -99,25 +101,5 @@ function GameEvent({ e }: { e: TimelineEvent }) {
         </div>
       </div>
     </Link>
-  );
-}
-
-function NewsEvent({ e }: { e: TimelineEvent }) {
-  const n = e.news!;
-  return (
-    <a href={n.url} target="_blank" rel="noreferrer" className="tl-card news">
-      <span className="tl-dot news" aria-hidden />
-      <Avatar name={e.player.name} src={e.player.headshot} color={e.player.team?.color} size={44} />
-      <div className="tl-body">
-        <span className="muted small">
-          📰 {e.player.name} · {timeAgo(n.published)}
-        </span>
-        <strong className="tl-headline">{n.headline}</strong>
-      </div>
-      {n.image && (
-        // eslint-disable-next-line @next/next/no-img-element
-        <img className="tl-thumb" src={n.image} alt="" loading="lazy" onError={(ev) => (ev.currentTarget.style.display = "none")} />
-      )}
-    </a>
   );
 }

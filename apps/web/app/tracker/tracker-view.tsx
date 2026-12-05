@@ -6,12 +6,11 @@ import { useAsync, useWatchlist } from "@player-radar/shared/react";
 import { FeedCard } from "@/components/FeedCard";
 import { PlayerAutocomplete } from "@/components/PlayerAutocomplete";
 import { Empty, ErrorState, SkeletonCards } from "@/components/States";
-import { api } from "@/lib/api";
 
 export function TrackerView() {
-  const { entries, ready } = useWatchlist();
+  const { entries, ready, mode, loadFeed } = useWatchlist();
   const signature = entries.map((e) => `${e.league}:${e.id}`).join(",");
-  const feed = useAsync(() => api.feed(), [signature], { keepPrevious: true });
+  const feed = useAsync(() => loadFeed(), [signature], { keepPrevious: true });
   const { reload } = feed;
 
   useEffect(() => {
@@ -35,6 +34,8 @@ export function TrackerView() {
 
       <PlayerAutocomplete autoFocus={ready && entries.length === 0} />
 
+      {mode === "local" && entries.length > 0 && <GuestNote />}
+
       {feed.error && !feed.data ? (
         <ErrorState error={feed.error} onRetry={reload} />
       ) : !ready || (feed.loading && !feed.data) ? (
@@ -55,5 +56,17 @@ export function TrackerView() {
         Browse teams & rosters →
       </Link>
     </>
+  );
+}
+
+/** Reminds guests their list only lives in this browser. */
+export function GuestNote() {
+  return (
+    <div className="guest-note">
+      <span>You&apos;re browsing as a guest, so tracked players are saved in this browser only.</span>
+      <Link href="/login" className="btn small primary">
+        Create account to keep them
+      </Link>
+    </div>
   );
 }
