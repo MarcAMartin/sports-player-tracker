@@ -70,7 +70,7 @@ cd apps/mobile && LANG=en_US.UTF-8 LC_ALL=en_US.UTF-8 npx expo run:ios
 Nothing here is account-bound yet. You run these yourself, once you have an Expo account and the
 Apple Developer Program / Google Play Console accounts. Run them from `apps/mobile`.
 
-1. Confirm the bundle ID / package `com.mystatline.app` in `app.json` (it can't change after the first store upload).
+1. The bundle ID / package is `com.mystatline.app` (confirmed; it can't change after the first store upload).
 2. Log in and link the project (adds `extra.eas.projectId` and `owner` to `app.json`; commit that):
 
    ```bash
