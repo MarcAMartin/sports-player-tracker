@@ -261,6 +261,7 @@ function HeroCopy({ compact }: { compact?: boolean }) {
       <h2 className="hero-headline">
         Your players. <span className="accent">Every stat.</span> <span className="accent2">One feed.</span>
       </h2>
+      <p className="hero-tagline">For Card Collectors, Fantasy Owners and Sports Fans</p>
       <p>Live scores, game logs, next games and season-vs-career radar charts for the athletes you follow.</p>
       <div className="hero-leagues">
         {HERO_LEAGUES.map((l) => (

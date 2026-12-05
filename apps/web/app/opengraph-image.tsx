@@ -24,7 +24,7 @@ export default function OpengraphImage() {
           display: "flex",
           flexDirection: "column",
           justifyContent: "space-between",
-          padding: "64px 72px",
+          padding: "52px 72px",
           background: `radial-gradient(900px 500px at 85% 0%, rgba(91,140,255,0.22), transparent 60%), radial-gradient(800px 500px at 0% 100%, rgba(43,245,166,0.16), transparent 60%), ${BG}`,
           color: TEXT,
           fontFamily: "sans-serif",
@@ -40,13 +40,14 @@ export default function OpengraphImage() {
           </div>
         </div>
 
-        <div style={{ display: "flex", flexDirection: "column", gap: 18 }}>
-          <div style={{ fontSize: 76, fontWeight: 800, letterSpacing: -3, lineHeight: 1.02, display: "flex", flexWrap: "wrap" }}>
+        <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
+          <div style={{ fontSize: 72, fontWeight: 800, letterSpacing: -3, lineHeight: 1.02, display: "flex", flexWrap: "wrap" }}>
             <span>Your players.&nbsp;</span>
             <span style={{ color: ACCENT }}>Every stat.&nbsp;</span>
             <span style={{ color: BLUE }}>One feed.</span>
           </div>
-          <div style={{ fontSize: 30, color: MUTED, lineHeight: 1.35, maxWidth: 980 }}>
+          <div style={{ fontSize: 34, color: TEXT, fontWeight: 600, letterSpacing: -0.5 }}>For Card Collectors, Fantasy Owners and Sports Fans</div>
+          <div style={{ fontSize: 26, color: MUTED, lineHeight: 1.35, maxWidth: 1000 }}>
             Live scores, game logs, next games and season-vs-career radar charts for the athletes you follow.
           </div>
         </div>

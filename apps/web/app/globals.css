@@ -662,3 +662,5 @@ body { -webkit-tap-highlight-color: transparent; }
 .hero-copy.compact .hero-headline { font-size: 2rem; }
 .hero-copy.compact p { font-size: 0.95rem; }
 .hero-copy.compact .hero-leagues { justify-content: center; }
+.hero-copy .hero-tagline { color: var(--text); font-size: 1.2rem; font-weight: 600; letter-spacing: -0.01em; margin-top: -6px; }
+.hero-copy.compact .hero-tagline { font-size: 1.05rem; margin-top: -2px; }
