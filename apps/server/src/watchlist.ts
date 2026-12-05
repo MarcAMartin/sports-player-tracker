@@ -1,9 +1,10 @@
 import path from 'node:path';
 import type { PlayerSummary, WatchlistEntry } from '@player-radar/shared';
+import type { WatchlistStore } from './storage';
 import { JsonFile } from './store';
 
 /** One watchlist JSON file per user, stored on the machine running the server. */
-export class Watchlists {
+export class Watchlists implements WatchlistStore {
   private files = new Map<string, JsonFile<WatchlistEntry[]>>();
 
   constructor(private dataDir: string) {}

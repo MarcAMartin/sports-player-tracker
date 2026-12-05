@@ -7,6 +7,11 @@ import type { AddressInfo } from 'node:net';
 import type { Server } from 'node:http';
 import { createApp, parseWindow } from './app';
 import { athleteLines, scoreboardDates, toGameLog, toRoster } from './espn';
+import { createMysqlStorage } from './storage-mysql';
+
+// Set TEST_DATABASE_URL to run every test against MySQL instead of JSON files.
+// Point it at a scratch database: its tables are emptied first.
+const testDb = process.env.TEST_DATABASE_URL ? createMysqlStorage(process.env.TEST_DATABASE_URL) : undefined;
 
 let server: Server;
 let base: string;
@@ -16,13 +21,22 @@ const sent: { to: string; code: string; purpose: string }[] = [];
 before(async () => {
   dir = await mkdtemp(path.join(os.tmpdir(), 'radar-'));
   const mailer = { configured: true, sendCode: async (to: string, code: string, purpose: string) => void sent.push({ to, code, purpose }) };
-  server = createApp({ dataDir: dir, mailer, log: false }).listen(0);
+  if (testDb) {
+    await testDb.check();
+    const pool = (await import('mysql2/promise')).default.createPool(process.env.TEST_DATABASE_URL!);
+    await pool.query('DELETE FROM watchlist');
+    await pool.query('DELETE FROM sessions');
+    await pool.query('DELETE FROM users');
+    await pool.end();
+  }
+  server = createApp({ dataDir: dir, storage: testDb, mailer, log: false }).listen(0);
   await new Promise((r) => server.once('listening', r));
   base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
 });
 
 after(async () => {
   server.close();
+  await testDb?.close?.();
   await rm(dir, { recursive: true, force: true });
 });
 

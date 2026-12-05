@@ -5,10 +5,13 @@ import { createAuth } from './auth';
 import { HttpError } from './errors';
 import { UpstreamError, getBoxScore, getGameLog, getPlayer, getRoster, getGameLines, getGamesInWindow, getTeams, getUpcomingGames, searchPlayers } from './espn';
 import { createMailer, type Mailer } from './mailer';
-import { Watchlists } from './watchlist';
+import { createFileStorage, type Storage } from './storage';
 
 export interface AppOptions {
+  /** Where the JSON files go when no `storage` is given. */
   dataDir: string;
+  /** Users, sessions and watchlists. Defaults to JSON files in dataDir; MySQL when DATABASE_URL is set. */
+  storage?: Storage;
   corsOrigins?: string[];
   mailer?: Mailer;
   /** Log one line per request (on by default; off in tests). */
@@ -192,10 +195,10 @@ async function buildSchedule(list: PlayerSummary[], limit = 30): Promise<Schedul
   return [...games.values()].sort((a, b) => a.date.localeCompare(b.date)).slice(0, limit);
 }
 
-export function createApp({ dataDir, corsOrigins, mailer = createMailer(), log = true }: AppOptions) {
+export function createApp({ dataDir, storage = createFileStorage(dataDir), corsOrigins, mailer = createMailer(), log = true }: AppOptions) {
   const app = express();
-  const watchlists = new Watchlists(dataDir);
-  const auth = createAuth(dataDir, mailer);
+  const { watchlists } = storage;
+  const auth = createAuth(storage, mailer);
 
   app.disable('x-powered-by');
   app.set('trust proxy', 'loopback');

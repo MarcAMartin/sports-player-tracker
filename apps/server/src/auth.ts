@@ -1,11 +1,10 @@
 import { createHash, randomBytes, randomInt, randomUUID, scrypt, timingSafeEqual } from 'node:crypto';
-import path from 'node:path';
 import { promisify } from 'node:util';
 import { Router, type NextFunction, type Request, type Response } from 'express';
 import type { AuthChallenge, AuthSession, User } from '@player-radar/shared';
 import { HttpError } from './errors';
 import type { Mailer } from './mailer';
-import { JsonFile } from './store';
+import type { Storage, StoredUser } from './storage';
 
 const scryptAsync = promisify(scrypt) as (pw: string, salt: Buffer, keylen: number) => Promise<Buffer>;
 
@@ -14,17 +13,6 @@ const MAX_CODE_ATTEMPTS = 5;
 const RESEND_COOLDOWN_MS = 30_000;
 const SESSION_TTL_MS = 60 * 24 * 60 * 60_000; // 60 days, extended on use
 const MIN_PASSWORD = 8;
-
-interface StoredUser extends User {
-  passwordHash: string;
-}
-
-interface StoredSession {
-  tokenHash: string;
-  userId: string;
-  createdAt: string;
-  expiresAt: string;
-}
 
 interface Challenge {
   id: string;
@@ -101,13 +89,11 @@ export interface Auth {
   requireUser: (req: Request, res: Response, next: NextFunction) => Promise<void>;
 }
 
-export function createAuth(dataDir: string, mailer: Mailer): Auth {
-  const users = new JsonFile<StoredUser[]>(path.join(dataDir, 'users.json'), () => []);
-  const sessions = new JsonFile<StoredSession[]>(path.join(dataDir, 'sessions.json'), () => []);
+export function createAuth({ users, sessions }: Storage, mailer: Mailer): Auth {
   const challenges = new Map<string, Challenge>();
   const limiter = new RateLimiter(20, 15 * 60_000);
 
-  const findUserByEmail = async (email: string) => (await users.read()).find((u) => u.email === email);
+  const findUserByEmail = (email: string) => users.findByEmail(email);
 
   async function issueChallenge(c: Omit<Challenge, 'id' | 'codeHash' | 'expires' | 'attempts' | 'sentAt'>): Promise<AuthChallenge> {
     // Drop expired challenges so the map can't grow forever.
@@ -162,9 +148,7 @@ export function createAuth(dataDir: string, mailer: Mailer): Auth {
   async function createSession(user: StoredUser): Promise<AuthSession> {
     const token = randomBytes(32).toString('base64url');
     const now = Date.now();
-    const list = (await sessions.read()).filter((s) => new Date(s.expiresAt).getTime() > now);
-    list.push({ tokenHash: sha256(token), userId: user.id, createdAt: new Date(now).toISOString(), expiresAt: new Date(now + SESSION_TTL_MS).toISOString() });
-    await sessions.write(list);
+    await sessions.create({ tokenHash: sha256(token), userId: user.id, createdAt: new Date(now).toISOString(), expiresAt: new Date(now + SESSION_TTL_MS).toISOString() });
     return { token, user: publicUser(user) };
   }
 
@@ -220,14 +204,12 @@ export function createAuth(dataDir: string, mailer: Mailer): Auth {
     const c = challenges.get(String(req.body?.challengeId ?? ''));
     if (c?.purpose === 'reset') throw new HttpError(400, 'Use the reset form to choose a new password.');
     const challenge = consumeCode(req.body?.challengeId, req.body?.code);
-    const list = await users.read();
     let user: StoredUser | undefined;
     if (challenge.purpose === 'signup') {
-      if (list.some((u) => u.email === challenge.email)) throw new HttpError(409, 'An account with that email already exists.');
       user = { id: randomUUID().replace(/-/g, ''), email: challenge.email, name: challenge.pending!.name, passwordHash: challenge.pending!.passwordHash, createdAt: new Date().toISOString() };
-      await users.write([...list, user]);
+      if (!(await users.create(user))) throw new HttpError(409, 'An account with that email already exists.');
     } else {
-      user = list.find((u) => u.id === challenge.userId);
+      user = await users.findById(challenge.userId!);
     }
     if (!user) throw new HttpError(400, 'Account not found.');
     res.json(await createSession(user));
@@ -239,13 +221,10 @@ export function createAuth(dataDir: string, mailer: Mailer): Auth {
     const c = challenges.get(String(req.body?.challengeId ?? ''));
     if (c && c.purpose !== 'reset') throw new HttpError(400, 'Invalid reset request.');
     const challenge = consumeCode(req.body?.challengeId, req.body?.code);
-    const list = await users.read();
-    const user = list.find((u) => u.id === challenge.userId);
+    const user = await users.update(challenge.userId!, { passwordHash: await hashPassword(password) });
     if (!user) throw new HttpError(400, 'Account not found.');
-    user.passwordHash = await hashPassword(password);
-    await users.write([...list]);
     // A password reset signs out every other device.
-    await sessions.write((await sessions.read()).filter((s) => s.userId !== user.id));
+    await sessions.deleteForUser(user.id);
     res.json(await createSession(user));
   });
 
@@ -255,14 +234,12 @@ export function createAuth(dataDir: string, mailer: Mailer): Auth {
     if (!token) return next(new HttpError(401, 'Please sign in.'));
     const tokenHash = sha256(token);
     const now = Date.now();
-    const list = await sessions.read();
-    const session = list.find((s) => s.tokenHash === tokenHash && new Date(s.expiresAt).getTime() > now);
-    const user = session && (await users.read()).find((u) => u.id === session.userId);
+    const session = await sessions.find(tokenHash);
+    const user = session && (await users.findById(session.userId));
     if (!session || !user) return next(new HttpError(401, 'Your session has expired. Please sign in again.'));
     // Sliding expiry: extend at most once a day to avoid constant writes.
     if (new Date(session.expiresAt).getTime() - now < SESSION_TTL_MS - 24 * 60 * 60_000) {
-      session.expiresAt = new Date(now + SESSION_TTL_MS).toISOString();
-      await sessions.write([...list]);
+      await sessions.extend(tokenHash, new Date(now + SESSION_TTL_MS).toISOString());
     }
     req.user = publicUser(user);
     next();
@@ -275,16 +252,14 @@ export function createAuth(dataDir: string, mailer: Mailer): Auth {
   router.patch('/me', requireUser, async (req, res) => {
     const name = String(req.body?.name ?? '').trim().slice(0, 80);
     if (!name) throw new HttpError(400, 'Name cannot be empty.');
-    const list = await users.read();
-    const user = list.find((u) => u.id === req.user!.id)!;
-    user.name = name;
-    await users.write([...list]);
+    const user = await users.update(req.user!.id, { name });
+    if (!user) throw new HttpError(401, 'Please sign in.');
     res.json(publicUser(user));
   });
 
   router.post('/logout', requireUser, async (req, res) => {
     const tokenHash = sha256((req.headers.authorization ?? '').slice(7));
-    await sessions.write((await sessions.read()).filter((s) => s.tokenHash !== tokenHash));
+    await sessions.delete(tokenHash);
     res.json({ ok: true });
   });
 

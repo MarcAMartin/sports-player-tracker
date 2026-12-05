@@ -1,0 +1,54 @@
+-- Player Radar MySQL schema (used when DATABASE_URL is set).
+-- Apply with: mysql -u root -h 127.0.0.1 < apps/server/db/schema.sql
+-- Safe to re-run: it only creates what is missing.
+
+CREATE DATABASE IF NOT EXISTS `sports-tracker`
+  DEFAULT CHARACTER SET utf8mb4
+  DEFAULT COLLATE utf8mb4_0900_ai_ci;
+
+USE `sports-tracker`;
+
+CREATE TABLE IF NOT EXISTS users (
+  id             CHAR(32)      NOT NULL,
+  email          VARCHAR(254)  NOT NULL,
+  name           VARCHAR(80)   NOT NULL,
+  password_hash  VARCHAR(255)  NOT NULL,
+  created_at     DATETIME(3)   NOT NULL,
+  PRIMARY KEY (id),
+  UNIQUE KEY uq_users_email (email)
+) ENGINE=InnoDB;
+
+-- Only a SHA-256 hash of each session token is stored, never the token itself.
+CREATE TABLE IF NOT EXISTS sessions (
+  token_hash  CHAR(64)     NOT NULL,
+  user_id     CHAR(32)     NOT NULL,
+  created_at  DATETIME(3)  NOT NULL,
+  expires_at  DATETIME(3)  NOT NULL,
+  PRIMARY KEY (token_hash),
+  KEY idx_sessions_user (user_id),
+  KEY idx_sessions_expires (expires_at),
+  CONSTRAINT fk_sessions_user FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE
+) ENGINE=InnoDB;
+
+-- One row per player a user tracks (mirrors WatchlistEntry in packages/shared).
+CREATE TABLE IF NOT EXISTS watchlist (
+  user_id     CHAR(32)       NOT NULL,
+  league      VARCHAR(64)    NOT NULL,
+  player_id   VARCHAR(32)    NOT NULL,
+  sport       VARCHAR(32)    NOT NULL,
+  name        VARCHAR(255)   NOT NULL,
+  short_name  VARCHAR(255)   NULL,
+  headshot    VARCHAR(1024)  NULL,
+  position    VARCHAR(64)    NULL,
+  jersey      VARCHAR(16)    NULL,
+  team_id     VARCHAR(32)    NULL,
+  team_name   VARCHAR(255)   NULL,
+  team_abbr   VARCHAR(16)    NULL,
+  team_logo   VARCHAR(1024)  NULL,
+  team_color  VARCHAR(16)    NULL,
+  added_at    DATETIME(3)    NOT NULL,
+  updated_at  DATETIME(3)    NOT NULL DEFAULT CURRENT_TIMESTAMP(3) ON UPDATE CURRENT_TIMESTAMP(3),
+  PRIMARY KEY (user_id, league, player_id),
+  KEY idx_watchlist_user_added (user_id, added_at),
+  CONSTRAINT fk_watchlist_user FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE
+) ENGINE=InnoDB;

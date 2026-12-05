@@ -3,7 +3,6 @@ import type { LocalWatchlistStore, SessionStorage } from "@player-radar/shared/r
 
 /** Same-origin: requests go to this site's /api, which next.config.ts forwards to the server. */
 export const API_URL = "";
-export const API_LABEL = "this website's /api (forwarded to your Player Radar server)";
 
 /** In-memory session token, kept in sync with localStorage by <AuthProvider>. */
 export const session = createSessionHolder();

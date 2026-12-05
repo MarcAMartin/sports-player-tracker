@@ -9,6 +9,7 @@ export const LEAGUES: League[] = [
   { key: 'eng.1', sport: 'soccer', name: 'English Premier League', short: 'EPL' },
   { key: 'usa.1', sport: 'soccer', name: 'Major League Soccer', short: 'MLS' },
   { key: 'mens-college-basketball', sport: 'basketball', name: "NCAA Men's Basketball", short: 'NCAAM' },
+  { key: 'womens-college-basketball', sport: 'basketball', name: "NCAA Women's Basketball", short: 'NCAAW' },
   { key: 'college-football', sport: 'football', name: 'NCAA Football', short: 'NCAAF' },
 ];
 

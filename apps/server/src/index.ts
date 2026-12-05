@@ -4,14 +4,28 @@ import { fileURLToPath } from 'node:url';
 import { createApp } from './app';
 import { loadEnvFile } from './env';
 import { createMailer } from './mailer';
+import { createMysqlStorage } from './storage-mysql';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 loadEnvFile(path.resolve(here, '..', '.env'));
 const port = Number(process.env.PORT ?? 4000);
 const host = process.env.HOST ?? '0.0.0.0';
 
+const databaseUrl = process.env.DATABASE_URL || undefined;
+const storage = databaseUrl ? createMysqlStorage(databaseUrl) : undefined;
+if (storage) {
+  try {
+    await storage.check();
+  } catch (err) {
+    console.error(`❌ Can't use the MySQL database in DATABASE_URL: ${(err as Error).message}`);
+    console.error('   Create or update it with: mysql -u root -h 127.0.0.1 < apps/server/db/schema.sql');
+    process.exit(1);
+  }
+}
+
 const app = createApp({
   dataDir: process.env.DATA_DIR || path.resolve(here, '..', 'data'),
+  storage,
   mailer: createMailer(),
   corsOrigins: process.env.CORS_ORIGINS?.split(',').map((s) => s.trim()).filter(Boolean),
 });
@@ -22,6 +36,7 @@ const server = app.listen(port, host, () => {
     .find((i) => i && i.family === 'IPv4' && !i.internal)?.address;
   console.log(`📡 Player Radar API listening on http://localhost:${port}`);
   if (lan) console.log(`   On your network:  http://${lan}:${port}  (use this from your phone)`);
+  console.log(`   Data is stored in ${storage ? 'MySQL' : 'JSON files'}`);
   console.log(
     process.env.SMTP_HOST
       ? `   Sign-in codes are emailed via ${process.env.SMTP_HOST}`

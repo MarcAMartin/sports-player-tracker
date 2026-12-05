@@ -49,7 +49,7 @@ function AuthGate({ children }: { children: ReactNode }) {
         <Nav />
         <div className="shell-main">
           <main className="container">{children}</main>
-          <footer className="footer">Data: ESPN public APIs · Served from your own Player Radar server</footer>
+          <footer className="footer">Data: ESPN public APIs</footer>
         </div>
       </div>
     </WatchlistProvider>

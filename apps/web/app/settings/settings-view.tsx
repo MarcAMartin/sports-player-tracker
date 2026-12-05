@@ -2,8 +2,8 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { useAsync, useAuth, useWatchlist } from "@player-radar/shared/react";
-import { API_LABEL, api } from "@/lib/api";
+import { useAuth, useWatchlist } from "@player-radar/shared/react";
+import { api } from "@/lib/api";
 
 export function SettingsView() {
   const { user, status, setUser, signOut } = useAuth();
@@ -12,7 +12,6 @@ export function SettingsView() {
   const [name, setName] = useState(user?.name ?? "");
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState<string>();
-  const health = useAsync(() => api.health(), []);
 
   const save = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -86,42 +85,12 @@ export function SettingsView() {
             Sign out
           </button>
         </section>
-
       )}
-
-      <section className="card settings">
-        <h2 className="section-title">Server</h2>
-        <dl className="kv">
-          <div>
-            <dt>API</dt>
-            <dd>{API_LABEL}</dd>
-          </div>
-          <div>
-            <dt>Status</dt>
-            <dd>
-              {health.loading ? (
-                "Checking…"
-              ) : health.error ? (
-                <span className="loss-text">Offline: {health.error.message}</span>
-              ) : (
-                <span className="win-text">● Connected (v{health.data?.version})</span>
-              )}
-            </dd>
-          </div>
-          <div>
-            <dt>Code delivery</dt>
-            <dd>{health.data ? (health.data.email === "smtp" ? "Email (SMTP)" : "Server console (SMTP not set up)") : "—"}</dd>
-          </div>
-        </dl>
-        <button className="btn ghost" onClick={health.reload}>
-          Test connection
-        </button>
-      </section>
 
       <section className="card settings">
         <h2 className="section-title">About</h2>
         <p className="muted small">
-          Player Radar runs on your own server. Player stats, game logs and schedules come from ESPN&apos;s public data feeds and refresh every few minutes.
+          Player stats, game logs and schedules come from ESPN&apos;s public data feeds and refresh every few minutes.
         </p>
       </section>
     </>

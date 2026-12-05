@@ -1,0 +1,95 @@
+import path from 'node:path';
+import type { PlayerSummary, User, WatchlistEntry } from '@player-radar/shared';
+import { JsonFile } from './store';
+import { Watchlists } from './watchlist';
+
+export interface StoredUser extends User {
+  passwordHash: string;
+}
+
+export interface StoredSession {
+  tokenHash: string;
+  userId: string;
+  createdAt: string;
+  expiresAt: string;
+}
+
+export interface UserStore {
+  findByEmail(email: string): Promise<StoredUser | undefined>;
+  findById(id: string): Promise<StoredUser | undefined>;
+  /** Returns false (and stores nothing) if the email is already taken. */
+  create(user: StoredUser): Promise<boolean>;
+  update(id: string, patch: Partial<Pick<StoredUser, 'name' | 'passwordHash'>>): Promise<StoredUser | undefined>;
+}
+
+export interface SessionStore {
+  /** Adds a session and drops expired ones. */
+  create(session: StoredSession): Promise<void>;
+  /** An unexpired session with this token hash. */
+  find(tokenHash: string): Promise<StoredSession | undefined>;
+  extend(tokenHash: string, expiresAt: string): Promise<void>;
+  delete(tokenHash: string): Promise<void>;
+  deleteForUser(userId: string): Promise<void>;
+}
+
+export interface WatchlistStore {
+  list(userId: string): Promise<WatchlistEntry[]>;
+  add(userId: string, p: PlayerSummary): Promise<WatchlistEntry[]>;
+  remove(userId: string, league: string, id: string): Promise<WatchlistEntry[]>;
+}
+
+/** Where users, sessions and watchlists live: JSON files (default) or MySQL. */
+export interface Storage {
+  kind: 'json' | 'mysql';
+  users: UserStore;
+  sessions: SessionStore;
+  watchlists: WatchlistStore;
+  close?(): Promise<void>;
+}
+
+const alive = (s: StoredSession, now = Date.now()) => new Date(s.expiresAt).getTime() > now;
+
+/** JSON files in dataDir: users.json, sessions.json and watchlists/<userId>.json. */
+export function createFileStorage(dataDir: string): Storage {
+  const users = new JsonFile<StoredUser[]>(path.join(dataDir, 'users.json'), () => []);
+  const sessions = new JsonFile<StoredSession[]>(path.join(dataDir, 'sessions.json'), () => []);
+
+  return {
+    kind: 'json',
+    users: {
+      findByEmail: async (email) => (await users.read()).find((u) => u.email === email),
+      findById: async (id) => (await users.read()).find((u) => u.id === id),
+      async create(user) {
+        const list = await users.read();
+        if (list.some((u) => u.email === user.email)) return false;
+        await users.write([...list, user]);
+        return true;
+      },
+      async update(id, patch) {
+        const list = await users.read();
+        const i = list.findIndex((u) => u.id === id);
+        if (i < 0) return undefined;
+        const next = [...list];
+        next[i] = { ...list[i], ...patch };
+        await users.write(next);
+        return next[i];
+      },
+    },
+    sessions: {
+      async create(session) {
+        await sessions.write([...(await sessions.read()).filter((s) => alive(s)), session]);
+      },
+      find: async (tokenHash) => (await sessions.read()).find((s) => s.tokenHash === tokenHash && alive(s)),
+      async extend(tokenHash, expiresAt) {
+        await sessions.write((await sessions.read()).map((s) => (s.tokenHash === tokenHash ? { ...s, expiresAt } : s)));
+      },
+      async delete(tokenHash) {
+        await sessions.write((await sessions.read()).filter((s) => s.tokenHash !== tokenHash));
+      },
+      async deleteForUser(userId) {
+        await sessions.write((await sessions.read()).filter((s) => s.userId !== userId));
+      },
+    },
+    watchlists: new Watchlists(dataDir),
+  };
+}

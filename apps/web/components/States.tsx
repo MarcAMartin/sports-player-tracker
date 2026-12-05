@@ -15,13 +15,8 @@ export function ErrorState({ error, onRetry }: { error: Error | string; onRetry?
   const offline = message.includes("reach the Player Radar server");
   return (
     <div className="state error">
-      <strong>{offline ? "Server offline" : "Something went wrong"}</strong>
-      <p>{message}</p>
-      {offline && (
-        <p className="muted">
-          Start it on your Mac mini with <code>npm run server</code>, then try again.
-        </p>
-      )}
+      <strong>{offline ? "Player Radar is unavailable" : "Something went wrong"}</strong>
+      <p>{offline ? "We couldn't load this right now. Please try again in a moment." : message}</p>
       {onRetry && (
         <button className="btn" onClick={onRetry}>
           Try again
