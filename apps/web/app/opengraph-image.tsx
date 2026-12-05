@@ -1,4 +1,5 @@
 import { ImageResponse } from "next/og";
+import { Logo } from "@/components/Logo";
 
 // The preview card shown when a link to the site is shared (iMessage, Slack, X, Facebook, LinkedIn…).
 export const alt = "My StatLine - Modern Sports Player Tracker";
@@ -12,19 +13,6 @@ const TEXT = "#EAF0FA";
 const MUTED = "#8B98AE";
 
 const LEAGUES = ["NBA", "WNBA", "NFL", "MLB", "NHL", "NCAA", "Soccer"];
-
-/** The StatLine radar logo (same drawing as app/icon.svg), scaled up. */
-function Logo({ size: s }: { size: number }) {
-  return (
-    <svg width={s} height={s} viewBox="0 0 64 64">
-      <rect width="64" height="64" rx="14" fill={BG} />
-      <circle cx="32" cy="32" r="22" fill="none" stroke={ACCENT} strokeWidth="3" />
-      <circle cx="32" cy="32" r="12" fill="none" stroke={ACCENT} strokeOpacity="0.45" strokeWidth="2" />
-      <path d="M32 32 L32 10 A22 22 0 0 1 51 21 Z" fill={ACCENT} fillOpacity="0.55" />
-      <circle cx="42" cy="24" r="3.5" fill={ACCENT} />
-    </svg>
-  );
-}
 
 export default function OpengraphImage() {
   return new ImageResponse(

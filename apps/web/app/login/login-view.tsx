@@ -4,6 +4,8 @@ import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import type { AuthChallenge } from "@player-radar/shared";
 import { useAuth } from "@player-radar/shared/react";
+import { DemoReel } from "@/components/DemoReel";
+import { Logo } from "@/components/Logo";
 import { api } from "@/lib/api";
 
 type Mode = "signin" | "signup" | "forgot";
@@ -80,22 +82,14 @@ export function LoginView() {
 
   return (
     <div className="auth-page">
-      <aside className="auth-hero" aria-hidden>
-        <div className="big-radar">
-          <span className="sweep" />
-          <i style={{ top: "28%", left: "62%" }} />
-          <i style={{ top: "58%", left: "30%" }} />
-          <i style={{ top: "70%", left: "66%" }} />
-        </div>
-        <h2>Every player you care about, on one radar.</h2>
-        <p>Live stats, game logs and upcoming games for players across the NBA, NFL, MLB, NHL, WNBA and soccer.</p>
+      <aside className="auth-hero">
+        <HeroCopy />
+        <DemoReel />
       </aside>
 
       <section className="auth-panel">
         <div className="brand">
-          <span className="brand-mark" aria-hidden>
-            <span />
-          </span>
+          <Logo size={30} />
           <span className="brand-text">
             StatLine <span className="brand-sub">Player Tracker</span>
           </span>
@@ -238,7 +232,41 @@ export function LoginView() {
             </div>
           </form>
         )}
+        <div className="auth-demo-mobile">
+          <HeroCopy compact />
+          <DemoReel />
+        </div>
       </section>
+    </div>
+  );
+}
+
+const HERO_LEAGUES = ["NBA", "WNBA", "NFL", "MLB", "NHL", "NCAA", "Soccer"];
+
+/** The landing pitch, in the same design as the share card (app/opengraph-image.tsx). */
+function HeroCopy({ compact }: { compact?: boolean }) {
+  return (
+    <div className={`hero-copy ${compact ? "compact" : ""}`}>
+      {!compact && (
+        <div className="hero-brand">
+          <span className="hero-logo">
+            <Logo size={64} />
+          </span>
+          <span>
+            <strong>My StatLine</strong>
+            <em>Modern Sports Player Tracker</em>
+          </span>
+        </div>
+      )}
+      <h2 className="hero-headline">
+        Your players. <span className="accent">Every stat.</span> <span className="accent2">One feed.</span>
+      </h2>
+      <p>Live scores, game logs, next games and season-vs-career radar charts for the athletes you follow.</p>
+      <div className="hero-leagues">
+        {HERO_LEAGUES.map((l) => (
+          <span key={l}>{l}</span>
+        ))}
+      </div>
     </div>
   );
 }

@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
 import { initials } from "@player-radar/shared";
 import { useAuth } from "@player-radar/shared/react";
+import { Logo } from "./Logo";
 import { GearIcon, RadarIcon, TimelineIcon } from "./Icons";
 
 const TABS: { href: string; label: string; icon: ReactNode }[] = [
@@ -22,9 +23,7 @@ function isActive(href: string, path: string) {
 function Brand() {
   return (
     <Link href="/" className="brand">
-      <span className="brand-mark" aria-hidden>
-        <span />
-      </span>
+      <Logo size={30} />
       <span className="brand-text">
         StatLine <span className="brand-sub">Player Tracker</span>
       </span>
