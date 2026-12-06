@@ -6,6 +6,7 @@ import { useAsync, useWatchlist } from '@player-radar/shared/react';
 import { PlayerTimeline, type PlayerGroup } from '@/components/player-timeline';
 import { Screen } from '@/components/screen';
 import { TodayCard } from '@/components/today-card';
+import { TopGames } from '@/components/top-games';
 import { Button, Empty, ErrorState, SectionTitle, Skeleton, T } from '@/components/ui';
 import { ViewToggle } from '@/components/view-toggle';
 import { useViewMode } from '@/lib/prefs';
@@ -91,13 +92,16 @@ export default function PlayerWatch() {
       ) : !ready || (timeline.loading && !timeline.data) ? (
         <Skeleton count={4} />
       ) : entries.length === 0 ? (
-        <Empty title="Track a few players to fill this page">
-          <T tone="muted" size="sm" style={{ textAlign: 'center' }}>
-            Every game they play shows up here with their stat line, live.
-          </T>
-          <Button title="Find players to track" kind="primary" onPress={() => router.push("/tracker")} />
-          <Button title="Browse today's games" kind="ghost" onPress={() => router.push("/games")} />
-        </Empty>
+        <>
+          <Empty title="Track a few players to fill this page">
+            <T tone="muted" size="sm" style={{ textAlign: 'center' }}>
+              Every game they play shows up here with their stat line, live.
+            </T>
+            <Button title="Find players to track" kind="primary" onPress={() => router.push("/tracker")} />
+            <Button title="Browse today's games" kind="ghost" onPress={() => router.push("/games")} />
+          </Empty>
+          <TopGames />
+        </>
       ) : (
         <>
           {live.length > 0 && (

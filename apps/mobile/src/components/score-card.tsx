@@ -1,6 +1,6 @@
 import { PressLink } from './press-link';
 import { View } from 'react-native';
-import type { PlayerSummary, ScoreboardGame, ScoreboardTeam } from '@player-radar/shared';
+import { leagueLabel, type PlayerSummary, type ScoreboardGame, type ScoreboardTeam } from '@player-radar/shared';
 import { gameHref } from '@/lib/links';
 import { c } from '@/lib/theme';
 import { Avatar, TeamLogo } from './avatar';
@@ -15,7 +15,7 @@ export function gameStatus(g: ScoreboardGame): string {
 }
 
 /** One game on the Games tab: away over home, scores, status, TV and lines. */
-export function ScoreCard({ g, tracked = [] }: { g: ScoreboardGame; tracked?: PlayerSummary[] }) {
+export function ScoreCard({ g, tracked = [], showLeague = false }: { g: ScoreboardGame; tracked?: PlayerSummary[]; showLeague?: boolean }) {
   const away = g.competitors.find((x) => x.homeAway === 'away') ?? g.competitors[0];
   const home = g.competitors.find((x) => x.homeAway === 'home') ?? g.competitors[1];
   const live = g.state === 'in';
@@ -28,9 +28,9 @@ export function ScoreCard({ g, tracked = [] }: { g: ScoreboardGame; tracked?: Pl
               {gameStatus(g)}
             </T>
           </Row>
-          {g.broadcast ? (
+          {showLeague || g.broadcast ? (
             <T size="xs" tone="dim" numberOfLines={1} style={{ maxWidth: '55%' }}>
-              {g.broadcast}
+              {[showLeague ? leagueLabel(g.league) : null, g.broadcast].filter(Boolean).join(' · ')}
             </T>
           ) : null}
         </Row>

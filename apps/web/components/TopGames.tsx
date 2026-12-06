@@ -2,23 +2,11 @@
 
 import Link from "next/link";
 import { useAsync } from "@player-radar/shared/react";
-import type { ScoreboardGame } from "@player-radar/shared";
+import { topGames } from "@player-radar/shared";
 import { api } from "@/lib/api";
 import { ScoreCard, ymd } from "./ScoreCard";
 
-/**
- * The day's most watchable games: live ones first, then national TV and ranked college
- * matchups, soonest first. Shown when the viewer isn't tracking anyone yet.
- */
-export function topGames(games: ScoreboardGame[], limit = 6): ScoreboardGame[] {
-  const score = (g: ScoreboardGame) =>
-    (g.state === "in" ? 100 : g.state === "pre" ? 50 : 0) +
-    (g.national ? 20 : 0) +
-    (["nba", "nfl", "nhl", "mlb", "wnba"].includes(g.league) ? 10 : 0) +
-    g.competitors.filter((c) => c.rank).length * 8;
-  return [...games].sort((a, b) => score(b) - score(a) || a.date.localeCompare(b.date)).slice(0, limit);
-}
-
+/** Shown on Player Watch while the viewer isn't tracking anyone yet. */
 export function TopGames() {
   const board = useAsync(() => api.scoreboard(ymd(new Date())), []);
   const top = topGames(board.data ?? []);
