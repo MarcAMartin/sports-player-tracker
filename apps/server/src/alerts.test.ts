@@ -70,3 +70,41 @@ test('player touchdowns and milestones', () => {
   // The first look at a game only records the baseline.
   assert.equal(playerAlerts(arch, g, undefined, after, lines('2', '305')).length, 0);
 });
+
+test('in-game football injuries: recent notes only, tracked players named in full', async () => {
+  const { injuryNotes, injuryAlerts, sameAthlete } = await import('./alerts');
+  const now = Date.parse('2026-12-06T18:35:00Z');
+  const summary = {
+    drives: {
+      previous: [
+        {
+          plays: [
+            { id: '1', text: 'J.Gibbs up the middle for -3 yards (L.London). DET-P.Sewell was injured during the play.', wallclock: '2026-12-06T18:00:00Z', period: { number: 1 }, clock: { displayValue: '9:00' } },
+            { id: '2', text: 'A.Dalton pass short middle to D.London for 17 yards (C.Clark). ATL-D.London was injured during the play.', wallclock: '2026-12-06T18:31:27Z', period: { number: 1 }, clock: { displayValue: '6:58' } },
+          ],
+        },
+      ],
+      current: { plays: [{ id: '3', text: 'Pass incomplete. ** Injury Update: ATL-D.London has returned to the game.', wallclock: '2026-12-06T18:34:00Z', period: { number: 2 }, clock: { displayValue: '14:10' } }] },
+    },
+  };
+  const notes = injuryNotes(summary);
+  assert.deepEqual(
+    notes.map((n) => [n.team, n.name, n.returned, n.when]),
+    [
+      ['DET', 'P.Sewell', false, 'Q1 9:00'],
+      ['ATL', 'D.London', false, 'Q1 6:58'],
+      ['ATL', 'D.London', true, 'Q2 14:10'],
+    ],
+  );
+  const g = { key: 'nfl:9', sport: 'football', league: 'nfl', eventId: '9', state: 'in' as const, date: '', period: 2, regulation: 4, clock: 850, detail: '', teams: [{ id: '8', abbr: 'DET', score: 7, homeAway: 'away' as const }, { id: '1', abbr: 'ATL', score: 3, homeAway: 'home' as const }] };
+  const london = { id: '4426502', sport: 'football', league: 'nfl', name: 'Drake London' };
+  const alerts = injuryAlerts(notes, g, [london], now);
+  // The 18:00 Sewell note is too old to send.
+  assert.deepEqual(alerts.map((a) => a.title), ['Drake London is hurt', 'Back in: Drake London']);
+  assert.ok(alerts.every((a) => a.type === 'injury'));
+  assert.deepEqual(injuryAlerts(notes, g, [], now).map((a) => a.title), ['Injury: D.London (ATL)', 'Back in: D.London (ATL)']);
+  assert.deepEqual(injuryAlerts(notes, { ...g, state: 'post' }, [london], now), []);
+  assert.ok(sameAthlete('Bry.Thomas', { ...london, name: 'Bryan Thomas' }));
+  assert.ok(sameAthlete('K.Walker', { ...london, name: 'Kenneth Walker III' }));
+  assert.ok(!sameAthlete('D.London', { ...london, name: 'Drake Maye' }));
+});

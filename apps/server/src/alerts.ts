@@ -160,6 +160,80 @@ export function gameAlerts(prev: GameSnap | undefined, cur: GameSnap, players: P
   return out;
 }
 
+// ---------------------------------------------------------------- injuries
+
+export interface InjuryNote {
+  playId: string;
+  /** Team abbreviation as the play-by-play writes it, e.g. "DET" (WAS for Washington). */
+  team: string;
+  /** Abbreviated name, e.g. "P.Sewell". */
+  name: string;
+  returned: boolean;
+  at: number;
+  /** "Q2 5:12" */
+  when: string;
+}
+
+const HURT = /\b([A-Z]{2,4})-([A-Z][A-Za-z.'\- ]+?) (?:was injured during the play|has returned to the game)/g;
+
+/** Injuries (and returns) ESPN notes in a football game's play-by-play. */
+export function injuryNotes(summary: Json): InjuryNote[] {
+  const drives = summary?.drives;
+  const plays: Json[] = [...(drives?.previous ?? []).flatMap((d: Json) => d.plays ?? []), ...(drives?.current?.plays ?? [])];
+  const out: InjuryNote[] = [];
+  const seen = new Set<string>();
+  for (const pl of plays) {
+    const text = String(pl.text ?? '');
+    for (const m of text.matchAll(HURT)) {
+      const returned = m[0].endsWith('returned to the game');
+      const id = `${pl.id}:${m[1]}-${m[2]}:${returned ? 'back' : 'hurt'}`;
+      if (seen.has(id)) continue;
+      seen.add(id);
+      out.push({
+        playId: String(pl.id),
+        team: m[1],
+        name: m[2].trim(),
+        returned,
+        at: Date.parse(pl.wallclock ?? pl.modified ?? '') || 0,
+        when: [pl.period?.number ? `Q${pl.period.number}` : '', pl.clock?.displayValue ?? ''].filter(Boolean).join(' '),
+      });
+    }
+  }
+  return out;
+}
+
+/** "P.Sewell" matches Penei Sewell (first initial + last name; ESPN sometimes uses more letters, e.g. "Bry.Thomas"). */
+export function sameAthlete(abbrev: string, p: PlayerSummary): boolean {
+  const [first, ...rest] = abbrev.split('.');
+  const last = rest.join('.').trim().toLowerCase();
+  const parts = p.name.toLowerCase().replace(/\b(jr|sr|ii|iii|iv)\.?$/i, '').trim().split(/\s+/);
+  const pLast = parts.slice(1).join(' ');
+  return !!last && (pLast === last || pLast.startsWith(`${last} `) || parts.at(-1) === last) && parts[0].startsWith(first.toLowerCase());
+}
+
+/**
+ * In-game injury alerts for one watcher of a football game. Only notes from the last 15 minutes,
+ * so a restart or a newly registered phone never gets the whole game's injuries at once.
+ */
+export function injuryAlerts(notes: InjuryNote[], g: GameSnap, players: PlayerSummary[], now = Date.now()): Alert[] {
+  if (g.sport !== 'football' || g.state !== 'in') return [];
+  return notes
+    .filter((n) => n.at && now - n.at <= 15 * 60_000 && n.at - now < 60_000)
+    .map((n) => {
+      // Only two teams are on the field, so the abbreviated name is enough to spot a tracked player.
+      const mine = players.find((p) => sameAthlete(n.name, p));
+      const who = mine ? mine.name : `${n.name} (${n.team})`;
+      return {
+        key: `inj:${n.playId}:${n.team}-${n.name}:${n.returned ? 'back' : 'hurt'}`,
+        type: 'injury' as const,
+        title: n.returned ? `Back in: ${who}` : mine ? `${mine.name} is hurt` : `Injury: ${who}`,
+        body: n.returned
+          ? `${who} has returned · ${matchup(g)} · ${scoreLine(g)}`
+          : `${who} was injured on a play${n.when ? ` (${n.when})` : ''} · ${matchup(g)} · ${scoreLine(g)}`,
+      };
+    });
+}
+
 // ---------------------------------------------------------------- player stats
 
 export type StatMap = Record<string, number>;
@@ -409,12 +483,14 @@ export function startAlertWorker({
 
           // Box-score lines for the tracked players while (or just after) they play.
           const lines = new Map<string, TodayStatLine[]>();
+          let injuries: InjuryNote[] = [];
           if (cur.state !== 'pre') {
             const summary = await cached(
               `${SITE}/${encodeURIComponent(L.sport)}/${encodeURIComponent(league)}/summary?event=${encodeURIComponent(cur.eventId)}`,
               cur.state === 'in' ? 15_000 : 10 * 60_000,
             ).catch(() => null);
             if (summary) for (const t of inGame) for (const p of t.players.values()) lines.set(playerKey(p), athleteLines(summary, p.id).stats);
+            if (summary && cur.sport === 'football' && cur.state === 'in') injuries = injuryNotes(summary);
           }
 
           const playerLevel = new Map<string, Alert[]>();
@@ -435,7 +511,7 @@ export function startAlertWorker({
               a.type === 'final' ? { ...a, body: finalBody(cur, ps[0], lines.get(playerKey(ps[0]))) } : a,
             );
             const mine = ps.flatMap((p) => playerLevel.get(playerKey(p)) ?? []);
-            for (const a of [...game, ...mine]) await deliver(w, cur, a);
+            for (const a of [...game, ...mine, ...injuryAlerts(injuries, cur, ps, now)]) await deliver(w, cur, a);
           }
         }
       }
