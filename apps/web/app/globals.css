@@ -912,7 +912,7 @@ body { -webkit-tap-highlight-color: transparent; }
 .field-down { display: flex; align-items: center; gap: 10px; }
 .field-down b { font-size: 1.1rem; }
 .field-down p { margin: 2px 0 0; }
-.field { position: relative; height: 84px; border-radius: 10px; overflow: hidden; background: repeating-linear-gradient(90deg, #1e5c34 0 5%, #215f37 5% 10%); }
+.gridiron { position: relative; height: 84px; border-radius: 10px; overflow: hidden; background: repeating-linear-gradient(90deg, #1e5c34 0 5%, #215f37 5% 10%); }
 .end-zone { position: absolute; top: 0; bottom: 0; left: 0; display: flex; align-items: center; justify-content: center; opacity: 0.9; }
 .end-zone.right { left: auto; right: 0; }
 .end-zone span { transform: rotate(-90deg); color: #fff; font-weight: 800; font-size: 0.72rem; letter-spacing: 0.08em; white-space: nowrap; }

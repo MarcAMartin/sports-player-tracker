@@ -43,7 +43,7 @@ export function FieldSituation({ g }: { g: BoxScore }) {
         </div>
       </div>
       {away && home && (
-        <div className="field" role="img" aria-label={sit.downDistanceText ?? "Field"}>
+        <div className="gridiron" role="img" aria-label={sit.downDistanceText ?? "Field"}>
           <div className="end-zone" style={{ background: teamColor(away.team.color), width: `${ZONE}%` }}>
             <span>{away.team.abbreviation}</span>
           </div>
