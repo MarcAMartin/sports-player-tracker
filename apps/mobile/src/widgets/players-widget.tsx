@@ -24,7 +24,7 @@ function PlayersWidget(props: LivePlayersState, env: WidgetEnvironment) {
   return (
     <VStack alignment="leading" spacing={family === 'systemSmall' ? 4 : 8} modifiers={[containerBackground('#0A1222', 'widget'), frame({ maxWidth: 10000, maxHeight: 10000, alignment: 'topLeading' })]}>
       <HStack>
-        <Text modifiers={[font({ size: 11, weight: 'heavy' }), foregroundStyle(orange)]}>STATLINE</Text>
+        <Text modifiers={[font({ size: 12, weight: 'heavy' }), foregroundStyle(orange)]}>StatLine</Text>
         <Spacer />
         {updated ? (
           <Text modifiers={[font({ size: 10 }), foregroundStyle(muted)]}>
