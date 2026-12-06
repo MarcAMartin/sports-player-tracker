@@ -65,7 +65,7 @@ and CocoaPods; `ios/` and `android/` are generated and git-ignored). CocoaPods f
 cd apps/mobile && LANG=en_US.UTF-8 LC_ALL=en_US.UTF-8 npx expo run:ios
 ```
 
-## TestFlight upload from this Mac (what build 1 used)
+## TestFlight upload from this Mac (builds 1-4)
 
 Needs Xcode signed in to an Apple ID on THE MICKER STUDIOS LLC team (FXLS899JAF). Bump
 `expo.ios.buildNumber` in `app.json` first (each upload needs a new number; build 1 is taken). The
@@ -78,6 +78,13 @@ cd apps/mobile && LANG=en_US.UTF-8 LC_ALL=en_US.UTF-8 npx expo prebuild --platfo
 
 ```bash
 cd apps/mobile/ios && LANG=en_US.UTF-8 LC_ALL=en_US.UTF-8 xcodebuild -workspace StatLine.xcworkspace -scheme StatLine -configuration Release -destination 'generic/platform=iOS' -archivePath build/StatLine.xcarchive DEVELOPMENT_TEAM=FXLS899JAF CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO archive
+```
+
+Then give the archived app its push entitlement (an unsigned archive has none, and export keeps
+what the app is signed with), so App Store signing turns push on:
+
+```bash
+cd apps/mobile/ios && A=build/StatLine.xcarchive/Products/Applications/StatLine.app && /usr/libexec/PlistBuddy -c 'Add :aps-environment string production' /tmp/statline-ent.plist && codesign --force --deep -s - "$A" && codesign --force -s - --entitlements /tmp/statline-ent.plist "$A"
 ```
 
 ```bash
