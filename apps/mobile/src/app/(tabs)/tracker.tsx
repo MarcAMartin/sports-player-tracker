@@ -5,6 +5,7 @@ import { useAsync, useWatchlist } from '@player-radar/shared/react';
 import { FeedCard } from '@/components/feed-card';
 import { PlayerSearch } from '@/components/player-search';
 import { Screen } from '@/components/screen';
+import { TopGames } from '@/components/top-games';
 import { Button, Empty, ErrorState, Skeleton, T, s } from '@/components/ui';
 import { ViewToggle } from '@/components/view-toggle';
 import { useViewMode } from '@/lib/prefs';
@@ -46,11 +47,14 @@ export default function Tracker() {
       ) : cards.length > 0 ? (
         cards.map((card) => <FeedCard key={playerKey(card.player)} card={card} compact={compact} />)
       ) : (
-        <Empty title="You're not tracking anyone yet">
-          <T tone="muted" size="sm" style={{ textAlign: 'center' }}>
-            Type a name above and tap + to track. Or open a game on the Games tab and track players from its box score.
-          </T>
-        </Empty>
+        <>
+          <Empty title="You're not tracking anyone yet">
+            <T tone="muted" size="sm" style={{ textAlign: 'center' }}>
+              Type a name above and tap + to track. Or open a game below and track players from its box score.
+            </T>
+          </Empty>
+          <TopGames />
+        </>
       )}
     </Screen>
   );

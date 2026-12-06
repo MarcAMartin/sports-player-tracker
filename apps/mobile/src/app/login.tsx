@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
-import { KeyboardAvoidingView, Platform, Pressable, ScrollView, TextInput, View, type TextInputInstance, type TextInputProps } from 'react-native';
+import { Keyboard, Platform, Pressable, ScrollView, TextInput, View, type LayoutChangeEvent, type ScrollViewInstance, type TextInputInstance, type TextInputProps } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { AuthChallenge } from '@player-radar/shared';
 import { useAuth } from '@player-radar/shared/react';
@@ -27,6 +27,40 @@ export default function Login() {
   const [error, setError] = useState<string>();
   const [cooldown, setCooldown] = useState(0);
   const codeRef = useRef<TextInputInstance>(null);
+
+  // Keyboard: the form sits low on the screen, so when the keyboard opens, scroll until the main
+  // button (Continue / Verify) is just above it, with the field being typed in still in view.
+  const scrollRef = useRef<ScrollViewInstance>(null);
+  const viewHeight = useRef(0);
+  const action = useRef({ y: 0, height: 0 });
+  const onActionLayout = (e: LayoutChangeEvent) => {
+    action.current = { y: e.nativeEvent.layout.y, height: e.nativeEvent.layout.height };
+  };
+  const keyboard = useRef(0);
+  const showAction = () => {
+    if (!keyboard.current) return;
+    // iOS lays the keyboard over the screen; Android has already shrunk the window.
+    const covered = Platform.OS === 'ios' ? keyboard.current : 0;
+    const y = action.current.y + action.current.height + 16 - (viewHeight.current - covered);
+    if (y > 0) scrollRef.current?.scrollTo({ y, animated: true });
+  };
+  useEffect(() => {
+    const update = (e: { endCoordinates: { height: number; screenY: number } }) => {
+      keyboard.current = e.endCoordinates.screenY > 0 ? e.endCoordinates.height : 0;
+      showAction();
+    };
+    // Also on a frame change: the password keyboard is shorter than the email one, and iOS shrinks
+    // the room under the form to match, which would slide the button back under the keyboard.
+    const subs = [
+      Keyboard.addListener('keyboardDidShow', update),
+      Keyboard.addListener('keyboardDidChangeFrame', update),
+      Keyboard.addListener('keyboardDidHide', () => (keyboard.current = 0)),
+    ];
+    return () => subs.forEach((sub) => sub.remove());
+  }, []);
+  // Moving to another field with the keyboard already open: iOS scrolls that field into view, then we
+  // put the button back above the keyboard.
+  const onFieldFocus = () => setTimeout(showAction, 60);
 
   useEffect(() => {
     if (cooldown <= 0) return;
@@ -79,9 +113,14 @@ export default function Login() {
   };
 
   return (
-    <KeyboardAvoidingView style={{ flex: 1, backgroundColor: c.bg }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+    <View style={{ flex: 1, backgroundColor: c.bg }}>
       <HeroGlow />
       <ScrollView
+        ref={scrollRef}
+        onLayout={(e) => (viewHeight.current = e.nativeEvent.layout.height)}
+        // iOS adds room under the content for the keyboard so everything can scroll above it.
+        automaticallyAdjustKeyboardInsets
+        keyboardDismissMode="interactive"
         contentContainerStyle={{ padding: 22, paddingTop: insets.top + 28, paddingBottom: insets.bottom + 28, gap: 14 }}
         keyboardShouldPersistTaps="handled"
       >
@@ -111,9 +150,9 @@ export default function Login() {
             <T tone="muted" size="sm">
               {mode === 'forgot' ? "We'll email you a code to choose a new password." : "We'll email you a 6-digit code to confirm it's you."}
             </T>
-            {mode === 'signup' && <Field label="Name" value={name} onChangeText={setName} autoComplete="name" textContentType="name" maxLength={80} />}
+            {mode === 'signup' && <Field label="Name" onFocus={onFieldFocus} value={name} onChangeText={setName} autoComplete="name" textContentType="name" maxLength={80} />}
             <Field
-              label="Email"
+              label="Email" onFocus={onFieldFocus}
               value={email}
               onChangeText={setEmail}
               autoComplete="email"
@@ -124,7 +163,7 @@ export default function Login() {
             />
             {mode !== 'forgot' && (
               <Field
-                label="Password"
+                label="Password" onFocus={onFieldFocus}
                 value={password}
                 onChangeText={setPassword}
                 secureTextEntry
@@ -140,13 +179,15 @@ export default function Login() {
                 {error}
               </T>
             ) : null}
-            <Button
-              title={mode === 'signin' ? 'Continue' : mode === 'signup' ? 'Create account' : 'Email me a code'}
-              kind="primary"
-              busy={busy}
-              disabled={!email.trim() || (mode !== 'forgot' && !password) || (mode === 'signup' && (!name.trim() || password.length < 8))}
-              onPress={submitCredentials}
-            />
+            <View onLayout={onActionLayout}>
+              <Button
+                title={mode === 'signin' ? 'Continue' : mode === 'signup' ? 'Create account' : 'Email me a code'}
+                kind="primary"
+                busy={busy}
+                disabled={!email.trim() || (mode !== 'forgot' && !password) || (mode === 'signup' && (!name.trim() || password.length < 8))}
+                onPress={submitCredentials}
+              />
+            </View>
             {mode === 'signin' ? (
               <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
                 <LinkText onPress={() => switchMode('forgot')}>Forgot password?</LinkText>
@@ -187,7 +228,7 @@ export default function Login() {
             </T>
             <Field
               ref={codeRef}
-              label="Verification code"
+              label="Verification code" onFocus={onFieldFocus}
               value={code}
               onChangeText={(t) => {
                 const v = t.replace(/\D/g, '').slice(0, 6);
@@ -203,7 +244,7 @@ export default function Login() {
             />
             {challenge.purpose === 'reset' && (
               <Field
-                label="New password"
+                label="New password" onFocus={onFieldFocus}
                 value={newPassword}
                 onChangeText={setNewPassword}
                 secureTextEntry
@@ -217,13 +258,15 @@ export default function Login() {
                 {error}
               </T>
             ) : null}
-            <Button
-              title={challenge.purpose === 'reset' ? 'Set new password' : 'Verify & sign in'}
-              kind="primary"
-              busy={busy}
-              disabled={code.length !== 6 || (challenge.purpose === 'reset' && newPassword.length < 8)}
-              onPress={() => submitCode()}
-            />
+            <View onLayout={onActionLayout}>
+              <Button
+                title={challenge.purpose === 'reset' ? 'Set new password' : 'Verify & sign in'}
+                kind="primary"
+                busy={busy}
+                disabled={code.length !== 6 || (challenge.purpose === 'reset' && newPassword.length < 8)}
+                onPress={() => submitCode()}
+              />
+            </View>
             <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
               <LinkText disabled={cooldown > 0 || busy} onPress={() => run(async () => gotChallenge(await api.auth.resend(challenge.challengeId)))}>
                 {cooldown > 0 ? `Resend code in ${cooldown}s` : 'Resend code'}
@@ -233,7 +276,7 @@ export default function Login() {
           </>
         )}
       </ScrollView>
-    </KeyboardAvoidingView>
+    </View>
   );
 }
 

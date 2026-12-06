@@ -105,3 +105,33 @@ These answers match `ios.privacyManifests` in `app.json` (email, name, other use
 > Demo account: REPLACE_WITH_DEMO_EMAIL / REPLACE_WITH_DEMO_PASSWORD
 
 Apple requires a working demo login for apps with accounts. Because sign-in needs an emailed code, create a review account whose inbox you can watch during review, or add a server-side review bypass before submitting.
+
+## App Review questionnaire (App Store Connect → App Review Information → Notes)
+
+**1. Purpose and audience.**
+StatLine is a sports player tracker for fantasy players, sports-card collectors and fans who follow specific athletes rather than whole teams. Following a handful of players across leagues normally means checking several apps and box scores; StatLine puts the players you pick in one feed: their live games first with the box-score line updating as they play, live fantasy points for football, then their upcoming games, recent game logs, injuries and a season-vs-career chart. It covers the NBA, WNBA, NFL, MLB, NHL, NCAA football and basketball, the Premier League and MLS.
+
+**2. How to access the main features.**
+No login is needed for any feature. On the first screen tap "Browse without an account".
+- Add Player tab: type a name (e.g. "LeBron", "Mahomes") and tap + to track. With nobody tracked, today's top games are listed below, and any player can be tracked from a game's box score.
+- Player Watch tab: the tracked players' live games, later today and tomorrow, then recent games. Tap a row for the player's profile.
+- Games tab: every game on any date by league. Tap one for the box score or match preview.
+- Settings: notification switches per alert type, account, privacy and support links.
+- Notifications: the app asks once on first launch; alerts arrive when a tracked player's game is about to start, they score, they have a big stat line, the game is close, or it ends.
+Optional account (keeps the list on every device): email + password, confirmed with a 6-digit code sent by email. Demo account: REPLACE_WITH_DEMO_EMAIL / REPLACE_WITH_DEMO_PASSWORD (see the note above on the emailed code). No sample files are needed.
+
+**3. External services.**
+- ESPN public data feeds: scores, stats, schedules, injuries, rosters, betting lines, player photos and team logos (fetched by our server; no personal data is sent to ESPN).
+- Apple Push Notification service: delivers alerts.
+- Resend: sends the sign-in and password-reset codes by email.
+- Our own API (api.mystatlineapi.com, behind Cloudflare) with a MySQL database for accounts, tracked lists and push tokens; the website runs on Vercel.
+No third-party sign-in, payments, ads, analytics or AI services.
+
+**4. Regional differences.**
+None. The app works the same in every region: the same leagues, data and features everywhere. Game times are shown in the phone's local time zone.
+
+**5. Regulated industry / third-party material.**
+Not a regulated industry. Betting lines (spreads and over/unders) are displayed for information only: there is no wagering, no deposits, no links to sportsbooks, and no real-money gaming. Scores and statistics are factual data from ESPN's publicly available feeds; player photos and team logos are shown only to identify players and teams, and StatLine is not affiliated with or endorsed by any league, team or ESPN.
+
+**6. In-App Purchase.**
+None. The app is free with no in-app purchases or subscriptions.

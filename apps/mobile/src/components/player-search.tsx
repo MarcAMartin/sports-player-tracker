@@ -32,7 +32,9 @@ export function PlayerSearch({ autoFocus }: { autoFocus?: boolean }) {
           autoCapitalize="words"
           returnKeyType="search"
           clearButtonMode="while-editing"
-          style={{ flex: 1, color: c.text, fontSize: 16, height: 46 }}
+          // letterSpacing is set on purpose: left unset, iOS release builds sometimes draw the
+          // placeholder's first frame with wide letter spacing ("S e a r c h") right after launch.
+          style={{ flex: 1, color: c.text, fontSize: 16, letterSpacing: 0, height: 46 }}
           accessibilityLabel="Search players"
         />
         {search.loading && <ActivityIndicator size="small" color={c.accent} />}
