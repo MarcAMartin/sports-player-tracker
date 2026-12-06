@@ -94,7 +94,8 @@ export function createApns(env = process.env): PushSender {
           sound: 'default',
           ...(msg.threadId ? { 'thread-id': msg.threadId } : {}),
         },
-        ...msg.data,
+        // expo-notifications reads a remote alert's custom data from the "body" key.
+        ...(msg.data ? { body: msg.data } : {}),
       });
       return new Promise<PushResult>((resolve) => {
         let req: http2.ClientHttp2Stream;
