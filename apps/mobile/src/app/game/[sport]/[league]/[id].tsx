@@ -43,10 +43,10 @@ function periodLabels(sport: string, n: number): string[] {
 
 /** Box score (live / final) or match preview (before the start), with track buttons on every player. */
 export default function GameScreen() {
-  const { sport, league, id, player, focus } = useLocalSearchParams<{ sport: string; league: string; id: string; player?: string; focus?: string }>();
+  const { sport, league, id, player } = useLocalSearchParams<{ sport: string; league: string; id: string; player?: string }>();
   const game = useAsync(() => api.boxScore({ sport, league, eventId: id }), [sport, league, id], { keepPrevious: true });
-  // Opened from a player (not the game): their name, this game's line and fantasy points go on top.
-  const focused = !!player && focus === '1';
+  // Opened for a player (their card, profile or an alert): their name, this game's line and fantasy points go on top.
+  const focused = !!player;
   const who = useAsync(() => (focused ? api.player({ sport, league, id: player! }) : Promise.resolve(null)), [focused, sport, league, player]);
   const live = game.data?.state === 'in';
   useRefresh(game.reload, live ? 20_000 : null);

@@ -53,8 +53,8 @@ export function GameView() {
   }>();
   const search = useSearchParams();
   const highlight = search.get("player") ?? undefined;
-  // Opened from a player (not the game): their name, this game's line and fantasy points go on top.
-  const focused = !!highlight && search.get("focus") === "1";
+  // Opened for a player (their card, profile or an alert): their name, this game's line and fantasy points go on top.
+  const focused = !!highlight;
   const router = useRouter();
   const who = useAsync(
     () => (focused ? api.player({ sport, league, id: highlight! }) : Promise.resolve(null)),
