@@ -6,6 +6,7 @@ import { c } from '@/lib/theme';
 import { Avatar, TeamLogo } from './avatar';
 import { BetLine } from './bet-line';
 import { FantasyLine } from './fantasy-line';
+import { useUntrack } from './untrack';
 import { LiveDot, Row, s, Stat, T } from './ui';
 
 /**
@@ -20,9 +21,11 @@ export function TodayCard({ g, showPlayer = true, compact = false }: { g: TodayG
   const home = g.competitors.find((x) => x.homeAway === 'home') ?? g.competitors[1];
   const time = g.state === 'pre' ? new Date(g.date).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) : g.statusText;
   const live = g.state === 'in';
+  const untrack = useUntrack();
 
   return (
     <PressLink href={gameHref({ sport: player.sport, league: player.league, eventId: g.eventId }, player.id)}
+        onLongPress={showPlayer ? () => untrack(player) : undefined}
         style={({ pressed }) => [
           s.card,
           compact && { padding: 10, gap: 6 },

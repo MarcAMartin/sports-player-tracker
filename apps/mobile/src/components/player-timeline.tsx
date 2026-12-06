@@ -20,6 +20,7 @@ import { c } from '@/lib/theme';
 import { Avatar, TeamLogo } from './avatar';
 import { BetLine } from './bet-line';
 import { TodayCard } from './today-card';
+import { UntrackButton, useUntrack } from './untrack';
 import { Button, LiveBadge, Row, s, Seg, Stat, T } from './ui';
 
 export interface PlayerGroup {
@@ -72,6 +73,7 @@ export function PlayerTimeline({
             </View>
           </PressLink>
         {compact ? <Button title="Less ▴" kind="ghost" size="sm" onPress={() => setExpanded(false)} /> : null}
+        <UntrackButton player={player} />
       </Row>
       <Seg
         options={[
@@ -118,6 +120,7 @@ function CompactRow({
   const fantasy = showFantasy ? fantasyPoints(final!.stats)! : undefined;
   const stats = final?.stats[0] ? liveLine(final.stats[0].labels, final.stats[0].values, 4) : last ? boxScore(last.labels, last.game.values, 4) : [];
   const teamColor = player.team?.color ? `#${player.team.color}` : c.border;
+  const untrack = useUntrack();
   return (
     <View
       style={[
@@ -129,7 +132,7 @@ function CompactRow({
       <PressLink href={playerHref(player)} accessibilityLabel={`${player.name} profile`} hitSlop={6}>
           <Avatar name={player.name} src={player.headshot} color={player.team?.color} size={38} />
         </PressLink>
-      <Pressable style={{ flex: 1, gap: 2 }} onPress={onExpand} accessibilityLabel={`Show ${player.name}'s games`}>
+      <Pressable style={{ flex: 1, gap: 2 }} onPress={onExpand} onLongPress={() => untrack(player)} accessibilityLabel={`Show ${player.name}'s games`}>
         <Row gap={6}>
           <T bold numberOfLines={1} style={{ flexShrink: 1 }}>
             {player.name}
@@ -182,6 +185,7 @@ function CompactRow({
           ▾
         </T>
       </Pressable>
+      <UntrackButton player={player} />
     </View>
   );
 }

@@ -7,9 +7,7 @@ import { PlayerTimeline, type PlayerGroup } from '@/components/player-timeline';
 import { Screen } from '@/components/screen';
 import { TodayCard } from '@/components/today-card';
 import { TopGames } from '@/components/top-games';
-import { Button, Empty, ErrorState, SectionTitle, Skeleton, T } from '@/components/ui';
-import { ViewToggle } from '@/components/view-toggle';
-import { useViewMode } from '@/lib/prefs';
+import { Button, Empty, ErrorState, LiveDot, Row, SectionTitle, Skeleton, T } from '@/components/ui';
 import { useRefresh } from '@/lib/use-refresh';
 
 const RECENT_FINALS_MS = 18 * 60 * 60 * 1000;
@@ -35,7 +33,8 @@ function groupByPlayer(entries: PlayerSummary[], events: TimelineEvent[]): Playe
 /** Player Watch: the tracked players' live games first, then today / tomorrow, then recent games. */
 export default function PlayerWatch() {
   const { entries, revision, ready, loadTimeline, loadToday, isFollowing } = useWatchlist();
-  const compact = useViewMode() === 'list';
+  // Player Watch always uses the compact rows; tapping a row opens the player's full card.
+  const compact = true;
   const timeline = useAsync(() => loadTimeline(), [revision], { keepPrevious: true });
 
   const [dayKey, setDayKey] = useState(() => new Date().toDateString());
@@ -63,6 +62,9 @@ export default function PlayerWatch() {
   const upcoming = todayGames.filter((g) => g.state === 'pre');
   const later = upcoming.filter((g) => new Date(g.date) < win.tomorrow);
   const tomorrow = upcoming.filter((g) => new Date(g.date) >= win.tomorrow);
+  const playingToday = new Set(
+    todayGames.filter((g) => g.state === 'in' || (new Date(g.date) >= win.start && new Date(g.date) < win.tomorrow)).map((g) => playerKey(g.player)),
+  ).size;
   const liveByPlayer = new Map(live.map((g) => [playerKey(g.player), g]));
   const finalsByPlayer = new Map<string, TodayGame[]>();
   for (const g of [...finals].sort((a, b) => b.date.localeCompare(a.date))) {
@@ -84,7 +86,7 @@ export default function PlayerWatch() {
     <Screen
       title="Player Watch"
       subtitle={entries.length ? `${entries.length} player${entries.length === 1 ? '' : 's'} · live games first` : undefined}
-      right={entries.length > 0 ? <ViewToggle /> : undefined}
+      right={entries.length > 0 ? <PlayingToday count={playingToday} live={anyLive} /> : undefined}
       onRefresh={refresh}
     >
       {timeline.error && !timeline.data ? (
@@ -145,5 +147,17 @@ function Section({ title, live, children }: { title: string; live?: boolean; chi
       <SectionTitle live={live}>{title}</SectionTitle>
       {children}
     </View>
+  );
+}
+
+/** "3 playing today" in the header, with a live dot while any of them is in a game. */
+function PlayingToday({ count, live }: { count: number; live: boolean }) {
+  return (
+    <Row gap={6} style={{ paddingHorizontal: 10, paddingVertical: 6, borderRadius: 999, borderWidth: 1, borderColor: live ? 'rgba(255,92,122,0.45)' : 'rgba(255,255,255,0.12)' }}>
+      {live && <LiveDot />}
+      <T size="sm" bold tone={count ? 'default' : 'muted'}>
+        {count ? `${count} playing today` : 'No games today'}
+      </T>
+    </Row>
   );
 }
