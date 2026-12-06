@@ -22,6 +22,8 @@ export function TodayCard({ g, showPlayer = true, compact = false }: { g: TodayG
   const time = g.state === 'pre' ? new Date(g.date).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) : g.statusText;
   const live = g.state === 'in';
   const untrack = useUntrack();
+  const inj = g.injury;
+  const out = inj?.severity === 'out';
 
   return (
     <PressLink href={gameHref({ sport: player.sport, league: player.league, eventId: g.eventId }, player.id)}
@@ -30,6 +32,7 @@ export function TodayCard({ g, showPlayer = true, compact = false }: { g: TodayG
           s.card,
           compact && { padding: 10, gap: 6 },
           live && { borderColor: 'rgba(255,92,122,0.45)' },
+          out && { borderColor: c.border },
           !showPlayer && { backgroundColor: c.surfaceRaised },
           pressed && { opacity: 0.8 },
         ]}
@@ -37,11 +40,16 @@ export function TodayCard({ g, showPlayer = true, compact = false }: { g: TodayG
         <Row>
           {showPlayer ? (
             <>
-              <Avatar name={player.name} src={player.headshot} color={player.team?.color} size={compact ? 32 : 40} />
+              <View style={out && { opacity: 0.5 }}>
+                <Avatar name={player.name} src={player.headshot} color={player.team?.color} size={compact ? 32 : 40} />
+              </View>
               <View style={{ flex: 1 }}>
-                <T bold numberOfLines={1}>
-                  {player.name}
-                </T>
+                <Row gap={6}>
+                  <T bold numberOfLines={1} style={{ flexShrink: 1 }}>
+                    {player.name}
+                  </T>
+                  {inj ? <InjuryTag label={inj.inGame ? 'Injured' : inj.status} out={out} /> : null}
+                </Row>
                 <T tone="muted" size="xs" numberOfLines={1}>
                   {[player.team?.abbreviation, leagueLabel(player.league)].filter(Boolean).join(' · ')}
                 </T>
@@ -77,7 +85,29 @@ export function TodayCard({ g, showPlayer = true, compact = false }: { g: TodayG
           ))}
         </Row>
 
-        {g.state === 'pre' ? null : g.didNotPlay ? (
+        {inj ? (
+          <View
+            style={{
+              flexDirection: 'row',
+              gap: 6,
+              paddingVertical: 6,
+              paddingHorizontal: 9,
+              borderRadius: 9,
+              borderWidth: 1,
+              borderColor: out ? 'rgba(255,92,122,0.35)' : 'rgba(255,194,75,0.35)',
+              backgroundColor: out ? 'rgba(255,92,122,0.12)' : 'rgba(255,194,75,0.12)',
+            }}
+          >
+            <T size="sm" tone={out ? 'loss' : 'warn'} style={{ flexShrink: 1 }}>
+              <T size="sm" bold tone={out ? 'loss' : 'warn'}>
+                {inj.inGame ? 'Injured in this game' : out ? `${inj.status} for this game` : inj.status}
+              </T>
+              {inj.detail ? ` · ${inj.detail}` : ''}
+            </T>
+          </View>
+        ) : null}
+
+        {g.state === 'pre' || (out && !g.stats.length) ? null : g.didNotPlay ? (
           <T tone="muted" size="sm">
             Did not play
           </T>
@@ -104,5 +134,15 @@ export function TodayCard({ g, showPlayer = true, compact = false }: { g: TodayG
         {player.sport === 'football' && g.state !== 'pre' && <FantasyLine stats={g.stats} live={live} />}
         <BetLine game={g} small={compact} />
       </PressLink>
+  );
+}
+
+function InjuryTag({ label, out }: { label: string; out: boolean }) {
+  return (
+    <View style={{ paddingHorizontal: 6, paddingVertical: 1, borderRadius: 5, backgroundColor: out ? 'rgba(255,92,122,0.18)' : 'rgba(255,194,75,0.18)' }}>
+      <T size="xs" bold tone={out ? 'loss' : 'warn'} numberOfLines={1}>
+        {label.toUpperCase()}
+      </T>
+    </View>
   );
 }

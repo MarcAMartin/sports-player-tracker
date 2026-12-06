@@ -225,6 +225,14 @@ export interface TodayGame {
   stats: TodayStatLine[];
   didNotPlay?: boolean;
   odds?: GameOdds;
+  /** The player is on ESPN's injury report for this game (Out, Questionable…) or got hurt during it. */
+  injury?: {
+    status: string;
+    /** Where (e.g. "Right Ankle"), or when it happened for an in-game injury (e.g. "Q2 11:13"). */
+    detail?: string;
+    severity: 'out' | 'warn';
+    inGame?: boolean;
+  };
   url?: string;
 }
 

@@ -334,7 +334,7 @@ function TodayCard({
         { sport: player.sport, league: player.league, eventId: g.eventId },
         player.id,
       )}
-      className={`today-card ${g.state} ${showPlayer ? "" : "nested"}`}
+      className={`today-card ${g.state} ${showPlayer ? "" : "nested"} ${g.injury ? `injured-${g.injury.severity}` : ""}`}
     >
       <div className="today-head">
         {showPlayer ? (
@@ -346,7 +346,14 @@ function TodayCard({
               size={compact ? 32 : 44}
             />
             <span className="pt-name">
-              <strong>{player.name}</strong>
+              <strong>
+                {player.name}
+                {g.injury && (
+                  <span className={`name-inj ${g.injury.severity}`} title={g.injury.detail}>
+                    {g.injury.inGame ? "Injured" : g.injury.status}
+                  </span>
+                )}
+              </strong>
               <span className="muted small">
                 {[player.team?.abbreviation, leagueLabel(player.league)]
                   .filter(Boolean)
@@ -379,7 +386,17 @@ function TodayCard({
         ))}
       </div>
 
-      {g.state === "pre" ? null : g.didNotPlay ? (
+      {g.injury && (
+        <div className={`today-injury ${g.injury.severity}`}>
+          <span aria-hidden>{g.injury.severity === "out" ? "⛔" : "⚠️"}</span>
+          <span>
+            <b>{g.injury.inGame ? "Injured in this game" : g.injury.severity === "out" ? `${g.injury.status} for this game` : g.injury.status}</b>
+            {g.injury.detail ? ` · ${g.injury.detail}` : ""}
+          </span>
+        </div>
+      )}
+
+      {g.state === "pre" || (g.injury?.severity === "out" && !g.stats.length) ? null : g.didNotPlay ? (
         <p className="muted small today-dnp">Did not play</p>
       ) : g.stats.length ? (
         g.stats.map((line, i) => (

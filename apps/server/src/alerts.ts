@@ -9,7 +9,9 @@ import {
   type TodayStatLine,
 } from '@player-radar/shared';
 import type { PushMessage, PushSender } from './apns';
-import { athleteLines, cached, getPlayer, scoreboardDates, SITE } from './espn';
+import { athleteLines, cached, getPlayer, injuryNotes, sameAthlete, scoreboardDates, SITE, type InjuryNote } from './espn';
+
+export { injuryNotes, sameAthlete } from './espn';
 import type { PushDevice, Storage } from './storage';
 import { JsonFile } from './store';
 
@@ -161,55 +163,6 @@ export function gameAlerts(prev: GameSnap | undefined, cur: GameSnap, players: P
 }
 
 // ---------------------------------------------------------------- injuries
-
-export interface InjuryNote {
-  playId: string;
-  /** Team abbreviation as the play-by-play writes it, e.g. "DET" (WAS for Washington). */
-  team: string;
-  /** Abbreviated name, e.g. "P.Sewell". */
-  name: string;
-  returned: boolean;
-  at: number;
-  /** "Q2 5:12" */
-  when: string;
-}
-
-const HURT = /\b([A-Z]{2,4})-([A-Z][A-Za-z.'\- ]+?) (?:was injured during the play|has returned to the game)/g;
-
-/** Injuries (and returns) ESPN notes in a football game's play-by-play. */
-export function injuryNotes(summary: Json): InjuryNote[] {
-  const drives = summary?.drives;
-  const plays: Json[] = [...(drives?.previous ?? []).flatMap((d: Json) => d.plays ?? []), ...(drives?.current?.plays ?? [])];
-  const out: InjuryNote[] = [];
-  const seen = new Set<string>();
-  for (const pl of plays) {
-    const text = String(pl.text ?? '');
-    for (const m of text.matchAll(HURT)) {
-      const returned = m[0].endsWith('returned to the game');
-      const id = `${pl.id}:${m[1]}-${m[2]}:${returned ? 'back' : 'hurt'}`;
-      if (seen.has(id)) continue;
-      seen.add(id);
-      out.push({
-        playId: String(pl.id),
-        team: m[1],
-        name: m[2].trim(),
-        returned,
-        at: Date.parse(pl.wallclock ?? pl.modified ?? '') || 0,
-        when: [pl.period?.number ? `Q${pl.period.number}` : '', pl.clock?.displayValue ?? ''].filter(Boolean).join(' '),
-      });
-    }
-  }
-  return out;
-}
-
-/** "P.Sewell" matches Penei Sewell (first initial + last name; ESPN sometimes uses more letters, e.g. "Bry.Thomas"). */
-export function sameAthlete(abbrev: string, p: PlayerSummary): boolean {
-  const [first, ...rest] = abbrev.split('.');
-  const last = rest.join('.').trim().toLowerCase();
-  const parts = p.name.toLowerCase().replace(/\b(jr|sr|ii|iii|iv)\.?$/i, '').trim().split(/\s+/);
-  const pLast = parts.slice(1).join(' ');
-  return !!last && (pLast === last || pLast.startsWith(`${last} `) || parts.at(-1) === last) && parts[0].startsWith(first.toLowerCase());
-}
 
 /**
  * In-game injury alerts for one watcher of a football game. Only notes from the last 15 minutes,

@@ -417,10 +417,13 @@ async function toTodayGame(player: PlayerSummary, teamId: string, ev: Json): Pro
   const state: TodayGame['state'] = ev.status?.type?.state === 'in' ? 'in' : ev.status?.type?.state === 'post' ? 'post' : 'pre';
   let lines: ReturnType<typeof athleteLines> = { stats: [], found: false };
   let odds = toOdds(comp.odds?.[0], comp.competitors);
-  if (state === 'pre' && odds && odds.awayMoneyline == null) {
-    // Scoreboards omit moneylines; the game summary's pick center has them.
+  let injury: TodayGame['injury'];
+  const teamAbbr = (comp.competitors ?? []).find((c: Json) => String(c.team?.id ?? c.id) === teamId)?.team?.abbreviation;
+  if (state === 'pre') {
+    // Scoreboards omit moneylines and the inactive list; the game summary has both.
     const summary = await cached(`${SITE}/${seg(sport)}/${seg(league)}/summary?event=${seg(String(ev.id))}`, 10 * MINUTE).catch(() => null);
-    odds = toOdds(summary?.pickcenter?.[0], summary?.header?.competitions?.[0]?.competitors) ?? odds;
+    if (odds && odds.awayMoneyline == null) odds = toOdds(summary?.pickcenter?.[0], summary?.header?.competitions?.[0]?.competitors) ?? odds;
+    if (summary) injury = playerInjury(summary, player, teamAbbr);
   }
   if (state !== 'pre') {
     const summary = await cached(
@@ -429,6 +432,7 @@ async function toTodayGame(player: PlayerSummary, teamId: string, ev: Json): Pro
     ).catch(() => null);
     if (summary) {
       lines = athleteLines(summary, player.id);
+      injury = playerInjury(summary, player, teamAbbr);
       // Once a game starts the scoreboard drops its lines; the summary keeps the closing ones.
       odds ??= toOdds(summary.pickcenter?.[0], summary.header?.competitions?.[0]?.competitors);
     }
@@ -453,8 +457,78 @@ async function toTodayGame(player: PlayerSummary, teamId: string, ev: Json): Pro
     stats: lines.stats,
     didNotPlay: lines.didNotPlay || (state !== 'pre' && lines.found && !lines.stats.length) || undefined,
     odds,
+    injury,
     url: ev.links?.[0]?.href,
   };
+}
+
+export interface InjuryNote {
+  playId: string;
+  /** Team abbreviation as the play-by-play writes it, e.g. "DET" (WAS for Washington). */
+  team: string;
+  /** Abbreviated name, e.g. "P.Sewell". */
+  name: string;
+  returned: boolean;
+  at: number;
+  /** "Q2 5:12" */
+  when: string;
+}
+
+const HURT = /\b([A-Z]{2,4})-([A-Z][A-Za-z.'\- ]+?) (?:was injured during the play|has returned to the game)/g;
+
+/** Injuries (and returns) ESPN notes in a football game's play-by-play. */
+export function injuryNotes(summary: Json): InjuryNote[] {
+  const drives = summary?.drives;
+  const plays: Json[] = [...(drives?.previous ?? []).flatMap((d: Json) => d.plays ?? []), ...(drives?.current?.plays ?? [])];
+  const out: InjuryNote[] = [];
+  const seen = new Set<string>();
+  for (const pl of plays) {
+    const text = String(pl.text ?? '');
+    for (const m of text.matchAll(HURT)) {
+      const returned = m[0].endsWith('returned to the game');
+      const id = `${pl.id}:${m[1]}-${m[2]}:${returned ? 'back' : 'hurt'}`;
+      if (seen.has(id)) continue;
+      seen.add(id);
+      out.push({
+        playId: String(pl.id),
+        team: m[1],
+        name: m[2].trim(),
+        returned,
+        at: Date.parse(pl.wallclock ?? pl.modified ?? '') || 0,
+        when: [pl.period?.number ? `Q${pl.period.number}` : '', pl.clock?.displayValue ?? ''].filter(Boolean).join(' '),
+      });
+    }
+  }
+  return out;
+}
+
+/** "P.Sewell" matches Penei Sewell (first initial + last name; ESPN sometimes uses more letters, e.g. "Bry.Thomas"). */
+export function sameAthlete(abbrev: string, p: PlayerSummary): boolean {
+  const [first, ...rest] = abbrev.split('.');
+  const last = rest.join('.').trim().toLowerCase();
+  const parts = p.name.toLowerCase().replace(/\b(jr|sr|ii|iii|iv)\.?$/i, '').trim().split(/\s+/);
+  const pLast = parts.slice(1).join(' ');
+  return !!last && (pLast === last || pLast.startsWith(`${last} `) || parts.at(-1) === last) && parts[0].startsWith(first.toLowerCase());
+}
+
+/** The player's injury status for a game: hurt during it (football play-by-play) or ESPN's report. */
+export function playerInjury(summary: Json, player: PlayerSummary, teamAbbr?: string): TodayGame['injury'] {
+  if (summary?.header?.competitions?.[0]?.status?.type?.state !== 'pre') {
+    const notes = injuryNotes(summary).filter((n) => sameAthlete(n.name, player) && (!teamAbbr || n.team === teamAbbr || n.team.startsWith(teamAbbr.slice(0, 2))));
+    const last = notes.at(-1);
+    if (last && !last.returned) return { status: 'Injured', detail: last.when || undefined, severity: 'warn', inGame: true };
+  }
+  for (const t of summary?.injuries ?? []) {
+    for (const x of t.injuries ?? []) {
+      if (String(x.athlete?.id) !== player.id) continue;
+      const status = String(x.status ?? x.type?.description ?? '').trim();
+      if (!status || /^active$/i.test(status)) return undefined;
+      const d = x.details ?? {};
+      const where = [d.side && !/not specified/i.test(d.side) ? d.side : '', d.type ?? ''].filter(Boolean).join(' ');
+      return { status, detail: where || undefined, severity: /out|doubtful|injured reserve|suspen/i.test(status) ? 'out' : 'warn' };
+    }
+  }
+  return undefined;
 }
 
 // ---------------------------------------------------------------- box score
