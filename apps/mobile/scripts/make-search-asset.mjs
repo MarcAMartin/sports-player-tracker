@@ -1,5 +1,6 @@
 // Renders the App Store "Search Results" creative asset (3840 × 2560) from the store screenshots.
 // Run: node apps/mobile/scripts/make-search-asset.mjs → apps/mobile/store/search-results-3840x2560.png
+import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import sharp from 'sharp';
@@ -9,26 +10,26 @@ const shots = join(store, 'screenshots');
 
 const W = 3840;
 const H = 2560;
-const BG = '#070B12';
-const ACCENT = '#2BF5A6';
-const ORANGE = '#FF8A2B';
+const BG = '#0A1222';
+const ACCENT = '#4A86FF';
+const ORANGE = '#FF6A2A';
 const FONT = "'SF Pro Display', 'Helvetica Neue', Helvetica, Arial, sans-serif";
 
-const logo = `
-  <circle cx="32" cy="32" r="22" fill="${ORANGE}"/>
-  <g fill="none" stroke="${BG}" stroke-opacity="0.85" stroke-width="2.2" stroke-linecap="round">
-    <path d="M32 10.5V53.5M10.5 32H53.5"/><path d="M17.4 16C24.5 23 24.5 41 17.4 48M46.6 16C39.5 23 39.5 41 46.6 48"/>
-  </g>
-  <path d="M32 32 L32 10 A22 22 0 0 1 51 21 Z" fill="${ACCENT}" fill-opacity="0.7"/>
-  <circle cx="32" cy="32" r="22" fill="none" stroke="${ACCENT}" stroke-width="3"/>
-  <circle cx="42" cy="24" r="4" fill="${ACCENT}" stroke="${BG}" stroke-width="1.5"/>`;
+// The logo (assets/brand/logo.svg, a 2000-unit square) as a rounded tile.
+const LOGO = readFileSync(join(dirname(fileURLToPath(import.meta.url)), '..', 'assets', 'brand', 'logo.svg'), 'utf8')
+  .replace(/^[\s\S]*?<svg[^>]*>/, '')
+  .replace(/<\/svg>\s*$/, '');
+const logoTile = (x, y, size) => `
+  <defs><clipPath id="tile"><rect x="${x}" y="${y}" width="${size}" height="${size}" rx="${size * 0.22}"/></clipPath></defs>
+  <g clip-path="url(#tile)"><g transform="translate(${x} ${y}) scale(${size / 2000})">${LOGO}</g></g>
+  <rect x="${x}" y="${y}" width="${size}" height="${size}" rx="${size * 0.22}" fill="none" stroke="${ACCENT}" stroke-opacity="0.35" stroke-width="6"/>`;
 
 const leagues = ['NBA', 'NFL', 'MLB', 'NHL', 'WNBA', 'NCAA', 'Soccer'];
 let x = 300;
 const chips = leagues
   .map((l) => {
     const w = 56 + l.length * 40;
-    const s = `<rect x="${x}" y="1790" width="${w}" height="104" rx="52" fill="#111A27" stroke="#24324A" stroke-width="3"/>
+    const s = `<rect x="${x}" y="1790" width="${w}" height="104" rx="52" fill="#111B2E" stroke="#253552" stroke-width="3"/>
       <text x="${x + w / 2}" y="1858" text-anchor="middle" font-size="46" font-weight="700" fill="#C9D4E5">${l}</text>`;
     x += w + 24;
     return s;
@@ -48,12 +49,12 @@ const background = `
   <rect width="100%" height="100%" fill="${BG}"/>
   <rect width="100%" height="100%" fill="url(#g1)"/>
   <rect width="100%" height="100%" fill="url(#g2)"/>
-  <g transform="translate(300 560) scale(5.2)">${logo}</g>
+  ${logoTile(300, 450, 360)}
   <text x="300" y="1060" font-size="230" font-weight="800" fill="#FFFFFF" letter-spacing="-4">StatLine</text>
   <text x="300" y="1200" font-size="92" font-weight="600" fill="${ACCENT}">Sports Player Tracker</text>
   <text x="300" y="1440" font-size="100" font-weight="700" fill="#FFFFFF">Your players. Every stat.</text>
   <text x="300" y="1570" font-size="100" font-weight="700" fill="#FFFFFF">One feed.</text>
-  <text x="300" y="1710" font-size="64" font-weight="500" fill="#8C9AB0">Live stats and fantasy points for your players</text>
+  <text x="300" y="1710" font-size="64" font-weight="500" fill="#8E9BB3">Live stats and fantasy points for your players</text>
   ${chips}
 </svg>`;
 

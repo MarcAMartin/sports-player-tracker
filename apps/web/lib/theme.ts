@@ -4,7 +4,7 @@ const KEY = "statline.theme";
 /** Fired on window whenever the theme changes (see use-theme.ts). */
 export const THEME_EVENT = "statline:theme";
 /** Browser toolbar colour for each theme (matches --bg in globals.css). */
-const THEME_COLOR: Record<Theme, string> = { dark: "#070B12", light: "#F3F6FB" };
+const THEME_COLOR: Record<Theme, string> = { dark: "#0A1222", light: "#F3F6FB" };
 
 /**
  * Runs in <head> before the page paints so a saved light theme never flashes dark.

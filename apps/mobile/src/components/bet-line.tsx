@@ -32,7 +32,7 @@ export function BetLine({
               borderRadius: 7,
               backgroundColor: c.surfaceRaised,
               borderWidth: 1,
-              borderColor: ch.tone === 'over' ? 'rgba(43,245,166,0.5)' : ch.tone === 'under' ? 'rgba(91,140,255,0.55)' : c.border,
+              borderColor: ch.tone === 'over' ? 'rgba(52,211,153,0.5)' : ch.tone === 'under' ? 'rgba(255,106,42,0.55)' : c.border,
             }}
           >
             <Text style={{ color: c.textMuted, fontSize: small ? 10.5 : 11.5, fontWeight: '700' }}>{ch.label}</Text>

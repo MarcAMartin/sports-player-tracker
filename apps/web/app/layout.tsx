@@ -32,7 +32,7 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#070B12",
+  themeColor: "#0A1222",
   width: "device-width",
   initialScale: 1,
   // Draw under the iPhone notch/home bar; CSS pads with env(safe-area-inset-*).

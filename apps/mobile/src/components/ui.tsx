@@ -20,7 +20,7 @@ const toneColor: Record<Tone, string> = {
   muted: c.textMuted,
   dim: c.textDim,
   accent: c.accent,
-  blue: c.accent2,
+  blue: c.accent,
   win: c.win,
   loss: c.loss,
   warn: c.warn,

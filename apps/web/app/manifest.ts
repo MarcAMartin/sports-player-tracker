@@ -8,8 +8,8 @@ export default function manifest(): MetadataRoute.Manifest {
     description: "Track your favorite athletes: games, stats and game logs.",
     start_url: "/",
     display: "standalone",
-    background_color: "#070B12",
-    theme_color: "#070B12",
+    background_color: "#0A1222",
+    theme_color: "#0A1222",
     orientation: "portrait",
     icons: [
       { src: "/icon-192.png", sizes: "192x192", type: "image/png" },

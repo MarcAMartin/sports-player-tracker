@@ -24,9 +24,9 @@ export function FollowButton({ player, compact = false }: { player: PlayerSummar
         borderRadius: compact ? 15 : 10,
         alignItems: 'center',
         justifyContent: 'center',
-        backgroundColor: following ? 'rgba(43,245,166,0.14)' : c.accent,
+        backgroundColor: following ? 'rgba(74,134,255,0.14)' : c.accent,
         borderWidth: 1,
-        borderColor: following ? 'rgba(43,245,166,0.5)' : c.accent,
+        borderColor: following ? 'rgba(74,134,255,0.5)' : c.accent,
         opacity: pressed ? 0.7 : 1,
       })}
     >

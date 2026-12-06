@@ -2,7 +2,7 @@ import { palette } from '@player-radar/shared';
 
 export const c = {
   ...palette,
-  onAccent: '#070B12',
+  onAccent: '#FFFFFF',
   tint: 'rgba(255,255,255,0.03)',
   sunken: 'rgba(0,0,0,0.25)',
 };

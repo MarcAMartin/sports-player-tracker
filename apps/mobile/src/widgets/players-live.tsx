@@ -13,10 +13,12 @@ function PlayersLive(props: LivePlayersState, env: LiveActivityEnvironment) {
   const rows = props.rows ?? [];
   const top = rows[0];
   const dim = env.isLuminanceReduced;
-  const green = '#2BF5A6';
+  const accent = '#5B95FF';
+  const orange = '#FF6A2A';
+  const win = '#34D399';
   const red = '#FF5C7A';
   const muted = '#8B98AE';
-  const leadColor = (lead?: string) => (lead === 'up' ? green : lead === 'down' ? red : '#EAF0FA');
+  const leadColor = (lead?: string) => (lead === 'up' ? win : lead === 'down' ? red : '#EAF0FA');
 
   const row = (r: (typeof rows)[number]) => (
     <HStack key={r.key} spacing={10} alignment="center">
@@ -37,7 +39,7 @@ function PlayersLive(props: LivePlayersState, env: LiveActivityEnvironment) {
       <Spacer />
       {r.big ? (
         <VStack alignment="trailing" spacing={0}>
-          <Text modifiers={[font({ size: 22, weight: 'heavy', design: 'rounded' }), foregroundStyle(dim ? '#EAF0FA' : green), monospacedDigit()]}>{r.big.value}</Text>
+          <Text modifiers={[font({ size: 22, weight: 'heavy', design: 'rounded' }), foregroundStyle(dim ? '#EAF0FA' : accent), monospacedDigit()]}>{r.big.value}</Text>
           <Text modifiers={[font({ size: 9, weight: 'bold' }), foregroundStyle(muted)]}>{r.big.label}</Text>
         </VStack>
       ) : null}
@@ -48,7 +50,7 @@ function PlayersLive(props: LivePlayersState, env: LiveActivityEnvironment) {
     banner: (
       <VStack alignment="leading" spacing={8} modifiers={[padding({ all: 14 })]}>
         <HStack>
-          <Text modifiers={[font({ size: 11, weight: 'heavy' }), foregroundStyle(green)]}>STATLINE</Text>
+          <Text modifiers={[font({ size: 11, weight: 'heavy' }), foregroundStyle(orange)]}>STATLINE</Text>
           <Spacer />
           <Text modifiers={[font({ size: 11, weight: 'semibold' }), foregroundStyle(muted)]}>
             {rows.some((r) => r.state === 'in') ? 'LIVE' : 'FINAL'}
@@ -64,11 +66,11 @@ function PlayersLive(props: LivePlayersState, env: LiveActivityEnvironment) {
       <Text>SL</Text>
     ),
     compactTrailing: top ? (
-      <Text modifiers={[font({ size: 13, weight: 'heavy' }), foregroundStyle(green), monospacedDigit()]}>{top.big?.value ?? top.score}</Text>
+      <Text modifiers={[font({ size: 13, weight: 'heavy' }), foregroundStyle(accent), monospacedDigit()]}>{top.big?.value ?? top.score}</Text>
     ) : (
       <Text> </Text>
     ),
-    minimal: <Text modifiers={[font({ size: 12, weight: 'heavy' }), foregroundStyle(green), monospacedDigit()]}>{top?.big?.value ?? '•'}</Text>,
+    minimal: <Text modifiers={[font({ size: 12, weight: 'heavy' }), foregroundStyle(accent), monospacedDigit()]}>{top?.big?.value ?? '•'}</Text>,
     expandedLeading: top ? (
       <VStack alignment="leading" spacing={2} modifiers={[padding({ leading: 4 })]}>
         <Text modifiers={[font({ size: 15, weight: 'bold' }), lineLimit(1)]}>{top.short}</Text>
@@ -79,7 +81,7 @@ function PlayersLive(props: LivePlayersState, env: LiveActivityEnvironment) {
     ),
     expandedTrailing: top?.big ? (
       <VStack alignment="trailing" spacing={0} modifiers={[padding({ trailing: 4 })]}>
-        <Text modifiers={[font({ size: 24, weight: 'heavy', design: 'rounded' }), foregroundStyle(green), monospacedDigit()]}>{top.big.value}</Text>
+        <Text modifiers={[font({ size: 24, weight: 'heavy', design: 'rounded' }), foregroundStyle(accent), monospacedDigit()]}>{top.big.value}</Text>
         <Text modifiers={[font({ size: 10, weight: 'bold' }), foregroundStyle(muted)]}>{top.big.label}</Text>
       </VStack>
     ) : (

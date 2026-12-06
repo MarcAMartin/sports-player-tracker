@@ -1,4 +1,4 @@
-import Svg, { Circle, G, Path, Rect } from 'react-native-svg';
+import Svg, { Circle, Defs, G, LinearGradient, Path, Rect, Stop } from 'react-native-svg';
 
 const base = { width: 24, height: 24, viewBox: '0 0 24 24', fill: 'none', strokeWidth: 2, strokeLinecap: 'round', strokeLinejoin: 'round' } as const;
 
@@ -51,19 +51,49 @@ export function SearchIcon({ color, size = 18 }: { color: string; size?: number 
   );
 }
 
-/** The StatLine radar logo (same drawing as apps/web/components/Logo.tsx). */
+/**
+ * The StatLine logo: a cream stat line rising to an orange dot under two stadium lights, on navy
+ * (same drawing as apps/web/components/Logo.tsx and assets/brand/logo.svg). Below 40pt the lights
+ * are left out so the line and dot stay legible; `tile={false}` draws just the line and dot.
+ */
 export function Logo({ size = 28, tile = true }: { size?: number; tile?: boolean }) {
+  const lights = tile && size >= 40;
   return (
-    <Svg width={size} height={size} viewBox="0 0 64 64">
-      {tile && <Rect width="64" height="64" rx="14" fill="#070B12" />}
-      <Circle cx="32" cy="32" r="22" fill="#FF8A2B" />
-      <G fill="none" stroke="#070B12" strokeOpacity={0.85} strokeWidth="2.2" strokeLinecap="round">
-        <Path d="M32 10.5V53.5M10.5 32H53.5" />
-        <Path d="M17.4 16C24.5 23 24.5 41 17.4 48M46.6 16C39.5 23 39.5 41 46.6 48" />
-      </G>
-      <Path d="M32 32 L32 10 A22 22 0 0 1 51 21 Z" fill="#2BF5A6" fillOpacity={0.7} />
-      <Circle cx="32" cy="32" r="22" fill="none" stroke="#2BF5A6" strokeWidth="3" />
-      <Circle cx="42" cy="24" r="4" fill="#2BF5A6" stroke="#070B12" strokeWidth="1.5" />
+    <Svg width={size} height={size} viewBox="0 0 2000 2000">
+      {tile && (
+        <>
+          <Defs>
+            <LinearGradient id="statline-bg" x1="0" y1="0" x2="0.35" y2="1">
+              <Stop offset="0" stopColor="#1A3054" />
+              <Stop offset="0.45" stopColor="#11203D" />
+              <Stop offset="1" stopColor="#091425" />
+            </LinearGradient>
+            <LinearGradient id="statline-beam" x1="0" y1="0" x2="0" y2="1">
+              <Stop offset="0.2" stopColor="#FFFFFF" stopOpacity={0.15} />
+              <Stop offset="0.9" stopColor="#FFFFFF" stopOpacity={0} />
+            </LinearGradient>
+          </Defs>
+          <Rect width="2000" height="2000" rx="440" fill="url(#statline-bg)" />
+        </>
+      )}
+      {lights && (
+        <>
+          <Path d="M383 402H587L1364 2000H21Z" fill="url(#statline-beam)" />
+          <Path d="M1413 402H1617L1988 2000H632Z" fill="url(#statline-beam)" opacity={0.7} />
+          <Rect x="367" y="250" width="234" height="152" rx="26" fill="#213860" />
+          <Rect x="1398" y="250" width="234" height="152" rx="26" fill="#213860" />
+          <G fill="#DFD9D0">
+            {[414, 484, 555, 1446, 1516, 1586].map((cx) => (
+              <G key={cx}>
+                <Circle cx={cx} cy="293" r="22" />
+                <Circle cx={cx} cy="359" r="22" />
+              </G>
+            ))}
+          </G>
+        </>
+      )}
+      <Path d="M391 1366L752 1009L1026 1201L1563 655" fill="none" stroke="#F7F2E8" strokeWidth="170" strokeLinecap="round" strokeLinejoin="round" />
+      <Circle cx="1562" cy="655" r="187" fill="#FF6A2A" />
     </Svg>
   );
 }

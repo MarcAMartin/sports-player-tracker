@@ -1,21 +1,55 @@
 /**
- * The StatLine radar logo: an orange basketball as the radar's silhouette, with the green
- * radar ring, sweep and blip on top
- * (same drawing as app/icon.svg). Static on purpose: no spinning sweep.
+ * The StatLine logo: a cream stat line rising to an orange dot under two stadium lights, on navy
+ * (same drawing as apps/mobile/assets/brand/logo.svg and app/icon.svg).
+ * Below 40px the lights are left out so the line and dot stay legible.
+ * `tile={false}` draws just the line and dot, for use on the page's own background.
  * Plain SVG with no hooks, so the share image (app/opengraph-image.tsx) can use it too.
  */
 export function Logo({ size = 28, tile = true }: { size?: number; tile?: boolean }) {
+  const lights = tile && size >= 40;
   return (
-    <svg width={size} height={size} viewBox="0 0 64 64" aria-hidden focusable="false">
-      {tile && <rect width="64" height="64" rx="14" fill="#070B12" />}
-      <circle cx="32" cy="32" r="22" fill="#FF8A2B" />
-      <g fill="none" stroke="#070B12" strokeOpacity="0.85" strokeWidth="2.2" strokeLinecap="round">
-        <path d="M32 10.5V53.5M10.5 32H53.5" />
-        <path d="M17.4 16C24.5 23 24.5 41 17.4 48M46.6 16C39.5 23 39.5 41 46.6 48" />
-      </g>
-      <path d="M32 32 L32 10 A22 22 0 0 1 51 21 Z" fill="#2BF5A6" fillOpacity="0.7" />
-      <circle cx="32" cy="32" r="22" fill="none" stroke="#2BF5A6" strokeWidth="3" />
-      <circle cx="42" cy="24" r="4" fill="#2BF5A6" stroke="#070B12" strokeWidth="1.5" />
+    <svg width={size} height={size} viewBox="0 0 2000 2000" aria-hidden focusable="false">
+      {tile && (
+        <>
+          <defs>
+            <linearGradient id="statline-bg" x1="0" y1="0" x2="0.35" y2="1">
+              <stop offset="0" stopColor="#1A3054" />
+              <stop offset="0.45" stopColor="#11203D" />
+              <stop offset="1" stopColor="#091425" />
+            </linearGradient>
+            <linearGradient id="statline-beam" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0.2" stopColor="#FFFFFF" stopOpacity="0.15" />
+              <stop offset="0.9" stopColor="#FFFFFF" stopOpacity="0" />
+            </linearGradient>
+          </defs>
+          <rect width="2000" height="2000" rx="440" fill="url(#statline-bg)" />
+        </>
+      )}
+      {lights && (
+        <>
+          <path d="M383 402H587L1364 2000H21Z" fill="url(#statline-beam)" />
+          <path d="M1413 402H1617L1988 2000H632Z" fill="url(#statline-beam)" opacity="0.7" />
+          <rect x="367" y="250" width="234" height="152" rx="26" fill="#213860" />
+          <rect x="1398" y="250" width="234" height="152" rx="26" fill="#213860" />
+          <g fill="#DFD9D0">
+            {[414, 484, 555, 1446, 1516, 1586].map((cx) => (
+              <g key={cx}>
+                <circle cx={cx} cy="293" r="22" />
+                <circle cx={cx} cy="359" r="22" />
+              </g>
+            ))}
+          </g>
+        </>
+      )}
+      <path
+        d="M391 1366L752 1009L1026 1201L1563 655"
+        fill="none"
+        stroke="#F7F2E8"
+        strokeWidth="170"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+      <circle cx="1562" cy="655" r="187" fill="#FF6A2A" />
     </svg>
   );
 }

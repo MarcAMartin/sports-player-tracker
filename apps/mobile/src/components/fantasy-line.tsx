@@ -35,9 +35,9 @@ export function FantasyLine({ stats, live, compact }: { stats: TodayStatLine[]; 
         paddingHorizontal: 10,
         paddingVertical: 7,
         borderRadius: 10,
-        backgroundColor: live ? 'rgba(43,245,166,0.10)' : c.sunken,
+        backgroundColor: live ? 'rgba(74,134,255,0.10)' : c.sunken,
         borderWidth: 1,
-        borderColor: live ? 'rgba(43,245,166,0.35)' : c.border,
+        borderColor: live ? 'rgba(74,134,255,0.35)' : c.border,
       }}
     >
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}>

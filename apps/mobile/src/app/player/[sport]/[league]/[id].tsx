@@ -245,7 +245,7 @@ function LastGames({ player, log, loading }: { player: PlayerSummary; log: GameL
                 width: '100%',
                 height: Math.max(3, (vals[i] / max) * 60),
                 borderRadius: 4,
-                backgroundColor: g.result === 'W' ? c.accent : g.result === 'L' ? c.accent2 : c.textDim,
+                backgroundColor: g.result === 'W' ? c.win : g.result === 'L' ? c.loss : c.textDim,
               }}
             />
             <T size="xs" tone="dim" numberOfLines={1}>

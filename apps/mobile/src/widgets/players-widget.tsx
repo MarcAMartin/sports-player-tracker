@@ -12,17 +12,19 @@ function PlayersWidget(props: LivePlayersState, env: WidgetEnvironment) {
   const rows = props.rows ?? [];
   const family = env.widgetFamily ?? 'systemMedium';
   const max = family === 'systemSmall' ? 1 : family === 'systemLarge' ? 6 : 3;
-  const green = '#2BF5A6';
+  const accent = '#5B95FF';
+  const orange = '#FF6A2A';
+  const win = '#34D399';
   const red = '#FF5C7A';
   const muted = '#8B98AE';
-  const leadColor = (lead?: string) => (lead === 'up' ? green : lead === 'down' ? red : '#EAF0FA');
+  const leadColor = (lead?: string) => (lead === 'up' ? win : lead === 'down' ? red : '#EAF0FA');
   const shown = rows.slice(0, max);
   const updated = props.updated ? new Date(props.updated) : undefined;
 
   return (
-    <VStack alignment="leading" spacing={family === 'systemSmall' ? 4 : 8} modifiers={[containerBackground('#070B12', 'widget'), frame({ maxWidth: 10000, maxHeight: 10000, alignment: 'topLeading' })]}>
+    <VStack alignment="leading" spacing={family === 'systemSmall' ? 4 : 8} modifiers={[containerBackground('#0A1222', 'widget'), frame({ maxWidth: 10000, maxHeight: 10000, alignment: 'topLeading' })]}>
       <HStack>
-        <Text modifiers={[font({ size: 11, weight: 'heavy' }), foregroundStyle(green)]}>STATLINE</Text>
+        <Text modifiers={[font({ size: 11, weight: 'heavy' }), foregroundStyle(orange)]}>STATLINE</Text>
         <Spacer />
         {updated ? (
           <Text modifiers={[font({ size: 10 }), foregroundStyle(muted)]}>
@@ -41,7 +43,7 @@ function PlayersWidget(props: LivePlayersState, env: WidgetEnvironment) {
           <Text modifiers={[font({ size: 11 }), foregroundStyle(shown[0].state === 'in' ? red : muted)]}>{shown[0].status}</Text>
           {shown[0].big ? (
             <HStack spacing={4} alignment="firstTextBaseline">
-              <Text modifiers={[font({ size: 28, weight: 'heavy', design: 'rounded' }), foregroundStyle(green), monospacedDigit()]}>{shown[0].big.value}</Text>
+              <Text modifiers={[font({ size: 28, weight: 'heavy', design: 'rounded' }), foregroundStyle(accent), monospacedDigit()]}>{shown[0].big.value}</Text>
               <Text modifiers={[font({ size: 10, weight: 'bold' }), foregroundStyle(muted)]}>{shown[0].big.label}</Text>
             </HStack>
           ) : null}
@@ -68,7 +70,7 @@ function PlayersWidget(props: LivePlayersState, env: WidgetEnvironment) {
             <Spacer />
             {r.big ? (
               <VStack alignment="trailing" spacing={0}>
-                <Text modifiers={[font({ size: 18, weight: 'heavy', design: 'rounded' }), foregroundStyle(green), monospacedDigit()]}>{r.big.value}</Text>
+                <Text modifiers={[font({ size: 18, weight: 'heavy', design: 'rounded' }), foregroundStyle(accent), monospacedDigit()]}>{r.big.value}</Text>
                 <Text modifiers={[font({ size: 8, weight: 'bold' }), foregroundStyle(muted)]}>{r.big.label}</Text>
               </VStack>
             ) : null}

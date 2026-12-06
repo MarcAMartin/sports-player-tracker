@@ -7,12 +7,12 @@
     "icon": "./assets/images/icon.png",
     "scheme": "statline",
     "userInterfaceStyle": "dark",
-    "backgroundColor": "#070B12",
+    "backgroundColor": "#0A1222",
     "primaryColor": "#2BF5A6",
     "description": "Track your favorite athletes: live box scores, fantasy points, game logs, injuries and betting lines across the NBA, NFL, MLB, NHL, WNBA, college and soccer.",
     "ios": {
       "bundleIdentifier": "com.mystatline.app",
-      "buildNumber": "6",
+      "buildNumber": "7",
       "supportsTablet": false,
       "requireFullScreen": true,
       "config": {
@@ -61,7 +61,7 @@
       "package": "com.mystatline.app",
       "versionCode": 1,
       "adaptiveIcon": {
-        "backgroundColor": "#070B12",
+        "backgroundColor": "#0A1222",
         "foregroundImage": "./assets/images/android-icon-foreground.png",
         "backgroundImage": "./assets/images/android-icon-background.png",
         "monochromeImage": "./assets/images/android-icon-monochrome.png"
@@ -78,7 +78,7 @@
     "web": {
       "output": "single",
       "favicon": "./assets/images/favicon.png",
-      "backgroundColor": "#070B12",
+      "backgroundColor": "#0A1222",
       "name": "StatLine"
     },
     "plugins": [
@@ -86,11 +86,11 @@
       [
         "expo-splash-screen",
         {
-          "backgroundColor": "#070B12",
+          "backgroundColor": "#0A1222",
           "image": "./assets/images/splash-icon.png",
           "imageWidth": 280,
           "dark": {
-            "backgroundColor": "#070B12",
+            "backgroundColor": "#0A1222",
             "image": "./assets/images/splash-icon.png"
           }
         }

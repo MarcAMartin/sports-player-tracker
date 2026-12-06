@@ -24,7 +24,7 @@ export function Table({
 }) {
   const w = (j: number) => colWidths?.[j] ?? cellWidth;
   const H = 38;
-  const rowBg = (r: (typeof rows)[number], i: number) => (r.highlight ? 'rgba(43,245,166,0.10)' : i % 2 ? 'rgba(255,255,255,0.02)' : 'transparent');
+  const rowBg = (r: (typeof rows)[number], i: number) => (r.highlight ? 'rgba(74,134,255,0.10)' : i % 2 ? 'rgba(255,255,255,0.02)' : 'transparent');
   return (
     <View style={{ flexDirection: 'row' }}>
       <View style={{ width: firstWidth }}>

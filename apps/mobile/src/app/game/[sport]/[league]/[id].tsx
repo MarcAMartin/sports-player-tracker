@@ -194,7 +194,7 @@ function FantasyBoard({ g, isMine }: { g: BoxScore; isMine: (id: string) => bool
   const shown = all ? rows : rows.filter((r, i) => i < 8 || isMine(r.athlete.id));
   const live = g.state === 'in';
   return (
-    <View style={[s.card, live && { borderColor: 'rgba(43,245,166,0.4)' }]}>
+    <View style={[s.card, live && { borderColor: 'rgba(74,134,255,0.4)' }]}>
       <Row gap={6}>
         {live && <LiveDot />}
         <T bold size="lg">

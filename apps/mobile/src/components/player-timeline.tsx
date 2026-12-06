@@ -272,7 +272,7 @@ function UpcomingGames({ player, open, onToggle }: { player: PlayerSummary; open
         const time = g.timeValid ? d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) : 'TBD';
         return (
           <PressLink key={g.eventId} href={gameHref({ sport: player.sport, league: player.league, eventId: g.eventId }, player.id)} style={({ pressed }) => [rowStyle, pressed && { opacity: 0.75 }]}>
-              <View style={[badge, { backgroundColor: c.accent2Soft }]}>
+              <View style={[badge, { backgroundColor: c.accentSoft }]}>
                 <T size="xs" tone="blue" bold>
                   {d.toLocaleDateString([], { weekday: 'short' })}
                 </T>

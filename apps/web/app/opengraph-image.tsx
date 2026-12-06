@@ -6,11 +6,11 @@ export const alt = "My StatLine - Modern Sports Player Tracker";
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
 
-const BG = "#070B12";
-const ACCENT = "#2BF5A6";
-const BLUE = "#5B8CFF";
-const TEXT = "#EAF0FA";
-const MUTED = "#8B98AE";
+const BG = "#0A1222";
+const BLUE = "#4A86FF";
+const ORANGE = "#FF6A2A";
+const TEXT = "#EEF2F9";
+const MUTED = "#8E9BB3";
 
 /** Width of "Your players. Every stat." at 84px: the text column lines up with it. */
 const HEADLINE_W = 860;
@@ -28,18 +28,18 @@ export default function OpengraphImage() {
           flexDirection: "column",
           justifyContent: "space-between",
           padding: "52px 72px",
-          background: `radial-gradient(900px 500px at 85% 0%, rgba(91,140,255,0.22), transparent 60%), radial-gradient(800px 500px at 0% 100%, rgba(43,245,166,0.16), transparent 60%), ${BG}`,
+          background: `radial-gradient(900px 500px at 85% 0%, rgba(74,134,255,0.26), transparent 60%), radial-gradient(800px 500px at 0% 100%, rgba(255,106,42,0.12), transparent 60%), ${BG}`,
           color: TEXT,
           fontFamily: "sans-serif",
         }}
       >
         <div style={{ display: "flex", alignItems: "center", gap: 24 }}>
-          <div style={{ display: "flex", borderRadius: 28, border: `2px solid rgba(43,245,166,0.35)` }}>
+          <div style={{ display: "flex", borderRadius: 28, border: `2px solid rgba(74,134,255,0.35)` }}>
             <Logo size={112} />
           </div>
           <div style={{ display: "flex", flexDirection: "column" }}>
             <div style={{ fontSize: 64, fontWeight: 800, letterSpacing: -2, lineHeight: 1 }}>My StatLine</div>
-            <div style={{ fontSize: 30, color: ACCENT, fontWeight: 600, marginTop: 8 }}>Modern Sports Player Tracker</div>
+            <div style={{ fontSize: 30, color: BLUE, fontWeight: 600, marginTop: 8 }}>Modern Sports Player Tracker</div>
           </div>
         </div>
 
@@ -48,9 +48,9 @@ export default function OpengraphImage() {
           <div style={{ fontSize: 84, fontWeight: 800, letterSpacing: -3, lineHeight: 1.0, display: "flex", flexDirection: "column" }}>
             <div style={{ display: "flex" }}>
               <span>Your players.&nbsp;</span>
-              <span style={{ color: ACCENT }}>Every stat.</span>
+              <span style={{ color: BLUE }}>Every stat.</span>
             </div>
-            <span style={{ color: BLUE }}>One feed.</span>
+            <span style={{ color: ORANGE }}>One feed.</span>
           </div>
           <div style={{ fontSize: 36, color: TEXT, fontWeight: 600, letterSpacing: -0.5 }}>For Card Collectors, Fantasy Owners and Sports Fans</div>
           <div style={{ fontSize: 25, color: MUTED, lineHeight: 1.35, maxWidth: HEADLINE_W }}>
@@ -63,7 +63,7 @@ export default function OpengraphImage() {
             {LEAGUES.map((l) => (
               <div
                 key={l}
-                style={{ display: "flex", padding: "8px 18px", borderRadius: 999, border: "1px solid #22304A", background: "#0F1622", fontSize: 22, fontWeight: 700, color: TEXT }}
+                style={{ display: "flex", padding: "8px 18px", borderRadius: 999, border: "1px solid #253552", background: "#111B2E", fontSize: 22, fontWeight: 700, color: TEXT }}
               >
                 {l}
               </div>
