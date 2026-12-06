@@ -101,10 +101,14 @@ These answers match `ios.privacyManifests` in `app.json` (email, name, other use
 
 ## Review notes (paste into App Review information)
 
-> StatLine can be used without an account: tap "Browse without an account" on the first screen. To test sign-in, use the demo account below (the 6-digit code is emailed; for review, the code for this account is printed in our server logs, contact us at the support URL if you need one).
-> Demo account: REPLACE_WITH_DEMO_EMAIL / REPLACE_WITH_DEMO_PASSWORD
+> StatLine can be used without an account: tap "Browse without an account" on the first screen. To test sign-in, use the demo account below. After the password, the app asks for a 6-digit code; for this demo account the code is fixed (no email is sent).
+> Demo account: review@mystatline.com / YOUR_REVIEW_PASSWORD
+> Verification code: YOUR_REVIEW_CODE
 
-Apple requires a working demo login for apps with accounts. Because sign-in needs an emailed code, create a review account whose inbox you can watch during review, or add a server-side review bypass before submitting.
+The review account: `REVIEW_EMAIL` / `REVIEW_CODE` in `apps/server/.env` make the server accept that fixed code for sign-in and sign-up of that one email and skip the email (password resets are still emailed). Set up once:
+1. Read the code: `grep REVIEW_CODE apps/server/.env`.
+2. In the app: Create an account with name "App Review", email review@mystatline.com and a password you choose; enter the code from step 1.
+3. Put the password and code into the note above in App Store Connect.
 
 ## App Review questionnaire (App Store Connect → App Review Information → Notes)
 
@@ -118,7 +122,7 @@ No login is needed for any feature. On the first screen tap "Browse without an a
 - Games tab: every game on any date by league. Tap one for the box score or match preview.
 - Settings: notification switches per alert type, account, privacy and support links.
 - Notifications: the app asks once on first launch; alerts arrive when a tracked player's game is about to start, they score, they have a big stat line, the game is close, or it ends.
-Optional account (keeps the list on every device): email + password, confirmed with a 6-digit code sent by email. Demo account: REPLACE_WITH_DEMO_EMAIL / REPLACE_WITH_DEMO_PASSWORD (see the note above on the emailed code). No sample files are needed.
+Optional account (keeps the list on every device): email + password, confirmed with a 6-digit code sent by email. Demo account: review@mystatline.com, with the password and fixed code from the review notes above (no email is needed). No sample files are needed.
 
 **3. External services.**
 - ESPN public data feeds: scores, stats, schedules, injuries, rosters, betting lines, player photos and team logos (fetched by our server; no personal data is sent to ESPN).

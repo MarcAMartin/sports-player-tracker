@@ -90,7 +90,28 @@ export interface Auth {
   optionalUser: (req: Request, res: Response, next: NextFunction) => Promise<void>;
 }
 
-export function createAuth({ users, sessions }: Storage, mailer: Mailer): Auth {
+/**
+ * An App Review account: sign-in and sign-up codes for this one email are a fixed code from the
+ * server's environment (REVIEW_EMAIL / REVIEW_CODE) and are never emailed, so Apple's reviewers
+ * can sign in without an inbox. The password is still checked; password resets still email a code.
+ */
+export interface ReviewAccount {
+  email: string;
+  code: string;
+}
+
+export function reviewAccountFromEnv(env = process.env): ReviewAccount | undefined {
+  const email = normalizeEmail(env.REVIEW_EMAIL);
+  const code = String(env.REVIEW_CODE ?? '').trim();
+  if (!email && !code) return undefined;
+  if (!isEmail(email) || !/^\d{6}$/.test(code)) {
+    console.warn('REVIEW_EMAIL / REVIEW_CODE ignored: need an email and a 6-digit code.');
+    return undefined;
+  }
+  return { email, code };
+}
+
+export function createAuth({ users, sessions }: Storage, mailer: Mailer, review?: ReviewAccount): Auth {
   const challenges = new Map<string, Challenge>();
   const limiter = new RateLimiter(20, 15 * 60_000);
 
@@ -101,9 +122,11 @@ export function createAuth({ users, sessions }: Storage, mailer: Mailer): Auth {
     const now = Date.now();
     for (const [id, ch] of challenges) if (ch.expires < now) challenges.delete(id);
 
-    const code = String(randomInt(0, 1_000_000)).padStart(6, '0');
+    const isReview = review !== undefined && c.email === review.email && c.purpose !== 'reset';
+    const code = isReview ? review.code : String(randomInt(0, 1_000_000)).padStart(6, '0');
     const challenge: Challenge = { ...c, id: randomUUID(), codeHash: sha256(code), expires: now + CODE_TTL_MS, attempts: 0, sentAt: now };
     challenges.set(challenge.id, challenge);
+    if (isReview) return toPublic(challenge);
     try {
       await mailer.sendCode(c.email, code, c.purpose);
     } catch (err) {

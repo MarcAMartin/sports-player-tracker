@@ -1,7 +1,7 @@
 import cors from 'cors';
 import express, { type NextFunction, type Request, type Response } from 'express';
 import { DEFAULT_NOTIFICATION_PREFS, LEAGUES, NOTIFICATION_TYPES, findLeague, type FeedCard, type PlayerSummary, type ScheduleGame, type TimelineEvent, type TodayGame } from '@player-radar/shared';
-import { createAuth } from './auth';
+import { createAuth, reviewAccountFromEnv, type ReviewAccount } from './auth';
 import { HttpError } from './errors';
 import { UpstreamError, getBoxScore, getGameLog, getPlayer, getRoster, getGameLines, getGamesInWindow, getGameDays, getInjuries, getScoreboard, getTeams, getUpcomingGames, searchPlayers } from './espn';
 import { createMailer, type Mailer } from './mailer';
@@ -16,6 +16,8 @@ export interface AppOptions {
   mailer?: Mailer;
   /** Log one line per request (on by default; off in tests). */
   log?: boolean;
+  /** The App Review account (fixed code, no email). Defaults to REVIEW_EMAIL / REVIEW_CODE. */
+  review?: ReviewAccount;
 }
 
 const VERSION = '0.2.0';
@@ -195,10 +197,10 @@ async function buildSchedule(list: PlayerSummary[], limit = 30): Promise<Schedul
   return [...games.values()].sort((a, b) => a.date.localeCompare(b.date)).slice(0, limit);
 }
 
-export function createApp({ dataDir, storage = createFileStorage(dataDir), corsOrigins, mailer = createMailer(), log = true }: AppOptions) {
+export function createApp({ dataDir, storage = createFileStorage(dataDir), corsOrigins, mailer = createMailer(), log = true, review = reviewAccountFromEnv() }: AppOptions) {
   const app = express();
   const { watchlists } = storage;
-  const auth = createAuth(storage, mailer);
+  const auth = createAuth(storage, mailer, review);
 
   app.disable('x-powered-by');
   app.set('trust proxy', 'loopback');
