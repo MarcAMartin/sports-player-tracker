@@ -4,11 +4,15 @@ import {
   fantasyPoints,
   liveLine,
   playerKey,
+  sortLiveRows,
+  toLiveRow,
+  type LiveRow,
   type NotificationType,
   type PlayerSummary,
   type TodayStatLine,
 } from '@player-radar/shared';
 import type { PushMessage, PushSender } from './apns';
+import type { LiveActivityStore } from './live-activity';
 import { athleteLines, cached, getPlayer, injuryNotes, sameAthlete, scoreboardDates, SITE, type InjuryNote } from './espn';
 
 export { injuryNotes, sameAthlete } from './espn';
@@ -337,18 +341,23 @@ export function startAlertWorker({
   storage,
   sender,
   dataDir,
+  live,
   intervalMs = 30_000,
   log = console.log,
 }: {
   storage: Storage;
   sender: PushSender;
   dataDir: string;
+  /** Drives each phone's "Your players live" Live Activity from the same game scan. */
+  live?: LiveActivityStore;
   intervalMs?: number;
   log?: (msg: string) => void;
 }): AlertWorker {
   const games = new Map<string, { snap: GameSnap; seen: number }>();
   const stats = new Map<string, StatMap>();
   const teams = new Map<string, { teamId?: string; at: number }>();
+  /** When each game went final, so the Live Activity keeps showing it for a while. */
+  const endedAt = new Map<string, number>();
   const sent = new JsonFile<Record<string, number>>(path.join(dataDir, 'push-sent.json'), () => ({}));
   let running = false;
 
@@ -415,6 +424,7 @@ export function startAlertWorker({
       }
 
       const now = Date.now();
+      const liveRows = new Map<Watcher, LiveRow[]>();
       for (const [league, L] of byLeague) {
         const dates = scoreboardDates(new Date(now - 12 * 3600_000), new Date(now + 3600_000));
         const boards = await Promise.all(
@@ -429,6 +439,7 @@ export function startAlertWorker({
           if (!inGame.length) continue;
           const prev = games.get(cur.key)?.snap;
           games.set(cur.key, { snap: cur, seen: now });
+          if (prev?.state === 'in' && cur.state === 'post') endedAt.set(cur.key, now);
 
           // Who's watching this game, and for which of their players.
           const viewers = new Map<Watcher, PlayerSummary[]>();
@@ -465,9 +476,37 @@ export function startAlertWorker({
             );
             const mine = ps.flatMap((p) => playerLevel.get(playerKey(p)) ?? []);
             for (const a of [...game, ...mine, ...injuryAlerts(injuries, cur, ps, now)]) await deliver(w, cur, a);
+
+            // Live Activity rows: live games, and finals for 20 minutes after they end.
+            const ended = endedAt.get(cur.key);
+            if (live && (cur.state === 'in' || (cur.state === 'post' && ended && now - ended < 20 * 60_000))) {
+              const rows = liveRows.get(w) ?? [];
+              for (const p of ps) {
+                rows.push(
+                  toLiveRow({
+                    player: p,
+                    eventId: cur.eventId,
+                    state: cur.state,
+                    statusText: cur.detail,
+                    date: cur.date,
+                    competitors: cur.teams.map((t) => ({ id: t.id, abbreviation: t.abbr, score: String(t.score), homeAway: t.homeAway })),
+                    teamId: await teamOf(p),
+                    stats: lines.get(playerKey(p)) ?? [],
+                  }),
+                );
+              }
+              liveRows.set(w, rows);
+            }
           }
         }
       }
+
+      if (live) {
+        for (const w of watchers) {
+          await live.sync(sender, w.device, sortLiveRows(liveRows.get(w) ?? []), now).catch((err) => log(`live activity: ${(err as Error).message}`));
+        }
+      }
+      for (const [k, t] of endedAt) if (now - t > 24 * 3600_000) endedAt.delete(k);
 
       // Forget games not seen for a day and alerts older than three days.
       for (const [k, v] of games) if (now - v.seen > 24 * 3600_000) games.delete(k);

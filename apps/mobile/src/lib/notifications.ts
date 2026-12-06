@@ -148,6 +148,15 @@ export function usePushRegistration({ signedIn, guestPlayers }: { signedIn: bool
   }, [last]);
 }
 
+/** This phone's APNs device token once push is registered (null before / without permission). */
+export function deviceToken(): string | null {
+  try {
+    return kv.get(TOKEN_KEY);
+  } catch {
+    return null;
+  }
+}
+
 /** Stop alerts to this phone (after signing out to the login screen). */
 export async function unregisterPush() {
   let token: string | null = null;

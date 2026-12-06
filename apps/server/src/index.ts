@@ -3,6 +3,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { startAlertWorker } from './alerts';
 import { createApns } from './apns';
+import { createLiveActivityStore } from './live-activity';
 import { createApp } from './app';
 import { loadEnvFile } from './env';
 import { createMailer } from './mailer';
@@ -28,8 +29,10 @@ if (storage) {
 
 const dataDir = process.env.DATA_DIR || path.resolve(here, '..', 'data');
 const store = storage ?? createFileStorage(dataDir);
+const liveActivities = createLiveActivityStore(dataDir);
 const app = createApp({
   dataDir,
+  liveActivities,
   storage: store,
   mailer: createMailer(),
   corsOrigins: process.env.CORS_ORIGINS?.split(',').map((s) => s.trim()).filter(Boolean),
@@ -51,7 +54,7 @@ const server = app.listen(port, host, () => {
 
 // Push alerts: checks tracked players' games every 30 s and sends through Apple (APNs).
 const apns = createApns();
-startAlertWorker({ storage: store, sender: apns, dataDir });
+startAlertWorker({ storage: store, sender: apns, dataDir, live: liveActivities });
 console.log(apns.live ? '   Push alerts: sending through APNs' : '   Push alerts: no APNs key set (APNS_KEY_PATH / APNS_KEY_ID / APNS_TEAM_ID), alerts are only logged');
 
 server.on('error', (err: NodeJS.ErrnoException) => {

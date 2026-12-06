@@ -12,7 +12,8 @@
     "web": "npm run dev -w @player-radar/web",
     "dev": "concurrently -n server,web -c cyan,magenta \"npm run server\" \"npm run web\"",
     "typecheck": "npm run typecheck --workspaces --if-present",
-    "test": "npm run test --workspaces --if-present"
+    "test": "npm run test --workspaces --if-present",
+    "postinstall": "node apps/mobile/scripts/patch-expo-widgets.mjs"
   },
   "devDependencies": {
     "concurrently": "^9.2.0"

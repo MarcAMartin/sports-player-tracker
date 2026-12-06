@@ -8,6 +8,7 @@ export const NOTIFICATION_TYPES = [
   { key: 'bigPlay', label: 'Huge plays', description: 'Long plays and late go-ahead or tying scores' },
   { key: 'injury', label: 'In-game injuries', description: 'Someone gets hurt (or returns) in a football game with one of your players' },
   { key: 'closeGame', label: 'Close games', description: 'A tight finish or overtime in your players’ games' },
+  { key: 'liveActivity', label: 'Live Activity', description: 'Your players’ live stats on the Lock Screen and Dynamic Island while they play' },
   { key: 'final', label: 'Final scores', description: 'The result and your player’s stat line when a game ends' },
 ] as const;
 
@@ -35,4 +36,14 @@ export interface PushData {
   type: NotificationType;
   /** An app path, e.g. /game/football/college-football/401... */
   path?: string;
+}
+
+/** What the app sends so the server can drive the "Your players live" Live Activity. */
+export interface LiveActivityRegistration {
+  /** This phone's APNs device token (the same one sent to /api/push/register). */
+  token: string;
+  /** ActivityKit push-to-start token (iOS 17.2+): lets the server start the activity. */
+  startToken?: string;
+  /** Update tokens of the activities running on this phone. */
+  activities?: { id: string; token: string }[];
 }

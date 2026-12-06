@@ -1,6 +1,7 @@
 import cors from 'cors';
 import express, { type NextFunction, type Request, type Response } from 'express';
 import { DEFAULT_NOTIFICATION_PREFS, LEAGUES, NOTIFICATION_TYPES, findLeague, type FeedCard, type PlayerSummary, type ScheduleGame, type TimelineEvent, type TodayGame } from '@player-radar/shared';
+import { createLiveActivityStore, type LiveActivityStore } from './live-activity';
 import { createAuth, reviewAccountFromEnv, type ReviewAccount } from './auth';
 import { HttpError } from './errors';
 import { UpstreamError, getBoxScore, getGameLog, getPlayer, getRoster, getGameLines, getGamesInWindow, getGameDays, getInjuries, getScoreboard, getTeams, getUpcomingGames, searchPlayers } from './espn';
@@ -18,6 +19,8 @@ export interface AppOptions {
   log?: boolean;
   /** The App Review account (fixed code, no email). Defaults to REVIEW_EMAIL / REVIEW_CODE. */
   review?: ReviewAccount;
+  /** Live Activity tokens per phone (shared with the alert worker). Defaults to a file in dataDir. */
+  liveActivities?: LiveActivityStore;
 }
 
 const VERSION = '0.2.0';
@@ -197,7 +200,7 @@ async function buildSchedule(list: PlayerSummary[], limit = 30): Promise<Schedul
   return [...games.values()].sort((a, b) => a.date.localeCompare(b.date)).slice(0, limit);
 }
 
-export function createApp({ dataDir, storage = createFileStorage(dataDir), corsOrigins, mailer = createMailer(), log = true, review = reviewAccountFromEnv() }: AppOptions) {
+export function createApp({ dataDir, storage = createFileStorage(dataDir), corsOrigins, mailer = createMailer(), log = true, review = reviewAccountFromEnv(), liveActivities = createLiveActivityStore(dataDir) }: AppOptions) {
   const app = express();
   const { watchlists } = storage;
   const auth = createAuth(storage, mailer, review);
@@ -355,6 +358,19 @@ export function createApp({ dataDir, storage = createFileStorage(dataDir), corsO
     // Signed-in devices follow the account's watchlist; guests send theirs.
     const players = req.user ? [] : playersFromBody({ players: b.players ?? [] });
     await storage.push.upsert({ token, platform, env, userId: req.user?.id, prefs, players, updatedAt: new Date().toISOString() });
+    res.json({ ok: true });
+  });
+  app.post('/api/live-activity/register', guestLimiter, async (req, res) => {
+    const b = (req.body ?? {}) as Record<string, unknown>;
+    try {
+      await liveActivities.register({
+        token: typeof b.token === 'string' ? b.token : '',
+        startToken: typeof b.startToken === 'string' ? b.startToken : undefined,
+        activities: Array.isArray(b.activities) ? (b.activities as { id: string; token: string }[]) : undefined,
+      });
+    } catch (err) {
+      throw new HttpError(400, (err as Error).message);
+    }
     res.json({ ok: true });
   });
   app.post('/api/push/unregister', guestLimiter, async (req, res) => {

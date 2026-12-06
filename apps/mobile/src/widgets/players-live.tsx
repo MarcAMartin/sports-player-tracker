@@ -1,0 +1,99 @@
+import { HStack, Spacer, Text, VStack } from '@expo/ui/swift-ui';
+import { background, font, foregroundStyle, frame, lineLimit, monospacedDigit, padding, shapes } from '@expo/ui/swift-ui/modifiers';
+import { createLiveActivity, type LiveActivityEnvironment } from 'expo-widgets';
+import type { LivePlayersState } from '@player-radar/shared';
+
+/**
+ * "Your players live": one Live Activity for all tracked players who are playing right now.
+ * The server starts, updates and ends it over APNs; the app can also start it while open.
+ * Runs in the widget runtime: no hooks, no outside variables (everything lives in this function).
+ */
+function PlayersLive(props: LivePlayersState, env: LiveActivityEnvironment) {
+  'widget';
+  const rows = props.rows ?? [];
+  const top = rows[0];
+  const dim = env.isLuminanceReduced;
+  const green = '#2BF5A6';
+  const red = '#FF5C7A';
+  const muted = '#8B98AE';
+  const leadColor = (lead?: string) => (lead === 'up' ? green : lead === 'down' ? red : '#EAF0FA');
+
+  const row = (r: (typeof rows)[number]) => (
+    <HStack key={r.key} spacing={10} alignment="center">
+      <Text modifiers={[font({ size: 11, weight: 'heavy' }), foregroundStyle('#FFFFFF'), padding({ horizontal: 6, vertical: 3 }), background(r.color, shapes.roundedRectangle({ cornerRadius: 6 })), frame({ minWidth: 40 })]}>
+        {r.team}
+      </Text>
+      <VStack alignment="leading" spacing={1}>
+        <HStack spacing={5}>
+          <Text modifiers={[font({ size: 14, weight: 'bold' }), lineLimit(1)]}>{r.short}</Text>
+          {r.hurt ? <Text modifiers={[font({ size: 10, weight: 'heavy' }), foregroundStyle(red)]}>{r.hurt.toUpperCase()}</Text> : null}
+        </HStack>
+        <HStack spacing={4}>
+          <Text modifiers={[font({ size: 11, weight: 'semibold' }), foregroundStyle(leadColor(r.lead)), monospacedDigit()]}>{r.score}</Text>
+          <Text modifiers={[font({ size: 11 }), foregroundStyle(r.state === 'in' ? red : muted)]}>{r.status}</Text>
+        </HStack>
+        {r.line ? <Text modifiers={[font({ size: 11 }), foregroundStyle(muted), lineLimit(1), monospacedDigit()]}>{r.line}</Text> : null}
+      </VStack>
+      <Spacer />
+      {r.big ? (
+        <VStack alignment="trailing" spacing={0}>
+          <Text modifiers={[font({ size: 22, weight: 'heavy', design: 'rounded' }), foregroundStyle(dim ? '#EAF0FA' : green), monospacedDigit()]}>{r.big.value}</Text>
+          <Text modifiers={[font({ size: 9, weight: 'bold' }), foregroundStyle(muted)]}>{r.big.label}</Text>
+        </VStack>
+      ) : null}
+    </HStack>
+  );
+
+  return {
+    banner: (
+      <VStack alignment="leading" spacing={8} modifiers={[padding({ all: 14 })]}>
+        <HStack>
+          <Text modifiers={[font({ size: 11, weight: 'heavy' }), foregroundStyle(green)]}>STATLINE</Text>
+          <Spacer />
+          <Text modifiers={[font({ size: 11, weight: 'semibold' }), foregroundStyle(muted)]}>
+            {rows.some((r) => r.state === 'in') ? 'LIVE' : 'FINAL'}
+          </Text>
+        </HStack>
+        {rows.slice(0, 3).map((r) => row(r))}
+        {rows.length > 3 ? <Text modifiers={[font({ size: 11 }), foregroundStyle(muted)]}>{`+${rows.length - 3} more in the app`}</Text> : null}
+      </VStack>
+    ),
+    compactLeading: top ? (
+      <Text modifiers={[font({ size: 13, weight: 'heavy' }), foregroundStyle(top.color)]}>{top.team}</Text>
+    ) : (
+      <Text>SL</Text>
+    ),
+    compactTrailing: top ? (
+      <Text modifiers={[font({ size: 13, weight: 'heavy' }), foregroundStyle(green), monospacedDigit()]}>{top.big?.value ?? top.score}</Text>
+    ) : (
+      <Text> </Text>
+    ),
+    minimal: <Text modifiers={[font({ size: 12, weight: 'heavy' }), foregroundStyle(green), monospacedDigit()]}>{top?.big?.value ?? '•'}</Text>,
+    expandedLeading: top ? (
+      <VStack alignment="leading" spacing={2} modifiers={[padding({ leading: 4 })]}>
+        <Text modifiers={[font({ size: 15, weight: 'bold' }), lineLimit(1)]}>{top.short}</Text>
+        <Text modifiers={[font({ size: 12, weight: 'semibold' }), foregroundStyle(leadColor(top.lead)), monospacedDigit()]}>{top.score}</Text>
+      </VStack>
+    ) : (
+      <Text> </Text>
+    ),
+    expandedTrailing: top?.big ? (
+      <VStack alignment="trailing" spacing={0} modifiers={[padding({ trailing: 4 })]}>
+        <Text modifiers={[font({ size: 24, weight: 'heavy', design: 'rounded' }), foregroundStyle(green), monospacedDigit()]}>{top.big.value}</Text>
+        <Text modifiers={[font({ size: 10, weight: 'bold' }), foregroundStyle(muted)]}>{top.big.label}</Text>
+      </VStack>
+    ) : (
+      <Text> </Text>
+    ),
+    expandedBottom: (
+      <VStack alignment="leading" spacing={6} modifiers={[padding({ horizontal: 4 })]}>
+        {top ? (
+          <Text modifiers={[font({ size: 12 }), foregroundStyle(muted), lineLimit(1)]}>{[top.status, top.line].filter(Boolean).join(' · ')}</Text>
+        ) : null}
+        {rows.slice(1, 3).map((r) => row(r))}
+      </VStack>
+    ),
+  };
+}
+
+export default createLiveActivity('PlayersLive', PlayersLive);

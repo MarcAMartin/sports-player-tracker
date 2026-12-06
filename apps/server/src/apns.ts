@@ -21,10 +21,26 @@ export interface PushResult {
   gone: boolean;
 }
 
+/** The `aps` body of a Live Activity push (start / update / end), see Apple's ActivityKit push docs. */
+export interface LiveActivityPush {
+  event: 'start' | 'update' | 'end';
+  /** For expo-widgets: { name: <createLiveActivity name>, props: <JSON string> }. */
+  'content-state': { name: string; props: string };
+  timestamp: number;
+  'attributes-type'?: string;
+  attributes?: Record<string, unknown>;
+  'stale-date'?: number;
+  'dismissal-date'?: number;
+  'input-push-token'?: 1;
+  alert?: { title: string; body: string };
+}
+
 export interface PushSender {
   /** False when no APNs key is configured: messages are only logged. */
   live: boolean;
   send(env: 'sandbox' | 'production', token: string, msg: PushMessage): Promise<PushResult>;
+  /** Starts, updates or ends a Live Activity (token: push-to-start or the activity's own). */
+  sendLiveActivity(env: 'sandbox' | 'production', token: string, aps: LiveActivityPush, priority?: 5 | 10): Promise<PushResult>;
   close(): void;
 }
 
@@ -53,6 +69,10 @@ export function createApns(env = process.env): PushSender {
       live: false,
       async send(e, token, msg) {
         console.log(`🔕 [push dry-run ${e}] ${token.slice(0, 8)}… ${msg.title}: ${msg.body}`);
+        return { ok: true, status: 200, gone: false };
+      },
+      async sendLiveActivity(e, token, aps) {
+        console.log(`🔕 [live activity dry-run ${e}] ${token.slice(0, 8)}… ${aps.event}`);
         return { ok: true, status: 200, gone: false };
       },
       close() {},
@@ -85,8 +105,42 @@ export function createApns(env = process.env): PushSender {
     return next;
   };
 
+  const post = (e: 'sandbox' | 'production', token: string, headers: Record<string, string>, payload: string) =>
+    new Promise<PushResult>((resolve) => {
+      let req: http2.ClientHttp2Stream;
+      try {
+        req = session(e).request({ ':method': 'POST', ':path': `/3/device/${token}`, authorization: `bearer ${bearer()}`, ...headers });
+      } catch (err) {
+        resolve({ ok: false, status: 0, reason: (err as Error).message, gone: false });
+        return;
+      }
+      let status = 0;
+      let body = '';
+      req.setEncoding('utf8');
+      req.on('response', (h) => (status = Number(h[':status'])));
+      req.on('data', (c) => (body += c));
+      req.on('error', (err) => resolve({ ok: false, status, reason: err.message, gone: false }));
+      req.on('end', () => {
+        let reason: string | undefined;
+        try {
+          reason = body ? (JSON.parse(body) as { reason?: string }).reason : undefined;
+        } catch {}
+        resolve({ ok: status === 200, status, reason, gone: status === 410 || reason === 'BadDeviceToken' || reason === 'Unregistered' });
+      });
+      req.setTimeout(10_000, () => req.close(http2.constants.NGHTTP2_CANCEL));
+      req.end(payload);
+    });
+
   return {
     live: true,
+    sendLiveActivity(e, token, aps, priority = 10) {
+      return post(
+        e,
+        token,
+        { 'apns-topic': `${topic}.push-type.liveactivity`, 'apns-push-type': 'liveactivity', 'apns-priority': String(priority) },
+        JSON.stringify({ aps }),
+      );
+    },
     send(e, token, msg) {
       const payload = JSON.stringify({
         aps: {
@@ -97,38 +151,17 @@ export function createApns(env = process.env): PushSender {
         // expo-notifications reads a remote alert's custom data from the "body" key.
         ...(msg.data ? { body: msg.data } : {}),
       });
-      return new Promise<PushResult>((resolve) => {
-        let req: http2.ClientHttp2Stream;
-        try {
-          req = session(e).request({
-            ':method': 'POST',
-            ':path': `/3/device/${token}`,
-            authorization: `bearer ${bearer()}`,
-            'apns-topic': topic,
-            'apns-push-type': 'alert',
-            'apns-priority': '10',
-            ...(msg.collapseId ? { 'apns-collapse-id': msg.collapseId.slice(0, 64) } : {}),
-          });
-        } catch (err) {
-          resolve({ ok: false, status: 0, reason: (err as Error).message, gone: false });
-          return;
-        }
-        let status = 0;
-        let body = '';
-        req.setEncoding('utf8');
-        req.on('response', (h) => (status = Number(h[':status'])));
-        req.on('data', (c) => (body += c));
-        req.on('error', (err) => resolve({ ok: false, status, reason: err.message, gone: false }));
-        req.on('end', () => {
-          let reason: string | undefined;
-          try {
-            reason = body ? (JSON.parse(body) as { reason?: string }).reason : undefined;
-          } catch {}
-          resolve({ ok: status === 200, status, reason, gone: status === 410 || reason === 'BadDeviceToken' || reason === 'Unregistered' });
-        });
-        req.setTimeout(10_000, () => req.close(http2.constants.NGHTTP2_CANCEL));
-        req.end(payload);
-      });
+      return post(
+        e,
+        token,
+        {
+          'apns-topic': topic,
+          'apns-push-type': 'alert',
+          'apns-priority': '10',
+          ...(msg.collapseId ? { 'apns-collapse-id': msg.collapseId.slice(0, 64) } : {}),
+        },
+        payload,
+      );
     },
     close() {
       for (const s of Object.values(sessions)) s?.close();

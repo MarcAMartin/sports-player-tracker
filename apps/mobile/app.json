@@ -114,6 +114,31 @@
         {
           "enableBackgroundRemoteNotifications": false
         }
+      ],
+      [
+        "expo-widgets",
+        {
+          "bundleIdentifier": "com.mystatline.app.widgets",
+          "groupIdentifier": "group.com.mystatline.app",
+          "enablePushNotifications": true,
+          "frequentUpdates": true,
+          "widgets": [
+            {
+              "name": "PlayersWidget",
+              "displayName": "Your players",
+              "description": "Today's games and stat lines for the players you track.",
+              "ios": {
+                "supportedFamilies": [
+                  "systemSmall",
+                  "systemMedium",
+                  "systemLarge"
+                ],
+                "initialLayout": "./src/widgets/players-widget.tsx"
+              },
+              "android": null
+            }
+          ]
+        }
       ]
     ],
     "experiments": {

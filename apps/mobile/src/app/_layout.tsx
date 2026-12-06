@@ -7,6 +7,7 @@ import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { AuthProvider, WatchlistProvider, useAuth, useWatchlist } from '@player-radar/shared/react';
 import { api, guestWatchlist, session, sessionStorage } from '@/lib/api';
+import { useLiveSurfaces } from '@/lib/live';
 import { unregisterPush, usePushRegistration } from '@/lib/notifications';
 import { c } from '@/lib/theme';
 
@@ -83,10 +84,11 @@ function Lists({ children }: { children: ReactNode }) {
   );
 }
 
-/** Asks for notification permission on launch and keeps this phone registered for alerts. */
+/** Asks for notification permission on launch, keeps this phone registered for alerts, and feeds the widget / Live Activity. */
 function Push() {
   const { status } = useAuth();
   const { entries } = useWatchlist();
   usePushRegistration({ signedIn: status === 'signedIn', guestPlayers: entries });
+  useLiveSurfaces();
   return null;
 }

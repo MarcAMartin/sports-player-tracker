@@ -20,7 +20,7 @@ import type {
   TeamRef,
   WatchlistEntry,
 } from './types';
-import type { PushRegistration } from './notifications';
+import type { LiveActivityRegistration, PushRegistration } from './notifications';
 
 export interface ApiClientOptions {
   baseUrl: string;
@@ -140,6 +140,8 @@ export function createApiClient({ baseUrl, getToken, onUnauthorized, timeoutMs =
 
     /** Register (or update) this device for push alerts; signed-in devices are tied to the account. */
     registerPush: (body: PushRegistration) => request<{ ok: true }>('/api/push/register', { method: 'POST', body: JSON.stringify(body) }),
+    registerLiveActivity: (body: LiveActivityRegistration) =>
+      request<{ ok: true }>('/api/live-activity/register', { method: 'POST', body: JSON.stringify(body) }),
     unregisterPush: (token: string) => request<{ ok: true }>('/api/push/unregister', { method: 'POST', body: JSON.stringify({ token }) }),
 
     auth: {
