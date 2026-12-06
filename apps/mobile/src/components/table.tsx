@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { ScrollView, Text, View } from 'react-native';
-import { c } from '@/lib/theme';
+import { c, themed } from '@/lib/theme';
 
 /**
  * A stat table with a fixed first column and the rest scrolling sideways (phone-width box scores).
@@ -24,7 +24,7 @@ export function Table({
 }) {
   const w = (j: number) => colWidths?.[j] ?? cellWidth;
   const H = 38;
-  const rowBg = (r: (typeof rows)[number], i: number) => (r.highlight ? 'rgba(74,134,255,0.10)' : i % 2 ? 'rgba(255,255,255,0.02)' : 'transparent');
+  const rowBg = (r: (typeof rows)[number], i: number) => (r.highlight ? 'rgba(74,134,255,0.10)' : i % 2 ? c.tint : 'transparent');
   return (
     <View style={{ flexDirection: 'row' }}>
       <View style={{ width: firstWidth }}>
@@ -79,4 +79,4 @@ export function Table({
   );
 }
 
-const headText = { color: c.textMuted, fontSize: 11, fontWeight: '800' as const, textTransform: 'uppercase' as const };
+const headText = themed(() => ({ color: c.textMuted, fontSize: 11, fontWeight: '800' as const, textTransform: 'uppercase' as const }));

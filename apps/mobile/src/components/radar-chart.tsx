@@ -1,10 +1,10 @@
 import { View } from 'react-native';
 import Svg, { Circle, Line, Polygon, Text as SvgText } from 'react-native-svg';
 import { buildRadar, radarPolygon, radarVertices, type StatTable } from '@player-radar/shared';
-import { c } from '@/lib/theme';
+import { c, themed } from '@/lib/theme';
 import { Row, T } from './ui';
 
-const COLORS = [c.accent, c.accent2];
+const COLORS = themed(() => [c.accent, c.accent2]);
 
 /** "Season vs career" radar, the same chart as the website. */
 export function RadarChart({ stats, size = 280 }: { stats?: StatTable; size?: number }) {

@@ -17,7 +17,7 @@ import {
 import { useAsync } from '@player-radar/shared/react';
 import { api } from '@/lib/api';
 import { gameHref, playerHref } from '@/lib/links';
-import { c } from '@/lib/theme';
+import { c, themed } from '@/lib/theme';
 import { Avatar, TeamLogo } from './avatar';
 import { BetLine } from './bet-line';
 import { InjuryTag, TodayCard } from './today-card';
@@ -381,7 +381,7 @@ function GameRow({ e, lines }: { e: TimelineEvent; lines?: GameLines }) {
   );
 }
 
-const rowStyle = {
+const rowStyle = themed(() => ({
   flexDirection: 'row' as const,
   alignItems: 'center' as const,
   gap: 10,
@@ -390,5 +390,5 @@ const rowStyle = {
   backgroundColor: c.surfaceRaised,
   borderWidth: 1,
   borderColor: c.border,
-};
+}));
 const badge = { width: 40, height: 40, borderRadius: 10, alignItems: 'center' as const, justifyContent: 'center' as const };

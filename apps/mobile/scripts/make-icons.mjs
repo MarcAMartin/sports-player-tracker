@@ -63,17 +63,18 @@ await png('icon.png', { art: 'full' });
 await png('android-icon-foreground.png', { art: 'mark', scale: 0.62, bg: false });
 await png('android-icon-background.png', { art: 'mark', scale: 0 });
 await png('android-icon-monochrome.png', { art: '#FFFFFF', scale: 0.62, bg: false });
-// Launch screen: logo tile, wordmark and tagline, on the #0A1222 background set in app.json.
+// Launch screen: the logo's lights, line and dot drawn straight onto the #0A1222 background (no
+// app-icon tile), the beams falling across the wordmark and tagline.
 {
-  const W = 1200, H = 1000, L = 420; // L = logo tile size
+  const W = 1200, H = 1060, L = 860; // L = logo art size
   const k = L / 2000;
-  const lx = W / 2 - L / 2, ly = 40;
+  const lx = W / 2 - L / 2, ly = 0;
+  const art = inner.replace(/<rect width="2000" height="2000"[^>]*\/>/, ''); // drop the navy square
   const launch = `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">
-  <defs><clipPath id="tile"><rect x="${lx}" y="${ly}" width="${L}" height="${L}" rx="${L * 0.22}"/></clipPath></defs>
-  <g clip-path="url(#tile)"><g transform="translate(${lx} ${ly}) scale(${k})">${inner}</g></g>
-  <rect x="${lx}" y="${ly}" width="${L}" height="${L}" rx="${L * 0.22}" fill="none" stroke="${BLUE}" stroke-opacity="0.35" stroke-width="6"/>
-  <text x="${W / 2}" y="${ly + L + 190}" text-anchor="middle" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" font-size="150" font-weight="800" letter-spacing="-4" fill="#EEF2F9">My StatLine</text>
-  <text x="${W / 2}" y="${ly + L + 290}" text-anchor="middle" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" font-size="66" font-weight="600" fill="${BLUE}">Modern Sports Player Tracker</text>
+  <defs>${LOGO.match(/<defs>([\s\S]*?)<\/defs>/)[1]}</defs>
+  <g transform="translate(${lx} ${ly}) scale(${k})">${art.replace(/<defs>[\s\S]*?<\/defs>/, '')}</g>
+  <text x="${W / 2}" y="${ly + L + 70}" text-anchor="middle" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" font-size="150" font-weight="800" letter-spacing="-4" fill="#EEF2F9">My StatLine</text>
+  <text x="${W / 2}" y="${ly + L + 170}" text-anchor="middle" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" font-size="62" font-weight="600" fill="${BLUE}">Modern Sports Player Tracker</text>
 </svg>`;
   await sharp(Buffer.from(launch)).png().toFile(join(out, 'splash-icon.png'));
   console.log('wrote splash-icon.png');

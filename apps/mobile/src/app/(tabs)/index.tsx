@@ -9,6 +9,7 @@ import { TodayCard } from '@/components/today-card';
 import { TopGames } from '@/components/top-games';
 import { Button, Empty, ErrorState, LiveDot, Row, SectionTitle, Skeleton, T } from '@/components/ui';
 import { useRefresh } from '@/lib/use-refresh';
+import { c } from '@/lib/theme';
 
 const RECENT_FINALS_MS = 18 * 60 * 60 * 1000;
 
@@ -154,7 +155,7 @@ function Section({ title, live, children }: { title: string; live?: boolean; chi
 /** "3 playing today" in the header, with a live dot while any of them is in a game. */
 function PlayingToday({ count, live }: { count: number; live: boolean }) {
   return (
-    <Row gap={6} style={{ paddingHorizontal: 10, paddingVertical: 6, borderRadius: 999, borderWidth: 1, borderColor: live ? 'rgba(255,92,122,0.45)' : 'rgba(255,255,255,0.12)' }}>
+    <Row gap={6} style={{ paddingHorizontal: 10, paddingVertical: 6, borderRadius: 999, borderWidth: 1, borderColor: live ? 'rgba(255,92,122,0.45)' : c.hairline }}>
       {live && <LiveDot />}
       <T size="sm" bold tone={count ? 'default' : 'muted'}>
         {count ? `${count} playing today` : 'No games today'}

@@ -12,10 +12,10 @@ import {
   type TextStyle,
   type ViewStyle,
 } from 'react-native';
-import { c, font } from '@/lib/theme';
+import { c, font, themed } from '@/lib/theme';
 
 type Tone = 'default' | 'muted' | 'dim' | 'accent' | 'blue' | 'win' | 'loss' | 'warn';
-const toneColor: Record<Tone, string> = {
+const toneColor: Record<Tone, string> = themed(() => ({
   default: c.text,
   muted: c.textMuted,
   dim: c.textDim,
@@ -24,7 +24,7 @@ const toneColor: Record<Tone, string> = {
   win: c.win,
   loss: c.loss,
   warn: c.warn,
-};
+}));
 
 export function T({
   tone = 'default',
@@ -249,7 +249,7 @@ export function Stat({ value, label, tone }: { value: string | number; label: st
   );
 }
 
-export const s = StyleSheet.create({
+export const s = themed(() => StyleSheet.create({
   card: { backgroundColor: c.surface, borderColor: c.border, borderWidth: 1, borderRadius: 14, padding: 12, gap: 8 },
   sectionTitle: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 8, marginBottom: 2 },
   sectionText: { color: c.textMuted, fontSize: font.sm, fontWeight: '800', textTransform: 'uppercase', letterSpacing: 0.8 },
@@ -271,9 +271,9 @@ export const s = StyleSheet.create({
   chipCount: { color: c.textMuted, fontWeight: '700', fontSize: font.xs },
   seg: { flexDirection: 'row', backgroundColor: c.sunken, borderRadius: 10, padding: 3, borderWidth: 1, borderColor: c.border },
   segBtn: { flex: 1, paddingVertical: 7, paddingHorizontal: 10, borderRadius: 8, alignItems: 'center' },
-  segBtnActive: { backgroundColor: c.surfaceRaised },
+  segBtnActive: { backgroundColor: c.segActive },
   segText: { color: c.textMuted, fontWeight: '700', fontSize: font.sm },
   liveBadge: { backgroundColor: c.loss, borderRadius: 4, paddingHorizontal: 5, paddingVertical: 1 },
   liveBadgeText: { color: '#fff', fontSize: 10, fontWeight: '900', letterSpacing: 0.5 },
   state: { alignItems: 'center', justifyContent: 'center', gap: 10, paddingVertical: 36, paddingHorizontal: 16 },
-});
+}));

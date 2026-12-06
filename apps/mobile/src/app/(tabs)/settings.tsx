@@ -6,10 +6,11 @@ import Constants from 'expo-constants';
 import { NOTIFICATION_TYPES } from '@player-radar/shared';
 import { useAuth, useWatchlist } from '@player-radar/shared/react';
 import { Screen } from '@/components/screen';
-import { Button, Row, s, T } from '@/components/ui';
+import { Button, Row, s, Seg, T } from '@/components/ui';
 import { api, clearDeviceData } from '@/lib/api';
 import { askPermission, setNotificationPref, useNotificationPrefs, usePermission } from '@/lib/notifications';
-import { c } from '@/lib/theme';
+import { setPref, usePref } from '@/lib/prefs';
+import { APPEARANCE_KEY, APPEARANCES, c, setAppearance, themed, type AppearancePref } from '@/lib/theme';
 
 const SITE = 'https://www.mystatline.com';
 
@@ -76,6 +77,8 @@ export default function Settings() {
         </Section>
       )}
 
+      <AppearanceSettings />
+
       {Platform.OS === 'ios' && <NotificationSettings />}
 
       {!guest && <DeleteAccount />}
@@ -93,6 +96,29 @@ export default function Settings() {
         </T>
       </Section>
     </Screen>
+  );
+}
+
+/** Dark (default), light, or match the phone. The widget and Live Activity stay dark. */
+function AppearanceSettings() {
+  const pref = usePref<AppearancePref>(APPEARANCE_KEY, 'dark', APPEARANCES);
+  return (
+    <Section title="Appearance">
+      <Seg
+        options={[
+          { key: 'dark', label: 'Dark' },
+          { key: 'light', label: 'Light' },
+          { key: 'system', label: 'System' },
+        ]}
+        value={pref}
+        onChange={(k) => {
+          if (k !== pref) setAppearance(k, setPref);
+        }}
+      />
+      <T tone="dim" size="xs">
+        System follows your iPhone&apos;s light or dark setting.
+      </T>
+    </Section>
   );
 }
 
@@ -238,7 +264,7 @@ function KV({ k, v }: { k: string; v?: string }) {
   );
 }
 
-const input = {
+const input = themed(() => ({
   flex: 1,
   height: 44,
   color: c.text,
@@ -248,4 +274,4 @@ const input = {
   borderWidth: 1,
   borderColor: c.border,
   paddingHorizontal: 12,
-} as const;
+}) as const);

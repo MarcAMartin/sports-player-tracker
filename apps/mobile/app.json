@@ -6,13 +6,13 @@
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": "statline",
-    "userInterfaceStyle": "dark",
+    "userInterfaceStyle": "automatic",
     "backgroundColor": "#0A1222",
     "primaryColor": "#2BF5A6",
     "description": "Track your favorite athletes: live box scores, fantasy points, game logs, injuries and betting lines across the NBA, NFL, MLB, NHL, WNBA, college and soccer.",
     "ios": {
       "bundleIdentifier": "com.mystatline.app",
-      "buildNumber": "9",
+      "buildNumber": "10",
       "supportsTablet": false,
       "requireFullScreen": true,
       "config": {
