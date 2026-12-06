@@ -97,3 +97,53 @@ await sharp(Buffer.from(background))
   .toFile(join(store, 'search-results-3840x2560.png'));
 
 console.log('wrote store/search-results-3840x2560.png');
+
+// Product page header (3840 × 1646): three phones rising from the bottom edge, no text, since the
+// App Store draws the app's name and icon over it. The phones sit in the middle so crops keep them.
+const HW = 3840;
+const HH = 1646;
+const headerBg = `
+<svg width="${HW}" height="${HH}" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <radialGradient id="h1" cx="50%" cy="35%" r="50%">
+      <stop offset="0" stop-color="${ACCENT}" stop-opacity="0.25"/><stop offset="1" stop-color="${ACCENT}" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="h2" cx="10%" cy="0%" r="45%">
+      <stop offset="0" stop-color="${ORANGE}" stop-opacity="0.18"/><stop offset="1" stop-color="${ORANGE}" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="h3" cx="92%" cy="100%" r="40%">
+      <stop offset="0" stop-color="${ORANGE}" stop-opacity="0.12"/><stop offset="1" stop-color="${ORANGE}" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="100%" height="100%" fill="${BG}"/>
+  <rect width="100%" height="100%" fill="url(#h1)"/>
+  <rect width="100%" height="100%" fill="url(#h2)"/>
+  <rect width="100%" height="100%" fill="url(#h3)"/>
+</svg>`;
+
+/** A phone placed at (x, y), cropped to what fits inside the header. */
+async function placed(file, h, cx, y) {
+  const p = await phone(file, h);
+  const left = Math.round(cx - p.w / 2);
+  const visible = Math.min(p.h, HH - y);
+  const buf = await sharp(p.buf).extract({ left: 0, top: 0, width: p.w, height: visible }).png().toBuffer();
+  const sh = await sharp(await shadow(p.w, p.h, p.w * 0.12))
+    .extract({ left: 0, top: 0, width: p.w + 200, height: Math.min(p.h + 200, HH - y + 100) })
+    .png()
+    .toBuffer();
+  return [
+    { input: sh, left: left - 100, top: y - 100 },
+    { input: buf, left, top: y },
+  ];
+}
+
+await sharp(Buffer.from(headerBg))
+  .composite([
+    ...(await placed('02-box-score.png', 2100, HW / 2 - 1080, 330)),
+    ...(await placed('04-player-profile.png', 2100, HW / 2 + 1080, 330)),
+    ...(await placed('01-player-watch.png', 2400, HW / 2, 170)),
+  ])
+  .png()
+  .toFile(join(store, 'header-3840x1646.png'));
+
+console.log('wrote store/header-3840x1646.png');
