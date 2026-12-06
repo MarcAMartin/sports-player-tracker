@@ -65,7 +65,7 @@ and CocoaPods; `ios/` and `android/` are generated and git-ignored). CocoaPods f
 cd apps/mobile && LANG=en_US.UTF-8 LC_ALL=en_US.UTF-8 npx expo run:ios
 ```
 
-## TestFlight upload from this Mac (builds 1-5)
+## TestFlight upload from this Mac (builds 1-6)
 
 Needs Xcode signed in to an Apple ID on THE MICKER STUDIOS LLC team (FXLS899JAF). Bump
 `expo.ios.buildNumber` in `app.json` first (each upload needs a new number; build 1 is taken). The
