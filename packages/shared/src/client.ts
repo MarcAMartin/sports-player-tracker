@@ -20,6 +20,7 @@ import type {
   TeamRef,
   WatchlistEntry,
 } from './types';
+import type { PushRegistration } from './notifications';
 
 export interface ApiClientOptions {
   baseUrl: string;
@@ -136,6 +137,10 @@ export function createApiClient({ baseUrl, getToken, onUnauthorized, timeoutMs =
       request<ScheduleGame[]>('/api/public/schedule', { method: 'POST', body: JSON.stringify({ players }) }),
     publicToday: (players: PlayerSummary[], window?: { from: string; to: string }) =>
       request<TodayGame[]>('/api/public/today', { method: 'POST', body: JSON.stringify({ players, ...window }) }),
+
+    /** Register (or update) this device for push alerts; signed-in devices are tied to the account. */
+    registerPush: (body: PushRegistration) => request<{ ok: true }>('/api/push/register', { method: 'POST', body: JSON.stringify(body) }),
+    unregisterPush: (token: string) => request<{ ok: true }>('/api/push/unregister', { method: 'POST', body: JSON.stringify({ token }) }),
 
     auth: {
       signup: (body: { name: string; email: string; password: string }) =>

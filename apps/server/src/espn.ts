@@ -30,7 +30,7 @@ import type {
 } from '@player-radar/shared';
 import { TtlCache } from './cache';
 
-const SITE = 'https://site.api.espn.com/apis/site/v2/sports';
+export const SITE = 'https://site.api.espn.com/apis/site/v2/sports';
 const COMMON = 'https://site.web.api.espn.com/apis/common/v3';
 
 const MINUTE = 60_000;
@@ -65,7 +65,7 @@ async function getJson(url: string): Promise<Json> {
   return res.json();
 }
 
-function cached(url: string, ttlMs: number): Promise<Json> {
+export function cached(url: string, ttlMs: number): Promise<Json> {
   return cache.get(url, ttlMs, () => getJson(url));
 }
 

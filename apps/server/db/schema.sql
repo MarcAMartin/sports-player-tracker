@@ -52,3 +52,19 @@ CREATE TABLE IF NOT EXISTS watchlist (
   KEY idx_watchlist_user_added (user_id, added_at),
   CONSTRAINT fk_watchlist_user FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE
 ) ENGINE=InnoDB;
+
+-- Phones registered for push alerts. Guests' tracked players are stored with the device;
+-- signed-in devices follow their account's watchlist (user_id).
+CREATE TABLE IF NOT EXISTS push_devices (
+  token       VARCHAR(200)  NOT NULL,
+  platform    VARCHAR(16)   NOT NULL,
+  env         VARCHAR(16)   NOT NULL,
+  user_id     CHAR(32)      NULL,
+  prefs       JSON          NOT NULL,
+  players     JSON          NOT NULL,
+  created_at  DATETIME(3)   NOT NULL,
+  updated_at  DATETIME(3)   NOT NULL,
+  PRIMARY KEY (token),
+  KEY idx_push_user (user_id),
+  CONSTRAINT fk_push_user FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE SET NULL
+) ENGINE=InnoDB;

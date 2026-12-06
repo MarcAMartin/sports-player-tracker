@@ -1,0 +1,460 @@
+import path from 'node:path';
+import {
+  DEFAULT_NOTIFICATION_PREFS,
+  fantasyPoints,
+  liveLine,
+  playerKey,
+  type NotificationType,
+  type PlayerSummary,
+  type TodayStatLine,
+} from '@player-radar/shared';
+import type { PushMessage, PushSender } from './apns';
+import { athleteLines, cached, getPlayer, scoreboardDates, SITE } from './espn';
+import type { PushDevice, Storage } from './storage';
+import { JsonFile } from './store';
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+type Json = any;
+
+// ---------------------------------------------------------------- game snapshots
+
+export interface TeamSnap {
+  id: string;
+  abbr: string;
+  score: number;
+  homeAway: 'home' | 'away';
+}
+
+export interface GameSnap {
+  key: string;
+  sport: string;
+  league: string;
+  eventId: string;
+  state: 'pre' | 'in' | 'post';
+  date: string;
+  period: number;
+  /** Regulation periods (4 quarters, 2 halves, 3 periods, 9 innings…). */
+  regulation: number;
+  /** Seconds left in the period (elapsed seconds for soccer). */
+  clock: number;
+  detail: string;
+  broadcast?: string;
+  teams: TeamSnap[];
+  lastPlay?: { id: string; text: string; yards: number; type: string };
+}
+
+const REGULATION: Record<string, number> = { football: 4, basketball: 4, hockey: 3, baseball: 9, soccer: 2 };
+
+export function toSnap(sport: string, league: string, ev: Json): GameSnap {
+  const comp = ev.competitions?.[0] ?? {};
+  const st = ev.status ?? {};
+  const state: GameSnap['state'] = st.type?.state === 'in' ? 'in' : st.type?.state === 'post' ? 'post' : 'pre';
+  const lp = comp.situation?.lastPlay;
+  return {
+    key: `${league}:${ev.id}`,
+    sport,
+    league,
+    eventId: String(ev.id),
+    state,
+    date: ev.date,
+    period: Number(st.period) || 0,
+    regulation: Number(comp.format?.regulation?.periods) || (league === 'mens-college-basketball' ? 2 : (REGULATION[sport] ?? 4)),
+    clock: Number(st.clock) || 0,
+    detail: st.type?.shortDetail ?? st.type?.detail ?? '',
+    broadcast: (comp.broadcasts ?? []).flatMap((b: Json) => b.names ?? []).join(', ') || undefined,
+    teams: (comp.competitors ?? [])
+      .map((c: Json) => ({
+        id: String(c.team?.id ?? c.id),
+        abbr: c.team?.abbreviation ?? c.team?.shortDisplayName ?? '',
+        score: Number(c.score?.value ?? c.score) || 0,
+        homeAway: c.homeAway === 'home' ? 'home' : 'away',
+      }))
+      .sort((a: TeamSnap, b: TeamSnap) => (a.homeAway === b.homeAway ? 0 : a.homeAway === 'away' ? -1 : 1)),
+    lastPlay: lp?.id ? { id: String(lp.id), text: String(lp.text ?? ''), yards: Number(lp.statYardage) || 0, type: String(lp.type?.text ?? '') } : undefined,
+  };
+}
+
+/** "TEX 17, UGA 27" (away first). */
+export const scoreLine = (g: GameSnap) => g.teams.map((t) => `${t.abbr} ${t.score}`).join(', ');
+const matchup = (g: GameSnap) => g.teams.map((t) => t.abbr).join(' @ ');
+const margin = (g: GameSnap) => (g.teams.length === 2 ? Math.abs(g.teams[0].score - g.teams[1].score) : Infinity);
+const leader = (g: GameSnap) => (g.teams.length !== 2 || g.teams[0].score === g.teams[1].score ? null : g.teams[0].score > g.teams[1].score ? g.teams[0] : g.teams[1]);
+
+/** Late in the game: the last few minutes of regulation (or the 8th inning on, or the 75th minute on). */
+export function isLate(g: GameSnap): boolean {
+  if (g.state !== 'in') return false;
+  if (g.period > g.regulation) return true;
+  if (g.period < g.regulation - (g.sport === 'baseball' ? 1 : 0)) return false;
+  switch (g.sport) {
+    case 'football':
+    case 'hockey':
+      return g.clock <= 300;
+    case 'basketball':
+      return g.clock <= 180;
+    case 'baseball':
+      return true;
+    case 'soccer':
+      return g.clock >= 75 * 60;
+    default:
+      return false;
+  }
+}
+
+const CLOSE: Record<string, number> = { football: 8, basketball: 5, hockey: 1, baseball: 2, soccer: 1 };
+
+export interface Alert {
+  /** Unique within the game, e.g. "close" or "score:4432:passing TD:2". */
+  key: string;
+  type: NotificationType;
+  title: string;
+  body: string;
+  collapse?: boolean;
+}
+
+/** Game-level alerts from one snapshot to the next (`prev` is undefined the first time we see a game). */
+export function gameAlerts(prev: GameSnap | undefined, cur: GameSnap, players: PlayerSummary[], now = Date.now()): Alert[] {
+  const out: Alert[] = [];
+  const who = players.length === 1 ? players[0].name : `${players[0]?.name ?? 'Your players'} & ${players.length - 1} more`;
+  const start = Date.parse(cur.date);
+
+  if (cur.state === 'pre' && start - now <= 15 * 60_000 && start - now > -5 * 60_000) {
+    const time = new Date(start).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', timeZone: 'America/New_York' });
+    out.push({
+      key: 'start',
+      type: 'gameStart',
+      title: `${who} plays soon`,
+      body: `${matchup(cur)} starts at ${time} ET${cur.broadcast ? ` on ${cur.broadcast}` : ''}`,
+    });
+  }
+
+  if (cur.state === 'in') {
+    const close = margin(cur) <= (CLOSE[cur.sport] ?? 3);
+    if (isLate(cur) && close && cur.period <= cur.regulation) {
+      out.push({ key: 'close', type: 'closeGame', title: `Close game: ${matchup(cur)}`, body: `${scoreLine(cur)} · ${cur.detail} · ${who}`, collapse: true });
+    }
+    if (prev && prev.period <= prev.regulation && cur.period > cur.regulation) {
+      const what = cur.sport === 'baseball' ? 'Extra innings' : cur.sport === 'soccer' ? 'Extra time' : 'Overtime';
+      out.push({ key: 'ot', type: 'closeGame', title: `${what}: ${matchup(cur)}`, body: `${scoreLine(cur)} · ${who}` });
+    }
+    // A late score that ties it or changes who leads.
+    if (prev && prev.state === 'in' && isLate(cur) && scoreLine(prev) !== scoreLine(cur)) {
+      const before = leader(prev);
+      const after = leader(cur);
+      if (!after && before) {
+        out.push({ key: `tie:${scoreLine(cur)}`, type: 'bigPlay', title: `Tied up: ${matchup(cur)}`, body: `${scoreLine(cur)} · ${cur.detail}` });
+      } else if (after && after.id !== before?.id) {
+        out.push({ key: `lead:${scoreLine(cur)}`, type: 'bigPlay', title: `${after.abbr} takes the lead!`, body: `${scoreLine(cur)} · ${cur.detail}` });
+      }
+    }
+    // Football: a 40+ yard play.
+    const lp = cur.lastPlay;
+    if (prev && cur.sport === 'football' && lp && lp.id !== prev.lastPlay?.id && lp.yards >= 40 && !/penalty/i.test(lp.type)) {
+      out.push({ key: `play:${lp.id}`, type: 'bigPlay', title: `${lp.yards}-yard play: ${matchup(cur)}`, body: `${lp.text.slice(0, 140)} · ${scoreLine(cur)}` });
+    }
+  }
+
+  if (prev && prev.state === 'in' && cur.state === 'post') {
+    const w = leader(cur);
+    out.push({ key: 'final', type: 'final', title: `Final: ${scoreLine(cur)}`, body: w ? `${w.abbr} wins${cur.detail && cur.detail !== 'Final' ? ` (${cur.detail})` : ''}` : 'Final' });
+  }
+  return out;
+}
+
+// ---------------------------------------------------------------- player stats
+
+export type StatMap = Record<string, number>;
+
+/** "passing:TD" → 2, ":PTS" → 31 … (category lower-cased, '' when there's one category). */
+export function statMap(lines: TodayStatLine[]): StatMap {
+  const m: StatMap = {};
+  for (const l of lines) {
+    const cat = (l.category ?? '').toLowerCase();
+    l.labels.forEach((label, i) => {
+      const n = Number(l.values[i]);
+      if (!Number.isNaN(n)) m[`${cat}:${label}`] = n;
+    });
+  }
+  return m;
+}
+
+const get = (m: StatMap, label: string, cat?: string) => {
+  if (cat) return Object.entries(m).find(([k]) => k.startsWith(cat) && k.endsWith(`:${label}`))?.[1] ?? 0;
+  return Object.entries(m).find(([k]) => k.endsWith(`:${label}`))?.[1] ?? 0;
+};
+
+interface ScoreStat {
+  id: string;
+  /** "rushing touchdown" */
+  what: string;
+  /** Title word: "Touchdown", "Goal", "Home run" */
+  headline: string;
+  value: (m: StatMap) => number;
+}
+
+const SCORING: Record<string, ScoreStat[]> = {
+  football: [
+    { id: 'passTD', what: 'passing touchdown', headline: 'Touchdown pass', value: (m) => get(m, 'TD', 'passing') },
+    { id: 'rushTD', what: 'rushing touchdown', headline: 'Touchdown', value: (m) => get(m, 'TD', 'rushing') },
+    { id: 'recTD', what: 'receiving touchdown', headline: 'Touchdown', value: (m) => get(m, 'TD', 'receiving') },
+    { id: 'retTD', what: 'return touchdown', headline: 'Touchdown', value: (m) => get(m, 'TD', 'kickreturns') + get(m, 'TD', 'puntreturns') + get(m, 'TD', 'interceptions') },
+  ],
+  hockey: [{ id: 'G', what: 'goal', headline: 'Goal', value: (m) => get(m, 'G') }],
+  soccer: [{ id: 'G', what: 'goal', headline: 'Goal', value: (m) => get(m, 'G') || get(m, 'TG') }],
+  baseball: [{ id: 'HR', what: 'home run', headline: 'Home run', value: (m) => get(m, 'HR', 'batting') }],
+};
+
+interface Milestone {
+  id: string;
+  text: string;
+  hit: (m: StatMap) => boolean;
+}
+
+const tens = (m: StatMap) => ['PTS', 'REB', 'AST', 'STL', 'BLK'].filter((l) => get(m, l) >= 10).length;
+const steps = (id: string, label: string, noun: string, values: number[], cat?: string): Milestone[] =>
+  values.map((v) => ({ id: `${id}${v}`, text: `${v} ${noun}`, hit: (m) => get(m, label, cat) >= v }));
+
+const MILESTONES: Record<string, Milestone[]> = {
+  basketball: [
+    ...steps('pts', 'PTS', 'points', [25, 30, 40, 50]),
+    ...steps('reb', 'REB', 'rebounds', [15, 20]),
+    ...steps('ast', 'AST', 'assists', [10, 15]),
+    { id: 'dd', text: 'a double-double', hit: (m) => tens(m) >= 2 },
+    { id: 'td', text: 'a triple-double', hit: (m) => tens(m) >= 3 },
+  ],
+  football: [
+    ...steps('pyd', 'YDS', 'passing yards', [300, 400], 'passing'),
+    ...steps('ryd', 'YDS', 'rushing yards', [100, 150, 200], 'rushing'),
+    ...steps('reyd', 'YDS', 'receiving yards', [100, 150, 200], 'receiving'),
+    { id: 'td3', text: '3 touchdowns', hit: (m) => get(m, 'TD', 'passing') + get(m, 'TD', 'rushing') + get(m, 'TD', 'receiving') >= 3 },
+  ],
+  hockey: [
+    { id: 'hat', text: 'a hat trick', hit: (m) => get(m, 'G') >= 3 },
+    { id: 'pts3', text: '3 points', hit: (m) => get(m, 'G') + get(m, 'A') >= 3 },
+  ],
+  soccer: [
+    { id: 'brace', text: 'two goals', hit: (m) => (get(m, 'G') || get(m, 'TG')) >= 2 },
+    { id: 'hat', text: 'a hat trick', hit: (m) => (get(m, 'G') || get(m, 'TG')) >= 3 },
+  ],
+  baseball: [
+    ...steps('h', 'H', 'hits', [3, 4], 'batting'),
+    ...steps('hr', 'HR', 'home runs', [2, 3], 'batting'),
+    ...steps('rbi', 'RBI', 'RBIs', [4, 6], 'batting'),
+    ...steps('k', 'K', 'strikeouts', [10, 13], 'pitching'),
+  ],
+};
+
+/** "16/29 C/ATT · 163 YDS · 1 TD" from a player's lines (first category). */
+export function shortLine(lines: TodayStatLine[]): string {
+  const l = lines[0];
+  if (!l) return '';
+  return liveLine(l.labels, l.values, 4)
+    .map((s) => `${s.value} ${s.label}`)
+    .join(' · ');
+}
+
+/** Player-level alerts between two stat snapshots of the same game. */
+export function playerAlerts(player: PlayerSummary, g: GameSnap, prev: StatMap | undefined, cur: StatMap, lines: TodayStatLine[]): Alert[] {
+  if (!prev) return [];
+  const out: Alert[] = [];
+  const pid = player.id;
+  for (const s of SCORING[g.sport] ?? []) {
+    const before = s.value(prev);
+    const now = s.value(cur);
+    for (let n = before + 1; n <= now; n++) {
+      out.push({
+        key: `score:${pid}:${s.id}:${n}`,
+        type: 'playerScore',
+        title: `${s.headline}, ${player.name}!`,
+        body: `${n > 1 ? `${ordinal(n)} ${s.what} of the game` : capital(s.what)} · ${scoreLine(g)} · ${g.detail}`,
+      });
+    }
+  }
+  for (const m of MILESTONES[g.sport] ?? []) {
+    if (m.hit(cur) && !m.hit(prev)) {
+      out.push({ key: `ms:${pid}:${m.id}`, type: 'milestone', title: `${player.name}: ${m.text}`, body: `${shortLine(lines)} · ${scoreLine(g)} · ${g.detail}` });
+    }
+  }
+  return out;
+}
+
+/** The final-score alert, with the tracked player's line (and fantasy points for football). */
+export function finalBody(g: GameSnap, player: PlayerSummary | undefined, lines: TodayStatLine[] | undefined): string {
+  const w = leader(g);
+  const result = w ? `${w.abbr} wins` : 'Final';
+  if (!player || !lines?.length) return result;
+  const fp = g.sport === 'football' ? fantasyPoints(lines) : undefined;
+  return `${player.name}: ${shortLine(lines)}${fp ? ` · ${fp.ppr.toFixed(1)} PPR` : ''}`;
+}
+
+const capital = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
+const ordinal = (n: number) => `${n}${n % 10 === 1 && n % 100 !== 11 ? 'st' : n % 10 === 2 && n % 100 !== 12 ? 'nd' : n % 10 === 3 && n % 100 !== 13 ? 'rd' : 'th'}`;
+
+// ---------------------------------------------------------------- the worker
+
+interface Watcher {
+  device: PushDevice;
+  players: PlayerSummary[];
+}
+
+export interface AlertWorker {
+  tick(): Promise<void>;
+  stop(): void;
+}
+
+/**
+ * Every `intervalMs`, looks at today's games for every registered device's players and pushes
+ * what changed. Diff-based alerts (scores, plays, milestones) need two looks at a game, so a
+ * restart never replays old events; sent alerts are remembered on disk for three days.
+ */
+export function startAlertWorker({
+  storage,
+  sender,
+  dataDir,
+  intervalMs = 30_000,
+  log = console.log,
+}: {
+  storage: Storage;
+  sender: PushSender;
+  dataDir: string;
+  intervalMs?: number;
+  log?: (msg: string) => void;
+}): AlertWorker {
+  const games = new Map<string, { snap: GameSnap; seen: number }>();
+  const stats = new Map<string, StatMap>();
+  const teams = new Map<string, { teamId?: string; at: number }>();
+  const sent = new JsonFile<Record<string, number>>(path.join(dataDir, 'push-sent.json'), () => ({}));
+  let running = false;
+
+  async function teamOf(p: PlayerSummary): Promise<string | undefined> {
+    const k = playerKey(p);
+    const hit = teams.get(k);
+    if (hit && Date.now() - hit.at < 6 * 3600_000) return hit.teamId;
+    const detail = await getPlayer(p.sport, p.league, p.id).catch(() => null);
+    const teamId = detail?.team?.id ?? p.team?.id;
+    teams.set(k, { teamId, at: Date.now() });
+    return teamId;
+  }
+
+  async function deliver(w: Watcher, g: GameSnap, a: Alert) {
+    const prefs = { ...DEFAULT_NOTIFICATION_PREFS, ...w.device.prefs };
+    if (!prefs[a.type]) return;
+    const book = await sent.read();
+    const id = `${w.device.token}|${g.key}|${a.key}`;
+    if (book[id]) return;
+    book[id] = Date.now();
+    await sent.write(book);
+    const msg: PushMessage = {
+      title: a.title,
+      body: a.body,
+      threadId: g.key,
+      collapseId: a.collapse ? `${g.key}:${a.key}` : undefined,
+      data: { type: a.type, path: `/game/${g.sport}/${g.league}/${g.eventId}` },
+    };
+    const res = await sender.send(w.device.env, w.device.token, msg);
+    if (res.gone) {
+      log(`push: forgetting dead token ${w.device.token.slice(0, 8)}… (${res.reason})`);
+      await storage.push.remove(w.device.token);
+    } else if (!res.ok) {
+      log(`push: APNs ${res.status} ${res.reason ?? ''} for ${w.device.token.slice(0, 8)}…`);
+    }
+  }
+
+  async function tick() {
+    if (running) return;
+    running = true;
+    try {
+      const devices = await storage.push.list();
+      if (!devices.length) return;
+      const watchers: Watcher[] = await Promise.all(
+        devices.map(async (device) => ({
+          device,
+          players: device.userId ? await storage.watchlists.list(device.userId).catch(() => []) : device.players,
+        })),
+      );
+
+      // league → teamId → (players, watchers)
+      const byLeague = new Map<string, { sport: string; teams: Map<string, { players: Map<string, PlayerSummary>; watchers: Map<Watcher, PlayerSummary[]> }> }>();
+      for (const w of watchers) {
+        for (const p of w.players) {
+          const teamId = await teamOf(p);
+          if (!teamId) continue;
+          const L = byLeague.get(p.league) ?? { sport: p.sport, teams: new Map() };
+          byLeague.set(p.league, L);
+          const T = L.teams.get(teamId) ?? { players: new Map(), watchers: new Map() };
+          L.teams.set(teamId, T);
+          T.players.set(playerKey(p), p);
+          T.watchers.set(w, [...(T.watchers.get(w) ?? []), p]);
+        }
+      }
+
+      const now = Date.now();
+      for (const [league, L] of byLeague) {
+        const dates = scoreboardDates(new Date(now - 12 * 3600_000), new Date(now + 3600_000));
+        const boards = await Promise.all(
+          dates.map((d) => cached(`${SITE}/${encodeURIComponent(L.sport)}/${encodeURIComponent(league)}/scoreboard?dates=${d}`, 30_000).catch(() => null)),
+        );
+        const events = new Map<string, Json>();
+        for (const b of boards) for (const e of b?.events ?? []) events.set(String(e.id), e);
+
+        for (const ev of events.values()) {
+          const cur = toSnap(L.sport, league, ev);
+          const inGame = cur.teams.map((t) => L.teams.get(t.id)).filter((t): t is NonNullable<typeof t> => !!t);
+          if (!inGame.length) continue;
+          const prev = games.get(cur.key)?.snap;
+          games.set(cur.key, { snap: cur, seen: now });
+
+          // Who's watching this game, and for which of their players.
+          const viewers = new Map<Watcher, PlayerSummary[]>();
+          for (const t of inGame) for (const [w, ps] of t.watchers) viewers.set(w, [...(viewers.get(w) ?? []), ...ps]);
+
+          // Box-score lines for the tracked players while (or just after) they play.
+          const lines = new Map<string, TodayStatLine[]>();
+          if (cur.state !== 'pre') {
+            const summary = await cached(
+              `${SITE}/${encodeURIComponent(L.sport)}/${encodeURIComponent(league)}/summary?event=${encodeURIComponent(cur.eventId)}`,
+              cur.state === 'in' ? 15_000 : 10 * 60_000,
+            ).catch(() => null);
+            if (summary) for (const t of inGame) for (const p of t.players.values()) lines.set(playerKey(p), athleteLines(summary, p.id).stats);
+          }
+
+          const playerLevel = new Map<string, Alert[]>();
+          for (const t of inGame) {
+            for (const p of t.players.values()) {
+              const k = playerKey(p);
+              const l = lines.get(k);
+              if (!l) continue;
+              const sk = `${cur.key}|${k}`;
+              const m = statMap(l);
+              playerLevel.set(k, playerAlerts(p, cur, stats.get(sk), m, l));
+              stats.set(sk, m);
+            }
+          }
+
+          for (const [w, ps] of viewers) {
+            const game = gameAlerts(prev, cur, ps, now).map((a) =>
+              a.type === 'final' ? { ...a, body: finalBody(cur, ps[0], lines.get(playerKey(ps[0]))) } : a,
+            );
+            const mine = ps.flatMap((p) => playerLevel.get(playerKey(p)) ?? []);
+            for (const a of [...game, ...mine]) await deliver(w, cur, a);
+          }
+        }
+      }
+
+      // Forget games not seen for a day and alerts older than three days.
+      for (const [k, v] of games) if (now - v.seen > 24 * 3600_000) games.delete(k);
+      for (const k of stats.keys()) if (!games.has(k.split('|')[0])) stats.delete(k);
+      const book = await sent.read();
+      const fresh = Object.fromEntries(Object.entries(book).filter(([, t]) => now - t < 3 * 24 * 3600_000));
+      if (Object.keys(fresh).length !== Object.keys(book).length) await sent.write(fresh);
+    } catch (err) {
+      log(`push: alert check failed: ${(err as Error).message}`);
+    } finally {
+      running = false;
+    }
+  }
+
+  const timer = setInterval(() => void tick(), intervalMs);
+  timer.unref();
+  void tick();
+  return { tick, stop: () => clearInterval(timer) };
+}

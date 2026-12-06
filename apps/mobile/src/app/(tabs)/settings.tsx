@@ -1,12 +1,14 @@
 import { router } from 'expo-router';
 import * as WebBrowser from 'expo-web-browser';
 import { useState } from 'react';
-import { Alert, TextInput, View } from 'react-native';
+import { Alert, Linking, Platform, Switch, TextInput, View } from 'react-native';
 import Constants from 'expo-constants';
+import { NOTIFICATION_TYPES } from '@player-radar/shared';
 import { useAuth, useWatchlist } from '@player-radar/shared/react';
 import { Screen } from '@/components/screen';
 import { Button, Row, s, T } from '@/components/ui';
 import { api, clearDeviceData } from '@/lib/api';
+import { askPermission, setNotificationPref, useNotificationPrefs, usePermission } from '@/lib/notifications';
 import { c } from '@/lib/theme';
 
 const SITE = 'https://www.mystatline.com';
@@ -74,6 +76,8 @@ export default function Settings() {
         </Section>
       )}
 
+      {Platform.OS === 'ios' && <NotificationSettings />}
+
       {!guest && <DeleteAccount />}
 
       <Section title="About">
@@ -89,6 +93,49 @@ export default function Settings() {
         </T>
       </Section>
     </Screen>
+  );
+}
+
+/** One switch per kind of alert; iOS-level permission comes first. */
+function NotificationSettings() {
+  const prefs = useNotificationPrefs();
+  const [permission, setPermission] = usePermission();
+  const off = permission !== 'granted';
+  return (
+    <Section title="Notifications">
+      <T tone="muted" size="sm">
+        Alerts about the players you track and their games.
+      </T>
+      {permission === 'denied' ? (
+        <>
+          <T tone="warn" size="sm">
+            Notifications are turned off for StatLine in iOS Settings.
+          </T>
+          <Button title="Open iOS Settings" size="sm" onPress={() => Linking.openSettings()} />
+        </>
+      ) : permission === 'undetermined' ? (
+        <Button title="Turn on notifications" kind="primary" size="sm" onPress={() => askPermission().then(setPermission)} />
+      ) : null}
+      {NOTIFICATION_TYPES.map((t) => (
+        <Row key={t.key} style={{ justifyContent: 'space-between', gap: 12, opacity: off ? 0.5 : 1 }}>
+          <View style={{ flex: 1, gap: 2 }}>
+            <T size="sm" bold>
+              {t.label}
+            </T>
+            <T size="xs" tone="muted">
+              {t.description}
+            </T>
+          </View>
+          <Switch
+            value={prefs[t.key]}
+            disabled={off}
+            onValueChange={(on) => setNotificationPref(t.key, on)}
+            trackColor={{ true: c.accent, false: c.sunken }}
+            accessibilityLabel={t.label}
+          />
+        </Row>
+      ))}
+    </Section>
   );
 }
 

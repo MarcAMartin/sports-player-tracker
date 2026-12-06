@@ -87,6 +87,7 @@ class RateLimiter {
 export interface Auth {
   router: Router;
   requireUser: (req: Request, res: Response, next: NextFunction) => Promise<void>;
+  optionalUser: (req: Request, res: Response, next: NextFunction) => Promise<void>;
 }
 
 export function createAuth({ users, sessions }: Storage, mailer: Mailer): Auth {
@@ -245,6 +246,12 @@ export function createAuth({ users, sessions }: Storage, mailer: Mailer): Auth {
     next();
   }
 
+  /** Like requireUser, but a missing or expired token just leaves req.user unset. */
+  async function optionalUser(req: Request, res: Response, next: NextFunction) {
+    if (!req.headers.authorization?.startsWith('Bearer ')) return next();
+    await requireUser(req, res, (err?: unknown) => (err instanceof HttpError && err.status === 401 ? next() : next(err)));
+  }
+
   router.get('/me', requireUser, (req, res) => {
     res.json(req.user);
   });
@@ -276,5 +283,5 @@ export function createAuth({ users, sessions }: Storage, mailer: Mailer): Auth {
     res.json({ ok: true });
   });
 
-  return { router, requireUser };
+  return { router, requireUser, optionalUser };
 }

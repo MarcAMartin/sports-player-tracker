@@ -5,8 +5,9 @@ import { StatusBar } from 'expo-status-bar';
 import { useEffect, type ReactNode } from 'react';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
-import { AuthProvider, WatchlistProvider, useAuth } from '@player-radar/shared/react';
+import { AuthProvider, WatchlistProvider, useAuth, useWatchlist } from '@player-radar/shared/react';
 import { api, guestWatchlist, session, sessionStorage } from '@/lib/api';
+import { unregisterPush, usePushRegistration } from '@/lib/notifications';
 import { c } from '@/lib/theme';
 
 void SplashScreen.preventAutoHideAsync().catch(() => {});
@@ -41,6 +42,8 @@ function Gate() {
   const { status, user } = useAuth();
   useEffect(() => {
     if (status !== 'loading') void SplashScreen.hideAsync().catch(() => {});
+    // Back at the login screen: this phone shouldn't keep getting the last account's alerts.
+    if (status === 'signedOut') void unregisterPush();
   }, [status]);
   if (status === 'loading') return null;
   return (
@@ -75,6 +78,15 @@ function Lists({ children }: { children: ReactNode }) {
   return (
     <WatchlistProvider api={api} local={status === 'guest' ? guestWatchlist : undefined} carryOver={status === 'signedIn' ? guestWatchlist : undefined}>
       {children}
+      {status !== 'signedOut' && <Push />}
     </WatchlistProvider>
   );
+}
+
+/** Asks for notification permission on launch and keeps this phone registered for alerts. */
+function Push() {
+  const { status } = useAuth();
+  const { entries } = useWatchlist();
+  usePushRegistration({ signedIn: status === 'signedIn', guestPlayers: entries });
+  return null;
 }

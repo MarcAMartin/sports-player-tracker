@@ -12,7 +12,7 @@ export default function PrivacyPage() {
 
       <h2>The short version</h2>
       <ul>
-        <li>You can use StatLine without an account. Guests&apos; tracked players stay on their own device.</li>
+        <li>You can use StatLine without an account. Guests&apos; tracked players stay on their own device (unless you turn on alerts; see below).</li>
         <li>With a free account we store your name, email address, password (hashed) and the players you track, so your list follows you to every device.</li>
         <li>No ads, no analytics or tracking tools, and we never sell or share your data.</li>
         <li>You can delete your account and everything in it at any time, in the app or on the website.</li>
@@ -24,6 +24,13 @@ export default function PrivacyPage() {
         The players you track are saved on your device only. To show their stats, your device sends that list of
         players to our server with each request; we use it to answer the request and don&apos;t store it.
       </p>
+      <h3>Notifications (iPhone app, optional)</h3>
+      <p>
+        If you allow notifications, we store your device&apos;s push token (a random address Apple gives the app for
+        delivering alerts), which alert types you&apos;ve switched on and, for guests, the list of players you track,
+        so our server knows which games to watch for you. Signed-in devices are linked to your account. Turning
+        notifications off in iOS Settings stops alerts; signing out or deleting your account removes the token.
+      </p>
       <h3>With an account</h3>
       <ul>
         <li><strong>Name and email address</strong>, to identify your account and send you sign-in and password-reset codes.</li>
@@ -32,8 +39,8 @@ export default function PrivacyPage() {
         <li><strong>Your tracked players</strong> (player, team and when you added them).</li>
       </ul>
       <p>
-        We don&apos;t collect your location, contacts, photos, device identifiers, advertising IDs or payment
-        details. The app asks for no device permissions.
+        We don&apos;t collect your location, contacts, photos, advertising IDs or payment details. The only device
+        permission the app asks for is notifications, and only to send the alerts you choose.
       </p>
 
       <h2>How we use it</h2>
@@ -46,6 +53,7 @@ export default function PrivacyPage() {
       <h2>Who else handles it</h2>
       <ul>
         <li><strong>Email delivery</strong>: sign-in and reset codes are sent through our email provider (Resend).</li>
+        <li><strong>Push delivery</strong>: alerts go through Apple Push Notification service, which receives the push token and the alert text.</li>
         <li><strong>Hosting</strong>: the website is served by Vercel and our API runs behind Cloudflare, which pass requests through to us.</li>
         <li>
           <strong>Sports data</strong>: scores, stats, schedules and odds come from ESPN&apos;s public data feeds. Our

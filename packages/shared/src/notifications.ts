@@ -1,0 +1,37 @@
+import type { PlayerSummary } from './types';
+
+/** The kinds of push alerts StatLine sends. Each one can be switched off in Settings. */
+export const NOTIFICATION_TYPES = [
+  { key: 'gameStart', label: 'Game about to start', description: '15 minutes before a game with one of your players' },
+  { key: 'playerScore', label: 'Your player scores', description: 'Touchdowns, goals and home runs by players you track' },
+  { key: 'milestone', label: 'Big stat lines', description: '30-point games, 100-yard days, double-doubles, hat tricks…' },
+  { key: 'bigPlay', label: 'Huge plays', description: 'Long plays and late go-ahead or tying scores' },
+  { key: 'closeGame', label: 'Close games', description: 'A tight finish or overtime in your players’ games' },
+  { key: 'final', label: 'Final scores', description: 'The result and your player’s stat line when a game ends' },
+] as const;
+
+export type NotificationType = (typeof NOTIFICATION_TYPES)[number]['key'];
+export type NotificationPrefs = Record<NotificationType, boolean>;
+
+export const DEFAULT_NOTIFICATION_PREFS: NotificationPrefs = Object.fromEntries(
+  NOTIFICATION_TYPES.map((t) => [t.key, true]),
+) as NotificationPrefs;
+
+/** What the app sends to register (or update) this device for push alerts. */
+export interface PushRegistration {
+  /** The APNs (iOS) or FCM (Android) device token. */
+  token: string;
+  platform: 'ios' | 'android';
+  /** APNs environment: 'sandbox' for development builds, 'production' for TestFlight and the App Store. */
+  env: 'sandbox' | 'production';
+  prefs: NotificationPrefs;
+  /** The tracked players (guests). Signed-in devices use the account's watchlist instead. */
+  players: PlayerSummary[];
+}
+
+/** The data payload on every StatLine push, used to open the right screen on tap. */
+export interface PushData {
+  type: NotificationType;
+  /** An app path, e.g. /game/football/college-football/401... */
+  path?: string;
+}

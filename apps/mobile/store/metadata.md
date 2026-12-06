@@ -82,7 +82,7 @@ Data collection: **Yes**. Tracking: **No** (no ads, no analytics SDKs, no data s
 | User content → Other user content (the list of players you track) | Yes (accounts only) | Yes | No | App functionality |
 | Identifiers, location, usage data, diagnostics, purchases | No | | | |
 
-Guests: the tracked list stays on the device and is only sent to the server to load stats; nothing is stored on the server for guests.
+Guests: the tracked list stays on the device and is only sent to the server to load stats. If a guest allows notifications, the server keeps that list with the device's push token so it can send alerts (still covered by "Other user content"). Apple doesn't count an APNs push token as a "Device ID", so no identifier is declared.
 
 These answers match `ios.privacyManifests` in `app.json` (email, name, other user content; no tracking).
 
@@ -96,8 +96,8 @@ These answers match `ios.privacyManifests` in `app.json` (email, name, other use
 
 ## Permissions
 
-None. The app asks for no runtime permissions (no notifications, location, camera, contacts or photos), so there are no iOS usage-description strings. Android blocks storage, overlay and microphone permissions in `app.json`.
-If scoring-alert push notifications are added later: add `expo-notifications`, use `assets/images/notification-icon.png` as its Android icon, and update both privacy forms.
+- **Notifications** (iOS): asked once on first launch with Apple's standard prompt. iOS has no usage-description string for notifications, so there's nothing to write in Info.plist; what push needs is the `aps-environment` entitlement (added by the `expo-notifications` plugin) and the Push Notifications capability on the App ID. Each alert type can be switched off in Settings → Notifications.
+- No other permissions: no location, camera, contacts, photos or Face ID (the unused `NSFaceIDUsageDescription` from `expo-secure-store` is turned off with `faceIDPermission: false`). Android blocks storage, overlay and microphone permissions in `app.json`.
 
 ## Review notes (paste into App Review information)
 

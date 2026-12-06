@@ -1,6 +1,6 @@
 import cors from 'cors';
 import express, { type NextFunction, type Request, type Response } from 'express';
-import { LEAGUES, findLeague, type FeedCard, type PlayerSummary, type ScheduleGame, type TimelineEvent, type TodayGame } from '@player-radar/shared';
+import { DEFAULT_NOTIFICATION_PREFS, LEAGUES, NOTIFICATION_TYPES, findLeague, type FeedCard, type PlayerSummary, type ScheduleGame, type TimelineEvent, type TodayGame } from '@player-radar/shared';
 import { createAuth } from './auth';
 import { HttpError } from './errors';
 import { UpstreamError, getBoxScore, getGameLog, getPlayer, getRoster, getGameLines, getGamesInWindow, getGameDays, getInjuries, getScoreboard, getTeams, getUpcomingGames, searchPlayers } from './espn';
@@ -338,6 +338,27 @@ export function createApp({ dataDir, storage = createFileStorage(dataDir), corsO
 
   app.post('/api/public/schedule', guestLimiter, async (req, res) => {
     res.json(await buildSchedule(playersFromBody(req.body)));
+  });
+
+  // ---- Push alerts: any device (guest or signed in) can register its APNs token.
+  app.post('/api/push/register', guestLimiter, auth.optionalUser, async (req, res) => {
+    const b = (req.body ?? {}) as Record<string, unknown>;
+    const token = typeof b.token === 'string' ? b.token.trim() : '';
+    if (!/^[A-Za-z0-9:_-]{32,200}$/.test(token)) throw new HttpError(400, 'A valid device token is required');
+    const platform = b.platform === 'android' ? 'android' : 'ios';
+    const env = b.env === 'sandbox' ? 'sandbox' : 'production';
+    const rawPrefs = (b.prefs ?? {}) as Record<string, unknown>;
+    const prefs = { ...DEFAULT_NOTIFICATION_PREFS };
+    for (const t of NOTIFICATION_TYPES) if (typeof rawPrefs[t.key] === 'boolean') prefs[t.key] = rawPrefs[t.key] as boolean;
+    // Signed-in devices follow the account's watchlist; guests send theirs.
+    const players = req.user ? [] : playersFromBody({ players: b.players ?? [] });
+    await storage.push.upsert({ token, platform, env, userId: req.user?.id, prefs, players, updatedAt: new Date().toISOString() });
+    res.json({ ok: true });
+  });
+  app.post('/api/push/unregister', guestLimiter, async (req, res) => {
+    const token = typeof req.body?.token === 'string' ? req.body.token : '';
+    if (token) await storage.push.remove(token);
+    res.json({ ok: true });
   });
 
   // ---- Account watchlist: needs a signed-in user.

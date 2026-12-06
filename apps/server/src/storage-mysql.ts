@@ -1,6 +1,6 @@
 import mysql, { type Pool, type ResultSetHeader, type RowDataPacket } from 'mysql2/promise';
 import type { WatchlistEntry } from '@player-radar/shared';
-import type { SessionStore, Storage, StoredSession, StoredUser, UserStore, WatchlistStore } from './storage';
+import type { PushDevice, PushStore, SessionStore, Storage, StoredSession, StoredUser, UserStore, WatchlistStore } from './storage';
 
 interface UserRow extends RowDataPacket {
   id: string;
@@ -34,7 +34,28 @@ interface WatchRow extends RowDataPacket {
   added_at: Date;
 }
 
+interface PushRow extends RowDataPacket {
+  token: string;
+  platform: 'ios' | 'android';
+  env: 'sandbox' | 'production';
+  user_id: string | null;
+  prefs: unknown;
+  players: unknown;
+  updated_at: Date;
+}
+
 const opt = (v: string | null) => v ?? undefined;
+const json = <T>(v: unknown, fallback: T): T => {
+  if (v == null) return fallback;
+  if (typeof v === 'string') {
+    try {
+      return JSON.parse(v) as T;
+    } catch {
+      return fallback;
+    }
+  }
+  return v as T;
+};
 
 const toUser = (r: UserRow): StoredUser => ({
   id: r.id,
@@ -187,14 +208,44 @@ export function createMysqlStorage(databaseUrl: string): Storage & { check(): Pr
     },
   };
 
+  const push: PushStore = {
+    async upsert(d) {
+      await pool.execute(
+        `INSERT INTO push_devices (token, platform, env, user_id, prefs, players, created_at, updated_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+         ON DUPLICATE KEY UPDATE platform = VALUES(platform), env = VALUES(env), user_id = VALUES(user_id),
+           prefs = VALUES(prefs), players = VALUES(players), updated_at = VALUES(updated_at)`,
+        [d.token, d.platform, d.env, d.userId ?? null, JSON.stringify(d.prefs), JSON.stringify(d.players), new Date(), new Date(d.updatedAt)],
+      );
+    },
+    async remove(token) {
+      await pool.execute('DELETE FROM push_devices WHERE token = ?', [token]);
+    },
+    async list() {
+      const [rows] = await pool.query<PushRow[]>('SELECT * FROM push_devices');
+      return rows.map(
+        (r): PushDevice => ({
+          token: r.token,
+          platform: r.platform,
+          env: r.env,
+          userId: opt(r.user_id),
+          prefs: json(r.prefs, {} as PushDevice['prefs']),
+          players: json(r.players, []),
+          updatedAt: r.updated_at.toISOString(),
+        }),
+      );
+    },
+  };
+
   return {
     kind: 'mysql',
     users,
     sessions,
     watchlists,
+    push,
     /** Fails fast at startup if the database or a table is missing. */
     async check() {
-      for (const t of ['users', 'sessions', 'watchlist']) await pool.query(`SELECT 1 FROM \`${t}\` LIMIT 1`);
+      for (const t of ['users', 'sessions', 'watchlist', 'push_devices']) await pool.query(`SELECT 1 FROM \`${t}\` LIMIT 1`);
     },
     close: () => pool.end(),
   };

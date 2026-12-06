@@ -6,3 +6,4 @@ export * from './client';
 export * from './theme';
 export * from './fantasy';
 export * from './games';
+export * from './notifications';

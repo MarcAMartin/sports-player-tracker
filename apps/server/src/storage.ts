@@ -1,5 +1,5 @@
 import path from 'node:path';
-import type { PlayerSummary, User, WatchlistEntry } from '@player-radar/shared';
+import type { NotificationPrefs, PlayerSummary, User, WatchlistEntry } from '@player-radar/shared';
 import { JsonFile } from './store';
 import { Watchlists } from './watchlist';
 
@@ -40,12 +40,32 @@ export interface WatchlistStore {
   remove(userId: string, league: string, id: string): Promise<WatchlistEntry[]>;
 }
 
+/** A phone registered for push alerts. */
+export interface PushDevice {
+  token: string;
+  platform: 'ios' | 'android';
+  env: 'sandbox' | 'production';
+  /** Set when the device is signed in: alerts follow the account's watchlist. */
+  userId?: string;
+  prefs: NotificationPrefs;
+  /** The guest's tracked players (ignored when userId is set). */
+  players: PlayerSummary[];
+  updatedAt: string;
+}
+
+export interface PushStore {
+  upsert(device: PushDevice): Promise<void>;
+  remove(token: string): Promise<void>;
+  list(): Promise<PushDevice[]>;
+}
+
 /** Where users, sessions and watchlists live: JSON files (default) or MySQL. */
 export interface Storage {
   kind: 'json' | 'mysql';
   users: UserStore;
   sessions: SessionStore;
   watchlists: WatchlistStore;
+  push: PushStore;
   close?(): Promise<void>;
 }
 
@@ -56,6 +76,7 @@ export function createFileStorage(dataDir: string): Storage {
   const users = new JsonFile<StoredUser[]>(path.join(dataDir, 'users.json'), () => []);
   const sessions = new JsonFile<StoredSession[]>(path.join(dataDir, 'sessions.json'), () => []);
   const watchlists = new Watchlists(dataDir);
+  const devices = new JsonFile<PushDevice[]>(path.join(dataDir, 'push-devices.json'), () => []);
 
   return {
     kind: 'json',
@@ -79,6 +100,7 @@ export function createFileStorage(dataDir: string): Storage {
       },
       async delete(id) {
         await watchlists.clear(id);
+        await devices.write((await devices.read()).filter((d) => d.userId !== id));
         await sessions.write((await sessions.read()).filter((s) => s.userId !== id));
         await users.write((await users.read()).filter((u) => u.id !== id));
       },
@@ -99,5 +121,14 @@ export function createFileStorage(dataDir: string): Storage {
       },
     },
     watchlists,
+    push: {
+      async upsert(device) {
+        await devices.write([...(await devices.read()).filter((d) => d.token !== device.token), device]);
+      },
+      async remove(token) {
+        await devices.write((await devices.read()).filter((d) => d.token !== token));
+      },
+      list: () => devices.read(),
+    },
   };
 }
