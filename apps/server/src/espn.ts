@@ -274,7 +274,7 @@ export async function searchPlayers(q: string, league?: string): Promise<PlayerS
 export async function getPlayer(sport: string, league: string, id: string): Promise<PlayerDetail> {
   const base = `${COMMON}/sports/${seg(sport)}/${seg(league)}/athletes/${seg(id)}`;
   const [athleteRes, overview] = await Promise.all([
-    cached(base, 30 * MINUTE),
+    cached(base, 10 * MINUTE),
     cached(`${base}/overview`, 5 * MINUTE).catch(() => null),
   ]);
   const athlete = athleteRes?.athlete;
@@ -437,6 +437,12 @@ async function toTodayGame(player: PlayerSummary, teamId: string, ev: Json): Pro
       odds ??= toOdds(summary.pickcenter?.[0], summary.header?.competitions?.[0]?.competitors);
     }
   }
+  // ESPN often leaves inactive players off the game summary's injury list (e.g. ruled out on game
+  // day); their own athlete record still says Out, so fall back to that.
+  if (!injury && !lines.stats.length) injury = await reportedInjury(player, ev.date);
+  // Recording stats means they're playing: drop a pre-game Out / Questionable (last-minute change).
+  // Getting hurt during the game (play-by-play) still shows.
+  if (injury && !injury.inGame && state !== 'pre' && lines.stats.length) injury = undefined;
   return {
     id: `${league}:${player.id}:${ev.id}`,
     eventId: String(ev.id),
@@ -460,6 +466,25 @@ async function toTodayGame(player: PlayerSummary, teamId: string, ev: Json): Pro
     injury,
     url: ev.links?.[0]?.href,
   };
+}
+
+/** The player's own injury report (athlete record), as a game-day status, when it's current for a game on `gameDate`. */
+async function reportedInjury(player: PlayerSummary, gameDate: string): Promise<TodayGame['injury']> {
+  const base = `${COMMON}/sports/${seg(player.sport)}/${seg(player.league)}/athletes/${seg(player.id)}`;
+  const athlete = (await cached(base, 10 * MINUTE).catch(() => null))?.athlete;
+  return injuryForGame(toInjury(athlete), gameDate);
+}
+
+/**
+ * An athlete-record injury report as a game status: "Out" / "Injured Reserve" always count; a
+ * questionable-type report only if it was filed in the week before the game.
+ */
+export function injuryForGame(rep: InjuryReport | undefined, gameDate: string): TodayGame['injury'] {
+  if (!rep) return undefined;
+  const age = Date.parse(gameDate) - Date.parse(rep.date ?? '');
+  if (rep.severity !== 'out' && !(age > -12 * 3600_000 && age < 7 * 24 * 3600_000)) return undefined;
+  const where = [rep.side, rep.type].filter(Boolean).join(' ');
+  return { status: rep.status, detail: where || undefined, severity: rep.severity === 'out' ? 'out' : 'warn' };
 }
 
 export interface InjuryNote {

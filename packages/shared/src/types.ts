@@ -179,6 +179,8 @@ export interface TimelineEvent {
   id: string;
   date: string;
   player: PlayerSummary;
+  /** The player's current injury report (Out, Questionable…), when there is one. */
+  injury?: InjuryReport;
   game: GameLogEntry;
   /** Column labels for `game.values`. */
   labels: string[];

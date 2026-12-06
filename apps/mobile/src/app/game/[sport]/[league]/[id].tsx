@@ -6,6 +6,8 @@ import {
   fantasyBoard,
   formatGameDate,
   leagueLabel,
+  liveLine,
+  type TodayStatLine,
   teamColor,
   type BoxScore,
   type BoxScoreCategory,
@@ -18,10 +20,12 @@ import { useAsync, useWatchlist } from '@player-radar/shared/react';
 import { Avatar, TeamLogo } from '@/components/avatar';
 import { BetLine } from '@/components/bet-line';
 import { FollowButton } from '@/components/follow-button';
+import { FantasyLine } from '@/components/fantasy-line';
 import { FieldSituation, ScoringPlays } from '@/components/game-flow';
 import { Screen } from '@/components/screen';
 import { Table } from '@/components/table';
-import { Button, ErrorState, LiveDot, Row, s, Seg, SectionTitle, Spinner, T } from '@/components/ui';
+import { InjuryTag } from '@/components/today-card';
+import { Button, ErrorState, LiveDot, Row, s, Seg, SectionTitle, Spinner, Stat, T } from '@/components/ui';
 import { api } from '@/lib/api';
 import { playerHref } from '@/lib/links';
 import { c } from '@/lib/theme';
@@ -39,8 +43,11 @@ function periodLabels(sport: string, n: number): string[] {
 
 /** Box score (live / final) or match preview (before the start), with track buttons on every player. */
 export default function GameScreen() {
-  const { sport, league, id, player } = useLocalSearchParams<{ sport: string; league: string; id: string; player?: string }>();
+  const { sport, league, id, player, focus } = useLocalSearchParams<{ sport: string; league: string; id: string; player?: string; focus?: string }>();
   const game = useAsync(() => api.boxScore({ sport, league, eventId: id }), [sport, league, id], { keepPrevious: true });
+  // Opened from a player (not the game): their name, this game's line and fantasy points go on top.
+  const focused = !!player && focus === '1';
+  const who = useAsync(() => (focused ? api.player({ sport, league, id: player! }) : Promise.resolve(null)), [focused, sport, league, player]);
   const live = game.data?.state === 'in';
   useRefresh(game.reload, live ? 20_000 : null);
   const [a, h] = game.data?.teams ?? [];
@@ -55,6 +62,7 @@ export default function GameScreen() {
         <Spinner label="Loading box score" />
       ) : (
         <Screen stacked onRefresh={async () => game.reload()}>
+          {focused && <PlayerFocus g={game.data} id={player!} detail={who.data ?? undefined} />}
           <Scoreboard g={game.data} />
           {game.data.state === 'pre' ? (
             <MatchPreview g={game.data} />
@@ -68,6 +76,97 @@ export default function GameScreen() {
         </Screen>
       )}
     </>
+  );
+}
+
+/** The player's own lines in this game's box score, one per category (Passing, Rushing…). */
+function playerLines(g: BoxScore, id: string) {
+  const lines: TodayStatLine[] = [];
+  let athlete: BoxScore['teams'][number]['categories'][number]['athletes'][number] | undefined;
+  let team: TeamRef | undefined;
+  for (const t of g.teams)
+    for (const cat of t.categories)
+      for (const a of cat.athletes)
+        if (a.id === id) {
+          athlete ??= a;
+          team ??= t.team;
+          if (!a.didNotPlay && a.stats.length) lines.push({ category: cat.name, labels: cat.labels, values: a.stats });
+        }
+  return { athlete, team, lines };
+}
+
+/**
+ * The player the page was opened for, on top: name, this game's stat line and (football) fantasy
+ * points, live. The game itself follows below.
+ */
+function PlayerFocus({ g, id, detail }: { g: BoxScore; id: string; detail?: PlayerSummary & { injury?: { status: string; severity: string; type?: string; side?: string } } }) {
+  const { athlete, team, lines } = playerLines(g, id);
+  const name = detail?.name ?? athlete?.name;
+  if (!name) return null;
+  const live = g.state === 'in';
+  const t = detail?.team ?? team;
+  const p: PlayerSummary = { id, sport: g.sport, league: g.league, name, headshot: detail?.headshot ?? athlete?.headshot, team: t, position: detail?.position ?? athlete?.position };
+  // Recording stats in this game means they're playing, whatever the pre-game report said.
+  const inj = g.state !== 'pre' && lines.length ? undefined : detail?.injury;
+  const out = inj?.severity === 'out';
+  const color = teamColor(t?.color);
+  return (
+    <View style={[s.card, { borderTopWidth: 3, borderTopColor: color, gap: 10 }, live && { borderColor: 'rgba(74,134,255,0.45)', borderTopColor: color }]}>
+      <Row gap={12}>
+        <PressLink href={playerHref(p)} style={out ? { opacity: 0.55 } : undefined}>
+          <Avatar name={name} src={p.headshot} color={t?.color} size={58} />
+        </PressLink>
+        <View style={{ flex: 1, gap: 2 }}>
+          <PressLink href={playerHref(p)}>
+            <T bold="heavy" size="xl" numberOfLines={1}>
+              {name}
+            </T>
+          </PressLink>
+          <Row gap={6}>
+            <T tone="muted" size="sm" numberOfLines={1} style={{ flexShrink: 1 }}>
+              {[t?.abbreviation, p.position, (detail?.jersey ?? athlete?.jersey) && `#${detail?.jersey ?? athlete?.jersey}`].filter(Boolean).join(' · ')}
+            </T>
+            {inj && <InjuryTag label={inj.status} out={out} />}
+          </Row>
+        </View>
+        <FollowButton player={p} compact />
+      </Row>
+      {inj ? (
+        <T size="sm" tone={out ? 'loss' : 'warn'}>
+          <T size="sm" bold tone={out ? 'loss' : 'warn'}>
+            {out ? `${inj.status} for this game` : inj.status}
+          </T>
+          {[inj.side, inj.type].filter(Boolean).length ? ` · ${[inj.side, inj.type].filter(Boolean).join(' ')}` : ''}
+        </T>
+      ) : null}
+      <Row gap={5}>
+        {live && <LiveDot />}
+        <T size="xs" bold tone={live ? 'loss' : 'muted'} style={{ textTransform: 'uppercase', letterSpacing: 0.6 }}>
+          {live ? `This game · ${g.statusText}` : g.state === 'post' ? 'This game · Final' : 'This game'}
+        </T>
+      </Row>
+      {lines.length ? (
+        lines.map((line, i) => (
+          <View key={i} style={{ gap: 3 }}>
+            {line.category && lines.length > 1 && (
+              <T tone="dim" size="xs" bold style={{ textTransform: 'uppercase' }}>
+                {line.category}
+              </T>
+            )}
+            <Row gap={12} style={{ flexWrap: 'wrap' }}>
+              {liveLine(line.labels, line.values, 6).map((st) => (
+                <Stat key={st.label} value={st.value} label={st.label} />
+              ))}
+            </Row>
+          </View>
+        ))
+      ) : (
+        <T tone="muted" size="sm">
+          {g.state === 'pre' ? 'Hasn’t started yet' : athlete?.didNotPlay || out ? 'Not playing in this game' : live ? 'No stats yet' : 'No stats in this game'}
+        </T>
+      )}
+      {g.sport === 'football' && lines.length > 0 && <FantasyLine stats={lines} live={live} />}
+    </View>
   );
 }
 

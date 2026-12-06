@@ -9,6 +9,7 @@ import {
   liveLine,
   timeAgo,
   type GameLines,
+  type InjuryReport,
   type PlayerSummary,
   type TimelineEvent,
   type TodayGame,
@@ -19,13 +20,25 @@ import { gameHref, playerHref } from '@/lib/links';
 import { c } from '@/lib/theme';
 import { Avatar, TeamLogo } from './avatar';
 import { BetLine } from './bet-line';
-import { TodayCard } from './today-card';
+import { InjuryTag, TodayCard } from './today-card';
 import { UntrackButton, useUntrack } from './untrack';
 import { Button, LiveBadge, Row, s, Seg, Stat, T } from './ui';
 
 export interface PlayerGroup {
   player: PlayerSummary;
   games: TimelineEvent[];
+  /** Current injury report (Out, Questionable…). */
+  injury?: InjuryReport;
+}
+
+/** The status to flag next to a player: today's game status first (hurt in it, ruled out), else the injury report. */
+function injuryLabel(group: PlayerGroup, game?: TodayGame): { label: string; out: boolean; detail?: string } | undefined {
+  const g = game?.injury;
+  if (g) return { label: g.inGame ? 'Injured' : g.status, out: g.severity === 'out', detail: g.detail };
+  const r = group.injury;
+  // Playing in today's game (has stats) beats an earlier report: it was a last-minute change.
+  if (!r || (game && game.state !== 'pre' && game.stats.length)) return undefined;
+  return { label: r.status, out: r.severity === 'out', detail: [r.side, r.type].filter(Boolean).join(' ') || undefined };
 }
 
 /** One tracked player on Player Watch: a slim row (compact) or a card with Previous / Upcoming tabs. */
@@ -49,21 +62,25 @@ export function PlayerTimeline({
   const meta = [player.position, player.team?.abbreviation, leagueLabel(player.league)].filter(Boolean).join(' · ');
   const latestDate = [finals[0]?.date, games[0]?.date].filter((d): d is string => !!d).sort((a, b) => Date.parse(b) - Date.parse(a))[0];
   const teamColor = player.team?.color ? `#${player.team.color}` : undefined;
+  const hurt = injuryLabel(group, liveGame ?? finals[0]);
 
   if (compact && !expanded) {
-    return <CompactRow player={player} meta={meta} live={live} final={liveGame ?? finals[0]} last={games[0]} onExpand={() => setExpanded(true)} />;
+    return <CompactRow player={player} meta={meta} live={live} final={liveGame ?? finals[0]} last={games[0]} hurt={hurt} onExpand={() => setExpanded(true)} />;
   }
 
   return (
     <View style={[s.card, teamColor && { borderTopColor: teamColor, borderTopWidth: 3 }]}>
       <Row>
         <PressLink href={playerHref(player)} style={{ flexDirection: 'row', alignItems: 'center', gap: 10, flex: 1 }}>
-            <Avatar name={player.name} src={player.headshot} color={player.team?.color} size={46} />
+            <View style={hurt?.out && { opacity: 0.55 }}>
+              <Avatar name={player.name} src={player.headshot} color={player.team?.color} size={46} />
+            </View>
             <View style={{ flex: 1 }}>
               <Row gap={6}>
                 <T bold size="lg" numberOfLines={1} style={{ flexShrink: 1 }}>
                   {player.name}
                 </T>
+                {hurt && <InjuryTag label={hurt.label} out={hurt.out} />}
                 {live && <LiveBadge />}
               </Row>
               <T tone="muted" size="xs" numberOfLines={1}>
@@ -75,6 +92,14 @@ export function PlayerTimeline({
         {compact ? <Button title="Less ▴" kind="ghost" size="sm" onPress={() => setExpanded(false)} /> : null}
         <UntrackButton player={player} />
       </Row>
+      {hurt ? (
+        <T size="sm" tone={hurt.out ? 'loss' : 'warn'}>
+          <T size="sm" bold tone={hurt.out ? 'loss' : 'warn'}>
+            {hurt.label}
+          </T>
+          {hurt.detail ? ` · ${hurt.detail}` : ''}
+        </T>
+      ) : null}
       <Seg
         options={[
           { key: 'previous', label: 'Previous' },
@@ -101,6 +126,7 @@ function CompactRow({
   live,
   final,
   last,
+  hurt,
   onExpand,
 }: {
   player: PlayerSummary;
@@ -108,6 +134,7 @@ function CompactRow({
   live: boolean;
   final?: TodayGame;
   last?: TimelineEvent;
+  hurt?: { label: string; out: boolean; detail?: string };
   onExpand: () => void;
 }) {
   const mine = final?.competitors.find((x) => x.id === final.teamId);
@@ -118,7 +145,8 @@ function CompactRow({
   const vs = final ? `${mine?.homeAway === 'away' ? '@' : 'vs'} ${opp?.abbreviation ?? ''}` : last ? `${last.game.atVs ?? ''} ${last.game.opponent?.abbreviation ?? ''}` : '';
   const showFantasy = player.sport === 'football' && !!final && !!fantasyPoints(final.stats);
   const fantasy = showFantasy ? fantasyPoints(final!.stats)! : undefined;
-  const stats = final?.stats[0] ? liveLine(final.stats[0].labels, final.stats[0].values, 4) : last ? boxScore(last.labels, last.game.values, 4) : [];
+  // Today's game, when there is one, even with no stats yet: never last week's line next to today's score.
+  const stats = final ? (final.stats[0] ? liveLine(final.stats[0].labels, final.stats[0].values, 4) : []) : last ? boxScore(last.labels, last.game.values, 4) : [];
   const teamColor = player.team?.color ? `#${player.team.color}` : c.border;
   const untrack = useUntrack();
   return (
@@ -127,9 +155,10 @@ function CompactRow({
         s.card,
         { flexDirection: 'row', alignItems: 'center', gap: 10, padding: 10, borderLeftWidth: 3, borderLeftColor: teamColor },
         inGame && { borderColor: 'rgba(255,92,122,0.45)', borderLeftColor: teamColor },
+        hurt && { borderLeftColor: hurt.out ? c.loss : c.warn },
       ]}
     >
-      <PressLink href={playerHref(player)} accessibilityLabel={`${player.name} profile`} hitSlop={6}>
+      <PressLink href={playerHref(player)} accessibilityLabel={`${player.name} profile`} hitSlop={6} style={hurt?.out ? { opacity: 0.55 } : undefined}>
           <Avatar name={player.name} src={player.headshot} color={player.team?.color} size={38} />
         </PressLink>
       <Pressable style={{ flex: 1, gap: 2 }} onPress={onExpand} onLongPress={() => untrack(player)} accessibilityLabel={`Show ${player.name}'s games`}>
@@ -137,6 +166,7 @@ function CompactRow({
           <T bold numberOfLines={1} style={{ flexShrink: 1 }}>
             {player.name}
           </T>
+          {hurt && <InjuryTag label={hurt.label} out={hurt.out} />}
           {live && <LiveBadge />}
           <T tone="dim" size="xs" numberOfLines={1} style={{ flexShrink: 2 }}>
             {meta}

@@ -5,7 +5,7 @@ export function playerHref(p: PlayerRef): string {
 }
 
 /** Box score page for one game; `player` highlights that player's row. */
-export function gameHref(g: { sport: string; league: string; eventId: string }, player?: string): string {
+export function gameHref(g: { sport: string; league: string; eventId: string }, player?: string, focus = false): string {
   const base = `/game/${encodeURIComponent(g.sport)}/${encodeURIComponent(g.league)}/${encodeURIComponent(g.eventId)}`;
-  return player ? `${base}?player=${encodeURIComponent(player)}` : base;
+  return player ? `${base}?player=${encodeURIComponent(player)}${focus ? "&focus=1" : ""}` : base;
 }

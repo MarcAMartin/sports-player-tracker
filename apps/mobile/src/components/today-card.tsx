@@ -39,7 +39,12 @@ export function TodayCard({ g, showPlayer = true, compact = false }: { g: TodayG
       >
         <Row>
           {showPlayer ? (
-            <>
+            // Tapping the player (not the score) opens the game with their line and fantasy points on top.
+            <PressLink
+              href={gameHref({ sport: player.sport, league: player.league, eventId: g.eventId }, player.id, true)}
+              accessibilityLabel={`${player.name} in this game`}
+              style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 10 }}
+            >
               <View style={out && { opacity: 0.5 }}>
                 <Avatar name={player.name} src={player.headshot} color={player.team?.color} size={compact ? 32 : 40} />
               </View>
@@ -54,7 +59,7 @@ export function TodayCard({ g, showPlayer = true, compact = false }: { g: TodayG
                   {[player.team?.abbreviation, leagueLabel(player.league)].filter(Boolean).join(' · ')}
                 </T>
               </View>
-            </>
+            </PressLink>
           ) : (
             <T tone="muted" size="sm" style={{ flex: 1 }}>
               {formatGameDate(g.date)}
@@ -137,7 +142,8 @@ export function TodayCard({ g, showPlayer = true, compact = false }: { g: TodayG
   );
 }
 
-function InjuryTag({ label, out }: { label: string; out: boolean }) {
+/** Small red (out) / yellow (questionable) status pill next to a player's name. */
+export function InjuryTag({ label, out }: { label: string; out: boolean }) {
   return (
     <View style={{ paddingHorizontal: 6, paddingVertical: 1, borderRadius: 5, backgroundColor: out ? 'rgba(255,92,122,0.18)' : 'rgba(255,194,75,0.18)' }}>
       <T size="xs" bold tone={out ? 'loss' : 'warn'} numberOfLines={1}>

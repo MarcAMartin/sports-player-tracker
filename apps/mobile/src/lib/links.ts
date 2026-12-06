@@ -5,11 +5,11 @@ export function playerHref(p: PlayerRef): Href {
   return { pathname: '/player/[sport]/[league]/[id]', params: { sport: p.sport, league: p.league, id: p.id } };
 }
 
-/** Box score / match preview for one game; `player` highlights that player's row. */
-export function gameHref(g: { sport: string; league: string; eventId: string }, player?: string): Href {
+/** Box score / match preview for one game; `player` highlights that player's row, `focus` puts their game line on top. */
+export function gameHref(g: { sport: string; league: string; eventId: string }, player?: string, focus = false): Href {
   return {
     pathname: '/game/[sport]/[league]/[id]',
-    params: { sport: g.sport, league: g.league, id: g.eventId, ...(player ? { player } : {}) },
+    params: { sport: g.sport, league: g.league, id: g.eventId, ...(player ? { player } : {}), ...(player && focus ? { focus: '1' } : {}) },
   };
 }
 

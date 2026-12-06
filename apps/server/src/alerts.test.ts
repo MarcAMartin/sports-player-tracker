@@ -108,3 +108,16 @@ test('in-game football injuries: recent notes only, tracked players named in ful
   assert.ok(sameAthlete('K.Walker', { ...london, name: 'Kenneth Walker III' }));
   assert.ok(!sameAthlete('D.London', { ...london, name: 'Drake Maye' }));
 });
+
+test('athlete-record injury reports become game statuses (out always, questionable only if recent)', async () => {
+  const { injuryForGame, toInjury } = await import('./espn');
+  // Bhayshul Tuten, Dec 6 2026: ruled out that morning but missing from the game summary's injury list.
+  const tuten = toInjury({
+    injuries: [{ status: 'Out', date: '2026-12-06T16:40:00.000+00:00', type: { description: 'out' }, details: { type: 'Ankle', side: 'Right' } }],
+  });
+  assert.deepEqual(injuryForGame(tuten, '2026-12-06T18:00Z'), { status: 'Out', detail: 'Right Ankle', severity: 'out' });
+  const q = toInjury({ injuries: [{ status: 'Questionable', date: '2026-12-04T12:00Z', details: { type: 'Hamstring' } }] });
+  assert.equal(injuryForGame(q, '2026-12-06T18:00Z')?.severity, 'warn');
+  assert.equal(injuryForGame(q, '2026-12-20T18:00Z'), undefined);
+  assert.equal(injuryForGame(undefined, '2026-12-06T18:00Z'), undefined);
+});

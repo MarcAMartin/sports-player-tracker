@@ -7,7 +7,11 @@ import {
   fantasyBoard,
   formatGameDate,
   leagueLabel,
+  liveLine,
   type BoxScore,
+  type PlayerDetail,
+  type PlayerSummary,
+  type TodayStatLine,
   type BoxScoreCategory,
   type BoxScoreTeam,
   type TeamRef,
@@ -18,6 +22,7 @@ import { BetLine } from "@/components/BetLine";
 import { FollowButton } from "@/components/FollowButton";
 import { FieldSituation, ScoringPlays } from "@/components/GameFlow";
 import { MatchPreview } from "./match-preview";
+import { FantasyLine } from "../../../../games-view";
 import { ErrorState, Spinner } from "@/components/States";
 import { api } from "@/lib/api";
 import { playerHref } from "@/lib/links";
@@ -46,8 +51,15 @@ export function GameView() {
     league: string;
     id: string;
   }>();
-  const highlight = useSearchParams().get("player") ?? undefined;
+  const search = useSearchParams();
+  const highlight = search.get("player") ?? undefined;
+  // Opened from a player (not the game): their name, this game's line and fantasy points go on top.
+  const focused = !!highlight && search.get("focus") === "1";
   const router = useRouter();
+  const who = useAsync(
+    () => (focused ? api.player({ sport, league, id: highlight! }) : Promise.resolve(null)),
+    [focused, sport, league, highlight],
+  );
   const game = useAsync(
     () => api.boxScore({ sport, league, eventId: id }),
     [sport, league, id],
@@ -83,6 +95,7 @@ export function GameView() {
       >
         ← Back
       </button>
+      {focused && <PlayerFocus g={game.data} id={highlight!} detail={who.data ?? undefined} />}
       <Scoreboard g={game.data} />
       {game.data.state === "pre" ? (
         <MatchPreview g={game.data} />
@@ -94,6 +107,85 @@ export function GameView() {
         </>
       )}
     </article>
+  );
+}
+
+/** The player's own lines in this game's box score, one per category (Passing, Rushing…). */
+function playerLines(g: BoxScore, id: string) {
+  const lines: TodayStatLine[] = [];
+  let athlete: BoxScore["teams"][number]["categories"][number]["athletes"][number] | undefined;
+  let team: TeamRef | undefined;
+  for (const t of g.teams)
+    for (const cat of t.categories)
+      for (const a of cat.athletes)
+        if (a.id === id) {
+          athlete ??= a;
+          team ??= t.team;
+          if (!a.didNotPlay && a.stats.length) lines.push({ category: cat.name, labels: cat.labels, values: a.stats });
+        }
+  return { athlete, team, lines };
+}
+
+/** The player the page was opened for, on top: name, this game's stat line and fantasy points (live). */
+function PlayerFocus({ g, id, detail }: { g: BoxScore; id: string; detail?: PlayerDetail }) {
+  const { athlete, team, lines } = playerLines(g, id);
+  const name = detail?.name ?? athlete?.name;
+  if (!name) return null;
+  const live = g.state === "in";
+  const t = detail?.team ?? team;
+  const jersey = detail?.jersey ?? athlete?.jersey;
+  const p: PlayerSummary = { id, sport: g.sport, league: g.league, name, headshot: detail?.headshot ?? athlete?.headshot, team: t, position: detail?.position ?? athlete?.position };
+  // Recording stats in this game means they're playing, whatever the pre-game report said.
+  const inj = g.state !== "pre" && lines.length ? undefined : detail?.injury;
+  const sev = inj?.severity === "out" ? "out" : "warn";
+  return (
+    <section className={`focus-card ${live ? "live" : ""} ${inj ? `injured-${sev}` : ""}`} style={{ borderTopColor: t?.color ? `#${t.color}` : undefined }}>
+      <header className="focus-head">
+        <Link href={playerHref(p)} className="focus-who">
+          <Avatar name={name} src={p.headshot} color={t?.color} size={64} />
+          <span>
+            <strong className="focus-name">
+              {name}
+              {inj && <span className={`name-inj ${sev}`}>{inj.status}</span>}
+            </strong>
+            <span className="muted small">{[t?.abbreviation, p.position, jersey && `#${jersey}`].filter(Boolean).join(" · ")}</span>
+          </span>
+        </Link>
+        <FollowButton player={p} compact />
+      </header>
+      {inj && (
+        <div className={`today-injury ${sev}`}>
+          <span aria-hidden>{sev === "out" ? "⛔" : "⚠️"}</span>
+          <span>
+            <b>{sev === "out" ? `${inj.status} for this game` : inj.status}</b>
+            {[inj.side, inj.type].filter(Boolean).length ? ` · ${[inj.side, inj.type].filter(Boolean).join(" ")}` : ""}
+          </span>
+        </div>
+      )}
+      <span className={`focus-label ${live ? "live" : ""}`}>
+        {live && <span className="live-dot" aria-hidden />}
+        {live ? `This game · ${g.statusText}` : g.state === "post" ? "This game · Final" : "This game"}
+      </span>
+      {lines.length ? (
+        lines.map((line, i) => (
+          <div key={i} className="today-line">
+            {line.category && lines.length > 1 && <span className="today-cat">{line.category}</span>}
+            <div className="tl-stats">
+              {liveLine(line.labels, line.values, 6).map((s) => (
+                <span key={s.label}>
+                  <b>{s.value}</b> {s.label}
+                </span>
+              ))}
+            </div>
+          </div>
+        ))
+      ) : (
+        <p className="muted small">
+          {g.state === "pre" ? "Hasn’t started yet" : athlete?.didNotPlay || inj?.severity === "out" ? "Not playing in this game" : live ? "No stats yet" : "No stats in this game"}
+        </p>
+      )}
+      {g.sport === "football" && lines.length > 0 && <FantasyLine stats={lines} live={live} />}
+    </section>
   );
 }
 

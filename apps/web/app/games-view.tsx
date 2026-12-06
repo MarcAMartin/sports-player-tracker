@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 import {
   boxScore,
@@ -10,6 +11,7 @@ import {
   liveLine,
   playerKey,
   timeAgo,
+  type InjuryReport,
   type PlayerSummary,
   type TimelineEvent,
   type TodayGame,
@@ -253,6 +255,24 @@ function localWindow(d: Date) {
 interface PlayerGroup {
   player: PlayerSummary;
   games: TimelineEvent[];
+  /** Current injury report (Out, Questionable…). */
+  injury?: InjuryReport;
+}
+
+type Hurt = { label: string; severity: "out" | "warn"; detail?: string };
+
+/** The status to flag next to a player: today's game status first (hurt in it, ruled out), else the injury report. */
+function hurtLabel(group: PlayerGroup, game?: TodayGame): Hurt | undefined {
+  const g = game?.injury;
+  if (g) return { label: g.inGame ? "Injured" : g.status, severity: g.severity, detail: g.detail };
+  const r = group.injury;
+  // Playing in today's game (has stats) beats an earlier report: it was a last-minute change.
+  if (!r || (game && game.state !== "pre" && game.stats.length)) return undefined;
+  return {
+    label: r.status,
+    severity: r.severity === "out" ? "out" : "warn",
+    detail: [r.side, r.type].filter(Boolean).join(" ") || undefined,
+  };
 }
 
 /** One group per tracked player (newest game first); players who played most recently come first. */
@@ -267,6 +287,7 @@ function groupByPlayer(
     const g = map.get(playerKey(e.player));
     if (!g) continue;
     g.player = e.player; // has the fresher headshot / team
+    g.injury ??= e.injury;
     g.games.push(e);
   }
   const groups = [...map.values()];
@@ -327,6 +348,14 @@ function TodayCard({
           minute: "2-digit",
         })
       : g.statusText;
+  const router = useRouter();
+  // Tapping the player (not the score) opens the game with their line and fantasy points on top.
+  const focusHref = gameHref({ sport: player.sport, league: player.league, eventId: g.eventId }, player.id, true);
+  const openFocus = (e: React.SyntheticEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    router.push(focusHref);
+  };
 
   return (
     <Link
@@ -338,7 +367,14 @@ function TodayCard({
     >
       <div className="today-head">
         {showPlayer ? (
-          <>
+          <span
+            className="today-who"
+            role="link"
+            tabIndex={0}
+            aria-label={`${player.name} in this game`}
+            onClick={openFocus}
+            onKeyDown={(e) => (e.key === "Enter" || e.key === " ") && openFocus(e)}
+          >
             <Avatar
               name={player.name}
               src={player.headshot}
@@ -360,7 +396,7 @@ function TodayCard({
                   .join(" · ")}
               </span>
             </span>
-          </>
+          </span>
         ) : (
           <span className="pt-name muted small">{formatGameDate(g.date)}</span>
         )}
@@ -429,7 +465,7 @@ function TodayCard({
 }
 
 /** Standard, half-PPR and PPR fantasy points for a football player's game so far (updates live). */
-function FantasyLine({ stats, live }: { stats: TodayGame["stats"]; live?: boolean }) {
+export function FantasyLine({ stats, live }: { stats: TodayGame["stats"]; live?: boolean }) {
   const pts = fantasyPoints(stats);
   if (!pts) return null;
   return (
@@ -491,6 +527,7 @@ function PlayerTimeline({
     .join(" · ");
   const panelId = `pt-${player.league}-${player.id}`;
   const [expanded, setExpanded] = useState(false);
+  const hurt = hurtLabel(group, liveGame ?? finals[0]);
 
   if (compact && !expanded) {
     return (
@@ -498,6 +535,7 @@ function PlayerTimeline({
         player={player}
         meta={meta}
         live={live}
+        hurt={hurt}
         final={liveGame ?? finals[0]}
         last={games[0]}
         onExpand={() => setExpanded(true)}
@@ -507,7 +545,7 @@ function PlayerTimeline({
 
   return (
     <section
-      className="pt-card"
+      className={`pt-card ${hurt ? `injured-${hurt.severity}` : ""}`}
       style={{
         borderTopColor: player.team?.color
           ? `#${player.team.color}`
@@ -525,6 +563,7 @@ function PlayerTimeline({
           <span className="pt-name">
             <strong>
               {player.name}
+              {hurt && <span className={`name-inj ${hurt.severity}`} title={hurt.detail}>{hurt.label}</span>}
               {live && <span className="live-badge">LIVE</span>}
             </strong>
             <span className="muted small">
@@ -543,6 +582,15 @@ function PlayerTimeline({
           </Link>
         )}
       </header>
+      {hurt && (
+        <div className={`today-injury ${hurt.severity}`}>
+          <span aria-hidden>{hurt.severity === "out" ? "⛔" : "⚠️"}</span>
+          <span>
+            <b>{hurt.label}</b>
+            {hurt.detail ? ` · ${hurt.detail}` : ""}
+          </span>
+        </div>
+      )}
 
       <div
         className="pt-tabs"
@@ -594,6 +642,7 @@ function CompactTimeline({
   live,
   final,
   last,
+  hurt,
   onExpand,
 }: {
   player: PlayerSummary;
@@ -601,6 +650,7 @@ function CompactTimeline({
   live: boolean;
   final?: TodayGame;
   last?: TimelineEvent;
+  hurt?: Hurt;
   onExpand: () => void;
 }) {
   // Today's final carries the freshest line; otherwise the newest game-log entry.
@@ -611,19 +661,26 @@ function CompactTimeline({
   const when = inGame ? final.statusText : final ? formatGameDate(final.date) : last ? formatGameDate(last.game.date) : "";
   const vs = final ? `${mine?.homeAway === "away" ? "@" : "vs"} ${opp?.abbreviation ?? ""}` : last ? `${last.game.atVs} ${last.game.opponent?.abbreviation ?? ""}` : "";
   const fantasy = player.sport === "football" && final ? fantasyPoints(final.stats) : undefined;
-  const stats = final?.stats[0]
-    ? liveLine(final.stats[0].labels, final.stats[0].values, 4)
+  // Today's game, when there is one, even with no stats yet: never last week's line next to today's score.
+  const stats = final
+    ? final.stats[0]
+      ? liveLine(final.stats[0].labels, final.stats[0].values, 4)
+      : []
     : last
       ? boxScore(last.labels, last.game.values, 4)
       : [];
   return (
-    <section className="pt-card pt-compact" style={{ borderLeftColor: player.team?.color ? `#${player.team.color}` : undefined }}>
+    <section
+      className={`pt-card pt-compact ${hurt ? `injured-${hurt.severity}` : ""}`}
+      style={{ borderLeftColor: hurt ? `var(--${hurt.severity === "out" ? "loss" : "warn"})` : player.team?.color ? `#${player.team.color}` : undefined }}
+    >
       <Link href={playerHref(player)} className="pt-compact-avatar" aria-label={`${player.name} profile`}>
         <Avatar name={player.name} src={player.headshot} color={player.team?.color} size={36} />
       </Link>
       <button className="slim-body pt-compact-game" onClick={onExpand} aria-label={`Show ${player.name}'s games`}>
         <span className="slim-top">
           <strong>{player.name}</strong>
+          {hurt && <span className={`name-inj ${hurt.severity}`} title={hurt.detail}>{hurt.label}</span>}
           {live && <span className="live-badge">LIVE</span>}
           <span className="muted">{meta}</span>
         </span>

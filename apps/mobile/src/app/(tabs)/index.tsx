@@ -23,6 +23,7 @@ function groupByPlayer(entries: PlayerSummary[], events: TimelineEvent[]): Playe
     const g = map.get(playerKey(e.player));
     if (!g) continue;
     g.player = e.player;
+    g.injury ??= e.injury;
     g.games.push(e);
   }
   const groups = [...map.values()];

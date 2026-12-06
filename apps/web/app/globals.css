@@ -941,3 +941,21 @@ body { -webkit-tap-highlight-color: transparent; }
 .today-injury.warn { background: color-mix(in srgb, var(--warn) 12%, transparent); color: var(--warn); border: 1px solid color-mix(in srgb, var(--warn) 35%, transparent); }
 .today-card.injured-out .today-head img, .today-card.injured-out .today-head .avatar { filter: grayscale(1); opacity: 0.65; }
 .today-card.in.injured-out { border-color: var(--border); background: var(--surface); }
+
+/* Player Watch: the player part of a live card opens the game focused on them. */
+.today-who { display: flex; align-items: center; gap: 10px; flex: 1; min-width: 0; cursor: pointer; border-radius: 10px; }
+.today-who:hover strong { text-decoration: underline; text-underline-offset: 3px; }
+.today-who:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.pt-card.injured-out .pt-who .avatar, .pt-card.injured-out .pt-who img, .pt-compact.injured-out .pt-compact-avatar { filter: grayscale(1); opacity: 0.65; }
+.pt-card .today-injury { margin: 2px 0 6px; }
+
+/* Game page opened from a player: their line for this game, on top. */
+.focus-card { display: flex; flex-direction: column; gap: 10px; padding: 16px; margin-bottom: 14px; border: 1px solid var(--border); border-top: 3px solid var(--accent); border-radius: 16px; background: var(--surface); }
+.focus-card.live { border-color: color-mix(in srgb, var(--accent) 45%, transparent); }
+.focus-head { display: flex; align-items: center; gap: 12px; }
+.focus-who { display: flex; align-items: center; gap: 12px; flex: 1; min-width: 0; color: inherit; text-decoration: none; }
+.focus-who > span { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.focus-name { font-size: 1.35rem; font-weight: 850; letter-spacing: -0.01em; }
+.focus-label { display: inline-flex; align-items: center; gap: 6px; font-size: 0.72rem; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+.focus-label.live { color: var(--loss); }
+.focus-card.injured-out .focus-who .avatar, .focus-card.injured-out .focus-who img { filter: grayscale(1); opacity: 0.65; }

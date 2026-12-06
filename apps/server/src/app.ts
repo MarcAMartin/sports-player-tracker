@@ -134,6 +134,7 @@ async function buildTimeline(list: PlayerSummary[]): Promise<TimelineEvent[]> {
       id: `game:${player.league}:${player.id}:${g.eventId}`,
       date: g.date ?? '',
       player: who,
+      injury: detail?.injury,
       game: g,
       labels: log.labels,
     }));
