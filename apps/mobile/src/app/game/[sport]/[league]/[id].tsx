@@ -18,6 +18,7 @@ import { useAsync, useWatchlist } from '@player-radar/shared/react';
 import { Avatar, TeamLogo } from '@/components/avatar';
 import { BetLine } from '@/components/bet-line';
 import { FollowButton } from '@/components/follow-button';
+import { FieldSituation, ScoringPlays } from '@/components/game-flow';
 import { Screen } from '@/components/screen';
 import { Table } from '@/components/table';
 import { Button, ErrorState, LiveDot, Row, s, Seg, SectionTitle, Spinner, T } from '@/components/ui';
@@ -55,11 +56,26 @@ export default function GameScreen() {
       ) : (
         <Screen stacked onRefresh={async () => game.reload()}>
           <Scoreboard g={game.data} />
-          {game.data.state === 'pre' ? <MatchPreview g={game.data} /> : <BoxScoreTables g={game.data} highlight={player} />}
+          {game.data.state === 'pre' ? (
+            <MatchPreview g={game.data} />
+          ) : (
+            <>
+              <FieldSituation g={game.data} />
+              <ScoringPlays g={game.data} player={highlighted(game.data, player)} />
+              <BoxScoreTables g={game.data} highlight={player} />
+            </>
+          )}
         </Screen>
       )}
     </>
   );
+}
+
+/** The player the page was opened for (from a player page or an alert), to pick out their scores. */
+function highlighted(g: BoxScore, id?: string) {
+  if (!id) return undefined;
+  for (const t of g.teams) for (const cat of t.categories) for (const a of cat.athletes) if (a.id === id) return { id, name: a.name, shortName: a.shortName };
+  return undefined;
 }
 
 function Scoreboard({ g }: { g: BoxScore }) {

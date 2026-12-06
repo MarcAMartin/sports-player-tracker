@@ -2,9 +2,10 @@
 
 import { useParams } from "next/navigation";
 import { useEffect } from "react";
-import { buildRadar, describeGame, leagueLabel, teamColor } from "@player-radar/shared";
+import { buildRadar, describeGame, leagueLabel, teamColor, type PlayerDetail } from "@player-radar/shared";
 import { Avatar, TeamLogo } from "@/components/Avatar";
 import { FollowButton } from "@/components/FollowButton";
+import { FieldSituation, ScoringPlays } from "@/components/GameFlow";
 import { PlayerGames } from "@/components/PlayerGames";
 import { InjuryBanner } from "@/components/InjuryBanner";
 import { RadarChart } from "@/components/RadarChart";
@@ -116,6 +117,8 @@ export function PlayerView() {
         </section>
       </div>
 
+      <PlayerGameFlow player={p} lastEventId={log.data?.games[0]?.eventId} />
+
       <PlayerGames player={p} log={log.data ?? null} logLoading={log.loading} />
 
       {p.stats && (
@@ -125,5 +128,36 @@ export function PlayerView() {
         </section>
       )}
     </article>
+  );
+}
+
+/** The live game's field and scores, or the last game's scores, with the player's own picked out. */
+function PlayerGameFlow({ player, lastEventId }: { player: PlayerDetail; lastEventId?: string }) {
+  const current = player.game && player.game.state !== "pre" ? player.game.id : undefined;
+  const eventId = current ?? lastEventId;
+  const game = useAsync(
+    () =>
+      eventId
+        ? api.boxScore({ sport: player.sport, league: player.league, eventId }).catch(() => null)
+        : Promise.resolve(null),
+    [player.sport, player.league, eventId],
+    { keepPrevious: true },
+  );
+  const g = game.data;
+  const { reload } = game;
+  const live = g?.state === "in";
+  useEffect(() => {
+    if (!live) return;
+    const t = setInterval(reload, 20_000);
+    return () => clearInterval(t);
+  }, [live, reload]);
+  if (!g || g.state === "pre") return null;
+  const opp = g.teams.find((t) => t.team.id !== player.team?.id);
+  const title = live ? "Scoring plays · live" : `Last game${opp ? ` vs ${opp.team.abbreviation}` : ""} · scoring plays`;
+  return (
+    <>
+      <FieldSituation g={g} />
+      <ScoringPlays g={g} player={player} title={title} />
+    </>
   );
 }

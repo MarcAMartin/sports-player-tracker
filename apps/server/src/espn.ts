@@ -9,6 +9,8 @@ import type {
   BoxScoreAthlete,
   BoxScoreCategory,
   BoxScoreTeam,
+  FootballSituation,
+  ScoringPlay,
   GameOdds,
   InjuryReport,
   GameInfo,
@@ -542,6 +544,64 @@ export function toBoxScore(summary: Json, sport: string, league: string, eventId
     odds: toOdds(summary?.pickcenter?.[0], comp.competitors),
     url: summary?.header?.links?.[0]?.href,
     preview: state === 'pre' ? toPreview(summary, sport, league, teams) : undefined,
+    scoringPlays: state === 'pre' ? undefined : toScoringPlays(summary),
+    situation: state === 'in' && sport === 'football' ? toSituation(summary) : undefined,
+  };
+}
+
+const num = (v: Json): number | undefined => (v == null || v === '' || Number.isNaN(Number(v)) ? undefined : Number(v));
+const clean = (t: Json): string => String(t ?? '').replace(/\s+/g, ' ').trim();
+
+/**
+ * Scores from a summary. Athletes come from the matching play in the drives / play-by-play when ESPN
+ * lists them there (it often doesn't for finished drives, so clients also match on the player's name).
+ */
+export function toScoringPlays(summary: Json): ScoringPlay[] | undefined {
+  const list: Json[] = summary?.scoringPlays ?? [];
+  if (!list.length) return undefined;
+  const people = new Map<string, string[]>();
+  const plays: Json[] = [
+    ...(summary?.drives?.previous ?? []).flatMap((d: Json) => d.plays ?? []),
+    ...(summary?.drives?.current?.plays ?? []),
+    ...(summary?.plays ?? []),
+  ];
+  for (const pl of plays) {
+    const ids = (pl.participants ?? []).map((x: Json) => x.athlete?.id).filter(Boolean).map(String);
+    if (pl.id && ids.length) people.set(String(pl.id), [...new Set<string>(ids)]);
+  }
+  return list.map((x) => ({
+    id: String(x.id),
+    period: Number(x.period?.number) || 0,
+    clock: x.clock?.displayValue || undefined,
+    teamId: x.team?.id != null ? String(x.team.id) : undefined,
+    type: x.scoringType?.abbreviation ?? x.type?.abbreviation ?? x.type?.text,
+    text: clean(x.text),
+    awayScore: num(x.awayScore),
+    homeScore: num(x.homeScore),
+    athleteIds: people.get(String(x.id)) ?? (x.participants ?? []).map((p: Json) => p.athlete?.id).filter(Boolean).map(String),
+  }));
+}
+
+/** Down, distance and ball spot after the latest play of the current drive. */
+export function toSituation(summary: Json): FootballSituation | undefined {
+  const drive = summary?.drives?.current;
+  const last = drive?.plays?.at(-1);
+  if (!last) return undefined;
+  const end = last.end ?? {};
+  const raw = num(end.down);
+  const down = raw && raw >= 1 && raw <= 4 ? raw : undefined;
+  const toGo = num(end.yardsToEndzone);
+  return {
+    possession: end.team?.id != null ? String(end.team.id) : drive.team?.id != null ? String(drive.team.id) : undefined,
+    down,
+    distance: down ? num(end.distance) : undefined,
+    yardsToEndzone: toGo != null && toGo >= 0 && toGo <= 100 ? toGo : undefined,
+    downDistanceText: down ? end.downDistanceText || undefined : undefined,
+    possessionText: end.possessionText || undefined,
+    isRedZone: toGo != null && toGo > 0 && toGo <= 20,
+    // Skip timeouts, end-of-quarter markers and the like: show the last real snap or kick.
+    lastPlay: clean([...drive.plays].reverse().find((pl: Json) => !/timeout|end of|two-minute|end period/i.test(pl.type?.text ?? ''))?.text) || undefined,
+    drive: drive.description && !/^0 plays/.test(drive.description) ? drive.description : undefined,
   };
 }
 

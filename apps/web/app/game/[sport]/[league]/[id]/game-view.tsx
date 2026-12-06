@@ -16,6 +16,7 @@ import { useAsync, useWatchlist } from "@player-radar/shared/react";
 import { Avatar, TeamLogo } from "@/components/Avatar";
 import { BetLine } from "@/components/BetLine";
 import { FollowButton } from "@/components/FollowButton";
+import { FieldSituation, ScoringPlays } from "@/components/GameFlow";
 import { MatchPreview } from "./match-preview";
 import { ErrorState, Spinner } from "@/components/States";
 import { api } from "@/lib/api";
@@ -83,9 +84,26 @@ export function GameView() {
         ← Back
       </button>
       <Scoreboard g={game.data} />
-      {game.data.state === "pre" ? <MatchPreview g={game.data} /> : <BoxScoreTables g={game.data} highlight={highlight} />}
+      {game.data.state === "pre" ? (
+        <MatchPreview g={game.data} />
+      ) : (
+        <>
+          <FieldSituation g={game.data} />
+          <ScoringPlays g={game.data} player={highlighted(game.data, highlight)} />
+          <BoxScoreTables g={game.data} highlight={highlight} />
+        </>
+      )}
     </article>
   );
+}
+
+/** The player the page was opened for (?player=), to pick out their scores. */
+function highlighted(g: BoxScore, id?: string) {
+  if (!id) return undefined;
+  for (const t of g.teams)
+    for (const cat of t.categories)
+      for (const a of cat.athletes) if (a.id === id) return { id, name: a.name, shortName: a.shortName };
+  return undefined;
 }
 
 function Scoreboard({ g }: { g: BoxScore }) {

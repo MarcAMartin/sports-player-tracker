@@ -3,11 +3,12 @@ import { PressLink } from '@/components/press-link';
 import * as WebBrowser from 'expo-web-browser';
 import { useState } from 'react';
 import { View } from 'react-native';
-import { buildRadar, describeGame, formatGameDate, leagueLabel, primaryStatIndex, teamColor, type GameLog, type PlayerSummary } from '@player-radar/shared';
+import { buildRadar, describeGame, formatGameDate, leagueLabel, primaryStatIndex, teamColor, type GameLog, type PlayerDetail, type PlayerSummary } from '@player-radar/shared';
 import { useAsync } from '@player-radar/shared/react';
 import { Avatar, TeamLogo } from '@/components/avatar';
 import { BetLine } from '@/components/bet-line';
 import { FollowButton } from '@/components/follow-button';
+import { FieldSituation, ScoringPlays } from '@/components/game-flow';
 import { RadarChart } from '@/components/radar-chart';
 import { Screen } from '@/components/screen';
 import { Table } from '@/components/table';
@@ -15,6 +16,7 @@ import { Button, ErrorState, Row, s, Seg, SectionTitle, Spinner, T } from '@/com
 import { api } from '@/lib/api';
 import { gameHref } from '@/lib/links';
 import { c } from '@/lib/theme';
+import { useRefresh } from '@/lib/use-refresh';
 
 export default function PlayerScreen() {
   const { sport, league, id } = useLocalSearchParams<{ sport: string; league: string; id: string }>();
@@ -147,6 +149,8 @@ export default function PlayerScreen() {
           ))}
         </View>
 
+        <PlayerGameFlow player={p} lastEventId={log.data?.games[0]?.eventId} />
+
         <PlayerGames player={p} log={log.data ?? null} loading={log.loading} />
 
         {p.stats && (
@@ -168,6 +172,28 @@ export default function PlayerScreen() {
           </View>
         )}
       </Screen>
+    </>
+  );
+}
+
+/** The live game's field and scores, or the last game's scores, with the player's own picked out. */
+function PlayerGameFlow({ player, lastEventId }: { player: PlayerDetail; lastEventId?: string }) {
+  const current = player.game && player.game.state !== 'pre' ? player.game.id : undefined;
+  const eventId = current ?? lastEventId;
+  const game = useAsync(
+    () => (eventId ? api.boxScore({ sport: player.sport, league: player.league, eventId }).catch(() => null) : Promise.resolve(null)),
+    [player.sport, player.league, eventId],
+    { keepPrevious: true },
+  );
+  const g = game.data;
+  useRefresh(game.reload, g?.state === 'in' ? 20_000 : null);
+  if (!g || g.state === 'pre') return null;
+  const opp = g.teams.find((t) => t.team.id !== player.team?.id);
+  const title = g.state === 'in' ? 'Scoring plays · live' : `Last game${opp ? ` vs ${opp.team.abbreviation}` : ''} · scoring plays`;
+  return (
+    <>
+      <FieldSituation g={g} />
+      <ScoringPlays g={g} player={player} title={title} />
     </>
   );
 }

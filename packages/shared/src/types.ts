@@ -329,6 +329,40 @@ export interface GamePreview {
   teams: PreviewTeam[];
 }
 
+/** One score in a game (touchdowns, field goals, goals, runs…), oldest first. */
+export interface ScoringPlay {
+  id: string;
+  period: number;
+  /** Game clock when it happened, e.g. "7:56" (absent in baseball). */
+  clock?: string;
+  teamId?: string;
+  /** Short kind, e.g. "TD", "FG", "Goal". */
+  type?: string;
+  text: string;
+  awayScore?: number;
+  homeScore?: number;
+  /** Athletes ESPN lists on the play, to pick out a player's own scores. */
+  athleteIds: string[];
+}
+
+/** Live football: where the ball is and what the offense faces (from the latest play). */
+export interface FootballSituation {
+  /** Team id of the offense. */
+  possession?: string;
+  down?: number;
+  distance?: number;
+  /** Yards the offense needs to reach the end zone (0-100). */
+  yardsToEndzone?: number;
+  /** e.g. "3rd & 7 at KC 35" */
+  downDistanceText?: string;
+  /** e.g. "KC 35" */
+  possessionText?: string;
+  isRedZone?: boolean;
+  lastPlay?: string;
+  /** Current drive, e.g. "6 plays, 41 yards, 3:12". */
+  drive?: string;
+}
+
 export interface BoxScore {
   eventId: string;
   sport: string;
@@ -344,6 +378,10 @@ export interface BoxScore {
   url?: string;
   /** Only before the game starts. */
   preview?: GamePreview;
+  /** Every score so far, oldest first (sports where ESPN lists them). */
+  scoringPlays?: ScoringPlay[];
+  /** Football, while the game is on. */
+  situation?: FootballSituation;
 }
 
 /** A scheduled game for a player's team (the Upcoming tab). */
