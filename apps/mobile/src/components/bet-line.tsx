@@ -7,15 +7,18 @@ export function BetLine({
   game,
   showProvider = false,
   small = false,
+  center = false,
 }: {
   game: { state: 'pre' | 'in' | 'post'; competitors: GameCompetitor[]; odds?: GameOdds };
   showProvider?: boolean;
   small?: boolean;
+  /** Centre the chips (the game page's scoreboard). */
+  center?: boolean;
 }) {
   const chips = bettingLine(game);
   if (!chips.length) return null;
   return (
-    <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 5 }} accessibilityLabel="Betting lines">
+    <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 5, justifyContent: center ? 'center' : 'flex-start' }} accessibilityLabel="Betting lines">
       {chips.map((ch) => {
         const color = ch.tone === 'over' ? c.win : ch.tone === 'under' ? c.accent2 : ch.tone === 'push' ? c.warn : c.text;
         return (

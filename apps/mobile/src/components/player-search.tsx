@@ -23,7 +23,7 @@ export function PlayerSearch({ autoFocus }: { autoFocus?: boolean }) {
         <TextInput
           value={q}
           onChangeText={setQ}
-          placeholder="Search players (LeBron, Mahomes, Ohtani…)"
+          placeholder="Search players"
           placeholderTextColor={c.textDim}
           autoFocus={autoFocus}
           autoCorrect={false}

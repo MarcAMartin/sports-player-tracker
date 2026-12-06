@@ -84,6 +84,8 @@ function Scoreboard({ g }: { g: BoxScore }) {
         <TeamSide t={home} final={g.state === 'post'} right />
       </Row>
       {labels.length > 0 && (
+        // Fixed width so the line score sits centred under the scores instead of hugging the left edge.
+        <View style={{ alignSelf: 'center', width: 56 + 34 * (labels.length + 1), maxWidth: '100%' }}>
         <Table
           firstWidth={56}
           cellWidth={34}
@@ -100,6 +102,7 @@ function Scoreboard({ g }: { g: BoxScore }) {
               cells: [...labels.map((_, i) => t.linescores[i] ?? ''), t.score ?? ''],
             }))}
         />
+        </View>
       )}
       <BetLine
         game={{
@@ -108,9 +111,10 @@ function Scoreboard({ g }: { g: BoxScore }) {
           competitors: g.teams.map((t) => ({ id: t.team.id, abbreviation: t.team.abbreviation, score: t.score, homeAway: t.homeAway })),
         }}
         showProvider
+        center
       />
       {g.venue || g.state !== 'pre' ? (
-        <T size="xs" tone="dim">
+        <T size="xs" tone="dim" style={{ textAlign: 'center' }}>
           {[g.state !== 'pre' ? formatGameDate(g.date) : null, g.venue].filter(Boolean).join(' · ')}
         </T>
       ) : null}
@@ -181,6 +185,7 @@ function FantasyBoard({ g, isMine }: { g: BoxScore; isMine: (id: string) => bool
           Fantasy points{live ? ' · live' : ''}
         </T>
       </Row>
+      <View style={{ alignSelf: 'center', width: 170 + 54 * 3, maxWidth: '100%' }}>
       <Table
         head={['STD', 'HALF', 'PPR']}
         firstHead="Player"
@@ -202,6 +207,7 @@ function FantasyBoard({ g, isMine }: { g: BoxScore; isMine: (id: string) => bool
           cells: [points.standard.toFixed(1), points.half.toFixed(1), points.ppr.toFixed(1)],
         }))}
       />
+      </View>
       {rows.length > shown.length || all ? <Button title={all ? 'Show top players' : `Show all ${rows.length}`} size="sm" kind="ghost" onPress={() => setAll((v) => !v)} /> : null}
     </View>
   );
