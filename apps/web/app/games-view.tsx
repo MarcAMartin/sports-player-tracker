@@ -24,7 +24,7 @@ import { BetLine } from "@/components/BetLine";
 import { UpNext } from "@/components/UpNext";
 import { TopGames } from "@/components/TopGames";
 import { api } from "@/lib/api";
-import { FilterBar } from "@/components/FilterBar";
+import { FilterBar, LeagueGroups, shouldGroupByLeague } from "@/components/FilterBar";
 import { gameHref, playerHref } from "@/lib/links";
 import { matchesFilter, useFilter } from "@/lib/use-filter";
 import { ViewToggle } from "@/components/ViewToggle";
@@ -155,6 +155,8 @@ export function GamesView() {
         </section>
 
         <FilterBar
+          id="watch"
+          search
           players={entries}
           filter={filter}
           update={update}
@@ -190,25 +192,19 @@ export function GamesView() {
           <>
             {live.length > 0 && (
               <TodaySection title="Live now" live>
-                {live.map((g) => (
-                  <TodayCard key={g.id} g={g} />
-                ))}
+                <LeagueGroups items={live} league={(g) => g.player.league} group={shouldGroupByLeague(filter, false)} order={filter.leagues} render={(g) => <TodayCard key={g.id} g={g} />} />
               </TodaySection>
             )}
             {later.length > 0 && (
               <TodaySection title="Later today">
-                {later.map((g) => (
-                  <TodayCard key={g.id} g={g} />
-                ))}
+                <LeagueGroups items={later} league={(g) => g.player.league} group={shouldGroupByLeague(filter, false)} order={filter.leagues} render={(g) => <TodayCard key={g.id} g={g} />} />
               </TodaySection>
             )}
             {tomorrow.length > 0 && (
               <TodaySection
                 title={`Tomorrow · ${win.tomorrow.toLocaleDateString([], { weekday: "short", month: "short", day: "numeric" })}`}
               >
-                {tomorrow.map((g) => (
-                  <TodayCard key={g.id} g={g} />
-                ))}
+                <LeagueGroups items={tomorrow} league={(g) => g.player.league} group={shouldGroupByLeague(filter, false)} order={filter.leagues} render={(g) => <TodayCard key={g.id} g={g} />} />
               </TodaySection>
             )}
             <div className="up-next-inline">
@@ -219,16 +215,22 @@ export function GamesView() {
                 <h2 className="tl-section-title">Recent games</h2>
               )}
               <div className="pt-list">
-                {shown.map((g) => (
-                  <PlayerTimeline
-                    key={playerKey(g.player)}
-                    group={g}
-                    finals={finalsByPlayer.get(playerKey(g.player)) ?? []}
-                    live={liveKeys.has(playerKey(g.player))}
-                    liveGame={liveByPlayer.get(playerKey(g.player))}
-                    compact={compact}
-                  />
-                ))}
+                <LeagueGroups
+                  items={shown}
+                  league={(g) => g.player.league}
+                  group={shouldGroupByLeague(filter, false)}
+                  order={filter.leagues}
+                  render={(g) => (
+                    <PlayerTimeline
+                      key={playerKey(g.player)}
+                      group={g}
+                      finals={finalsByPlayer.get(playerKey(g.player)) ?? []}
+                      live={liveKeys.has(playerKey(g.player))}
+                      liveGame={liveByPlayer.get(playerKey(g.player))}
+                      compact={compact}
+                    />
+                  )}
+                />
               </div>
             </section>
           </>

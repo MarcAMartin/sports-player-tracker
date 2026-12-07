@@ -3,7 +3,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { View } from 'react-native';
 import { playerKey, type PlayerSummary, type TimelineEvent, type TodayGame } from '@player-radar/shared';
 import { useAsync, useWatchlist } from '@player-radar/shared/react';
-import { matchesPlayerFilter, PlayerFilterBar, usePlayerFilter } from '@/components/player-filter';
+import { LeagueGroups, matchesPlayerFilter, PlayerFilterBar, shouldGroupByLeague, usePlayerFilter } from '@/components/player-filter';
 import { PlayerTimeline, type PlayerGroup } from '@/components/player-timeline';
 import { Screen } from '@/components/screen';
 import { TodayCard } from '@/components/today-card';
@@ -84,6 +84,11 @@ export default function PlayerWatch() {
     (a, b) => Number(liveByPlayer.has(playerKey(b.player))) - Number(liveByPlayer.has(playerKey(a.player))) || lastPlayed(b) - lastPlayed(a),
   );
 
+  const grouped = shouldGroupByLeague(filter, false);
+  const cardsOf = (list: TodayGame[]) => (
+    <LeagueGroups items={list} league={(g) => g.player.league} group={grouped} order={filter.leagues} render={(g) => <TodayCard key={g.id} g={g} compact={compact} />} />
+  );
+
   const refresh = async () => {
     today.reload();
     timeline.reload();
@@ -123,33 +128,31 @@ export default function PlayerWatch() {
           )}
           {live.length > 0 && (
             <Section title="Live now" live>
-              {live.map((g) => (
-                <TodayCard key={g.id} g={g} compact={compact} />
-              ))}
+              {cardsOf(live)}
             </Section>
           )}
           {later.length > 0 && (
             <Section title="Later today">
-              {later.map((g) => (
-                <TodayCard key={g.id} g={g} compact={compact} />
-              ))}
+              {cardsOf(later)}
             </Section>
           )}
           {tomorrow.length > 0 && (
             <Section title={`Tomorrow · ${win.tomorrow.toLocaleDateString([], { weekday: 'short', month: 'short', day: 'numeric' })}`}>
-              {tomorrow.map((g) => (
-                <TodayCard key={g.id} g={g} compact={compact} />
-              ))}
+              {cardsOf(tomorrow)}
             </Section>
           )}
           {shown.length > 0 && (
           <Section title={todayGames.length ? 'Recent games' : 'Your players'}>
-            {shown.map((g) => {
-              const k = playerKey(g.player);
-              return (
-                <PlayerTimeline key={k} group={g} finals={finalsByPlayer.get(k) ?? []} live={liveByPlayer.has(k)} liveGame={liveByPlayer.get(k)} compact={compact} />
-              );
-            })}
+            <LeagueGroups
+              items={shown}
+              league={(g) => g.player.league}
+              group={grouped}
+              order={filter.leagues}
+              render={(g) => {
+                const k = playerKey(g.player);
+                return <PlayerTimeline key={k} group={g} finals={finalsByPlayer.get(k) ?? []} live={liveByPlayer.has(k)} liveGame={liveByPlayer.get(k)} compact={compact} />;
+              }}
+            />
           </Section>
           )}
         </>

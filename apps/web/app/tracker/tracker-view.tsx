@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useEffect } from "react";
 import { useAsync, useWatchlist } from "@player-radar/shared/react";
 import { FeedCard, FeedRow } from "@/components/FeedCard";
-import { FilterBar } from "@/components/FilterBar";
+import { FilterBar, LeagueGroups, shouldGroupByLeague } from "@/components/FilterBar";
 import { PlayerAutocomplete } from "@/components/PlayerAutocomplete";
 import { ViewToggle } from "@/components/ViewToggle";
 import { TopGames } from "@/components/TopGames";
@@ -60,7 +60,7 @@ export function TrackerView() {
       {mode === "local" && entries.length > 0 && <GuestNote />}
 
       {(feed.data?.length ?? 0) > 1 && (
-        <FilterBar players={entries} filter={filter} update={update} clear={clear} search shown={cards.length} />
+        <FilterBar id="tracker" players={entries} filter={filter} update={update} clear={clear} search sortable shown={cards.length} />
       )}
 
       {feed.error && !feed.data ? (
@@ -76,15 +76,23 @@ export function TrackerView() {
       ) : feed.data && feed.data.length > 0 ? (
         view === "list" ? (
           <div className="feed-list">
-            {cards.map((card) => (
-              <FeedRow key={`${card.player.league}:${card.player.id}`} card={card} />
-            ))}
+            <LeagueGroups
+              items={cards}
+              league={(card) => card.player.league}
+              group={shouldGroupByLeague(filter)}
+              order={filter.leagues}
+              render={(card) => <FeedRow key={`${card.player.league}:${card.player.id}`} card={card} />}
+            />
           </div>
         ) : (
           <div className="grid">
-            {cards.map((card) => (
-              <FeedCard key={`${card.player.league}:${card.player.id}`} card={card} />
-            ))}
+            <LeagueGroups
+              items={cards}
+              league={(card) => card.player.league}
+              group={shouldGroupByLeague(filter)}
+              order={filter.leagues}
+              render={(card) => <FeedCard key={`${card.player.league}:${card.player.id}`} card={card} />}
+            />
           </div>
         )
       ) : (

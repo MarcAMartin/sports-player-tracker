@@ -4,7 +4,8 @@ import { useSyncExternalStore } from "react";
 
 /** Folding sections on the game page: closed until opened, then remembered (per section) in this browser. */
 const EVENT = "statline:fold";
-const key = (id: string) => `statline.game.${id}`;
+// Ids with a dot are full names ("filter.watch"); plain ones are game-page sections.
+const key = (id: string) => (id.includes(".") ? `statline.${id}` : `statline.game.${id}`);
 
 function subscribe(onChange: () => void) {
   window.addEventListener(EVENT, onChange);

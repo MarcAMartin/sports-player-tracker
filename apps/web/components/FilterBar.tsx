@@ -3,24 +3,32 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { leagueLabel, playerKey, type PlayerSummary } from "@player-radar/shared";
 import type { Filter, Sort } from "@/lib/use-filter";
+import { setFoldOpen, useFoldOpen } from "@/lib/use-fold";
 import { Avatar } from "./Avatar";
 
 interface Props {
+  /** Which page: the panel's open / closed state is remembered per page. */
+  id: "tracker" | "watch";
   players: PlayerSummary[];
   filter: Filter;
   update: (patch: Partial<Filter>) => void;
   clear: () => void;
-  /** Tracker: free-text search + sort. */
+  /** Free-text search. */
   search?: boolean;
+  /** Sort control next to the search (Tracker). */
+  sortable?: boolean;
   /** Games: pick specific players to follow. */
   playerPicker?: boolean;
   shown?: number;
 }
 
 /** Multi-select filters: leagues, specific players, search and sort. */
-export function FilterBar({ players, filter, update, clear, search = false, playerPicker = false, shown }: Props) {
+export function FilterBar({ id, players, filter, update, clear, search = false, sortable = false, playerPicker = false, shown }: Props) {
   const leagues = useMemo(() => [...new Set(players.map((p) => p.league))], [players]);
   const active = filter.leagues.length > 0 || filter.players.length > 0 || filter.query.trim() !== "";
+  const count = (filter.query.trim() ? 1 : 0) + (filter.leagues.length ? 1 : 0) + (filter.players.length ? 1 : 0);
+  const foldId = `filter.${id}`;
+  const open = useFoldOpen(foldId);
 
   const toggleLeague = (key: string) => {
     const next = filter.leagues.includes(key) ? filter.leagues.filter((l) => l !== key) : [...filter.leagues, key];
@@ -32,7 +40,31 @@ export function FilterBar({ players, filter, update, clear, search = false, play
   if (players.length < 2) return null;
 
   return (
-    <div className="filter-bar">
+    <div className={`filter-bar ${open ? "open" : ""}`}>
+      <div className="filter-toggle-row">
+        <button className={`filter-toggle ${active || open ? "on" : ""}`} aria-expanded={open} onClick={() => setFoldOpen(foldId, !open)}>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden>
+            <path d="M4 6h16M7 12h10M10 18h4" />
+          </svg>
+          Filter
+          {count > 0 && <span className="filter-count">{count}</span>}
+          <span className="filter-chev" aria-hidden>
+            ›
+          </span>
+        </button>
+        {active && shown != null && (
+          <span className="muted small">
+            {shown} of {players.length}
+          </span>
+        )}
+        {active && (
+          <button className="link small" onClick={clear}>
+            Clear
+          </button>
+        )}
+      </div>
+      {open && (
+      <div className="filter-panel">
       {search && (
         <div className="filter-top">
           <label className="filter-search">
@@ -45,11 +77,11 @@ export function FilterBar({ players, filter, update, clear, search = false, play
               aria-label="Filter tracked players"
             />
           </label>
-          <select className="filter-sort" value={filter.sort} onChange={(e) => update({ sort: e.target.value as Sort })} aria-label="Sort">
+          {sortable && <select className="filter-sort" value={filter.sort} onChange={(e) => update({ sort: e.target.value as Sort })} aria-label="Sort">
             <option value="added">Recently added</option>
             <option value="name">Name A–Z</option>
             <option value="league">League</option>
-          </select>
+          </select>}
         </div>
       )}
 
@@ -71,29 +103,20 @@ export function FilterBar({ players, filter, update, clear, search = false, play
         {playerPicker && <PlayerPicker players={players} filter={filter} update={update} />}
       </div>
 
-      {(active || shown != null) && (
+      {playerPicker && filter.players.length > 0 && (
         <div className="filter-status">
-          {playerPicker &&
-            filter.players.map((k) => {
-              const p = players.find((x) => playerKey(x) === k);
-              if (!p) return null;
-              return (
-                <button key={k} className="filter-pill" onClick={() => update({ players: filter.players.filter((x) => x !== k) })} aria-label={`Stop filtering to ${p.name}`}>
-                  {p.name} <span aria-hidden>×</span>
-                </button>
-              );
-            })}
-          {shown != null && active && (
-            <span className="muted small">
-              Showing {shown} of {players.length}
-            </span>
-          )}
-          {active && (
-            <button className="link small" onClick={clear}>
-              Clear filters
-            </button>
-          )}
+          {filter.players.map((k) => {
+            const p = players.find((x) => playerKey(x) === k);
+            if (!p) return null;
+            return (
+              <button key={k} className="filter-pill" onClick={() => update({ players: filter.players.filter((x) => x !== k) })} aria-label={`Stop filtering to ${p.name}`}>
+                {p.name} <span aria-hidden>×</span>
+              </button>
+            );
+          })}
         </div>
+      )}
+      </div>
       )}
     </div>
   );
@@ -165,5 +188,48 @@ function PlayerPicker({ players, filter, update }: { players: PlayerSummary[]; f
         </div>
       )}
     </div>
+  );
+}
+
+/** Split a list by league when the filter calls for it (2+ leagues picked, or sorted by league). */
+export function shouldGroupByLeague(f: Filter, sortable = true): boolean {
+  return f.leagues.length > 1 || (sortable && f.sort === "league");
+}
+
+/**
+ * The list with a league header ("NBA", "NFL") before each league's part, when `group` is on and
+ * more than one league is present. Rendered flat so it works inside the page's grids.
+ */
+export function LeagueGroups<T>({
+  items,
+  league,
+  group,
+  order = [],
+  render,
+}: {
+  items: T[];
+  league: (item: T) => string;
+  group: boolean;
+  order?: string[];
+  render: (item: T) => React.ReactNode;
+}) {
+  const leagues = [...new Set(items.map(league))];
+  if (!group || leagues.length < 2) return <>{items.map(render)}</>;
+  const rank = (l: string) => (order.includes(l) ? order.indexOf(l) : order.length);
+  leagues.sort((a, b) => rank(a) - rank(b) || leagueLabel(a).localeCompare(leagueLabel(b)));
+  return (
+    <>
+      {leagues.flatMap((l) => {
+        const part = items.filter((x) => league(x) === l);
+        return [
+          <div key={`h-${l}`} className="league-head">
+            <b>{leagueLabel(l)}</b>
+            <span className="league-rule" />
+            <span className="dim small">{part.length}</span>
+          </div>,
+          ...part.map(render),
+        ];
+      })}
+    </>
   );
 }

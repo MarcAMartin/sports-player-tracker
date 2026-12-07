@@ -985,3 +985,16 @@ body { -webkit-tap-highlight-color: transparent; }
 .play-text { flex: 1; font-size: 0.92rem; }
 .play-score { color: var(--accent); font-weight: 800; font-size: 0.8rem; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .play-foot { text-align: center; margin: 0; }
+
+/* ---- Filter: a button that opens the panel (closed by default, remembered per page) */
+.filter-toggle-row { display: flex; align-items: center; gap: 12px; }
+.filter-toggle { display: inline-flex; align-items: center; gap: 7px; padding: 8px 14px; border-radius: 999px; border: 1px solid var(--border); background: var(--surface); color: var(--muted); font-weight: 700; cursor: pointer; }
+.filter-toggle.on { border-color: var(--accent); color: var(--accent); }
+.filter-toggle:hover { border-color: var(--accent); }
+.filter-count { min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; background: var(--accent); color: var(--on-accent); font-size: 0.72rem; display: inline-flex; align-items: center; justify-content: center; }
+.filter-chev { font-size: 1.1rem; transition: transform 0.15s ease; }
+.filter-bar.open .filter-chev { transform: rotate(90deg); }
+.filter-panel { display: flex; flex-direction: column; gap: 10px; padding: 14px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); }
+.league-head { grid-column: 1 / -1; display: flex; align-items: center; gap: 10px; margin: 8px 0 0; }
+.league-head b { color: var(--accent); font-size: 0.9rem; letter-spacing: 0.03em; }
+.league-rule { flex: 1; height: 1px; background: var(--border); }

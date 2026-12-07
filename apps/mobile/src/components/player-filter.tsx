@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { Pressable, TextInput, View } from 'react-native';
 import { leagueLabel, playerKey, type PlayerSummary } from '@player-radar/shared';
 import { setPref, usePref } from '@/lib/prefs';
@@ -73,7 +74,16 @@ export function PlayerFilterBar({
   const open = usePref(openKey, 'closed', ['open', 'closed']) === 'open';
   const leagues = [...new Set(players.map((p) => p.league))];
   const count = (filter.query.trim() ? 1 : 0) + (filter.leagues.length ? 1 : 0) + (filter.players.length ? 1 : 0);
-  const pickable = players.filter((p) => !filter.leagues.length || filter.leagues.includes(p.league));
+  const [allChips, setAllChips] = useState(false);
+  // Big lists (100 players) stay small: picked players first, the search box narrows the chips too,
+  // and only a dozen show until "Show all".
+  const q = filter.query.trim().toLowerCase();
+  const pickable = players
+    .filter((p) => !filter.leagues.length || filter.leagues.includes(p.league))
+    .filter((p) => filter.players.includes(playerKey(p)) || !q || matchesPlayerFilter({ ...filter, leagues: [], players: [] }, p))
+    .sort((a, b) => Number(filter.players.includes(playerKey(b))) - Number(filter.players.includes(playerKey(a))));
+  const CHIP_CAP = 12;
+  const chips = allChips ? pickable : pickable.slice(0, Math.max(CHIP_CAP, filter.players.length));
   const togglePlayer = (k: string) => update({ players: filter.players.includes(k) ? filter.players.filter((x) => x !== k) : [...filter.players, k] });
   const active = count > 0;
   if (players.length < 2) return null;
@@ -175,7 +185,7 @@ export function PlayerFilterBar({
               ) : null}
             </Row>
             <Row gap={6} style={{ flexWrap: 'wrap' }}>
-              {pickable.map((p) => {
+              {chips.map((p) => {
                 const k = playerKey(p);
                 const on = filter.players.includes(k);
                 return (
@@ -197,6 +207,18 @@ export function PlayerFilterBar({
                 );
               })}
             </Row>
+            {pickable.length > CHIP_CAP ? (
+              <Pressable onPress={() => setAllChips((v) => !v)} hitSlop={8} accessibilityRole="button" style={{ alignSelf: 'flex-start' }}>
+                <T size="sm" bold tone="accent">
+                  {allChips ? 'Show fewer' : `Show all ${pickable.length}`}
+                </T>
+              </Pressable>
+            ) : null}
+            {q && !pickable.length ? (
+              <T size="sm" tone="muted">
+                No players match “{filter.query.trim()}”
+              </T>
+            ) : null}
           </View>
           {sort ? (
           <View style={{ gap: 6 }}>
@@ -217,5 +239,54 @@ export function PlayerFilterBar({
         </View>
       ) : null}
     </View>
+  );
+}
+
+/** Split a list by league when the filter calls for it (2+ leagues picked, or sorted by league). */
+export function shouldGroupByLeague(f: PlayerFilter, sortable = true): boolean {
+  return f.leagues.length > 1 || (sortable && f.sort === 'league');
+}
+
+/**
+ * The list, with a league header ("NBA", "NFL") over each league's part when `group` is on and
+ * more than one league is present. Leagues keep the order they were picked in, then A–Z.
+ */
+export function LeagueGroups<T>({
+  items,
+  league,
+  group,
+  order = [],
+  render,
+}: {
+  items: T[];
+  league: (item: T) => string;
+  group: boolean;
+  order?: string[];
+  render: (item: T) => React.ReactNode;
+}) {
+  const leagues = [...new Set(items.map(league))];
+  if (!group || leagues.length < 2) return <>{items.map(render)}</>;
+  const rank = (l: string) => (order.includes(l) ? order.indexOf(l) : order.length);
+  leagues.sort((a, b) => rank(a) - rank(b) || leagueLabel(a).localeCompare(leagueLabel(b)));
+  return (
+    <>
+      {leagues.map((l) => {
+        const part = items.filter((x) => league(x) === l);
+        return (
+          <View key={l} style={{ gap: 8 }}>
+            <Row gap={8} style={{ marginTop: 4 }}>
+              <T size="sm" bold tone="accent" style={{ letterSpacing: 0.4 }}>
+                {leagueLabel(l)}
+              </T>
+              <View style={{ flex: 1, height: 1, backgroundColor: c.border }} />
+              <T size="xs" tone="dim">
+                {part.length}
+              </T>
+            </Row>
+            {part.map(render)}
+          </View>
+        );
+      })}
+    </>
   );
 }

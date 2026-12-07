@@ -6,7 +6,7 @@ import { FeedCard } from '@/components/feed-card';
 import { PlayerSearch } from '@/components/player-search';
 import { Screen } from '@/components/screen';
 import { TopGames } from '@/components/top-games';
-import { matchesPlayerFilter, PlayerFilterBar, sortPlayers, usePlayerFilter } from '@/components/player-filter';
+import { LeagueGroups, matchesPlayerFilter, PlayerFilterBar, shouldGroupByLeague, sortPlayers, usePlayerFilter } from '@/components/player-filter';
 import { Button, Empty, ErrorState, Skeleton, T, s } from '@/components/ui';
 import { ViewToggle } from '@/components/view-toggle';
 import { useViewMode } from '@/lib/prefs';
@@ -53,7 +53,13 @@ export default function Tracker() {
       ) : !ready || (feed.loading && !feed.data && entries.length > 0) ? (
         <Skeleton />
       ) : cards.length > 0 ? (
-        cards.map((card) => <FeedCard key={playerKey(card.player)} card={card} compact={compact} />)
+        <LeagueGroups
+          items={cards}
+          league={(card) => card.player.league}
+          group={shouldGroupByLeague(filter)}
+          order={filter.leagues}
+          render={(card) => <FeedCard key={playerKey(card.player)} card={card} compact={compact} />}
+        />
       ) : tracked.length > 0 ? (
         <Empty title="No players match">
           <Button title="Clear filters" size="sm" kind="ghost" onPress={clear} />
