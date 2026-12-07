@@ -69,9 +69,9 @@ export default function GameScreen() {
           ) : (
             <>
               <FieldSituation g={game.data} />
-              <BoxScoreTables g={game.data} highlight={player} />
               <ScoringPlays g={game.data} player={highlighted(game.data, player)} />
               <PlayByPlay g={game.data} player={highlighted(game.data, player)} />
+              <BoxScoreTables g={game.data} highlight={player} />
             </>
           )}
         </Screen>
