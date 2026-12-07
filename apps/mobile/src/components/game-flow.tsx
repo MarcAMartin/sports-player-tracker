@@ -10,7 +10,7 @@ import { Button, LiveDot, Row, s, Seg, SectionTitle, T } from './ui';
  * A card that folds down to its title. Closed until opened; whether it's open is remembered
  * (per section, across games).
  */
-export function Collapsible({ id, title, note, children }: { id: string; title: string; note?: string; children: React.ReactNode }) {
+export function Collapsible({ id, title, head, note, children }: { id: string; title: string; head?: React.ReactNode; note?: string; children: React.ReactNode }) {
   const key = `statline.game.${id}`;
   const open = usePref(key, 'closed', ['open', 'closed']) === 'open';
   return (
@@ -22,9 +22,15 @@ export function Collapsible({ id, title, note, children }: { id: string; title: 
         accessibilityState={{ expanded: open }}
         style={({ pressed }) => [{ flexDirection: 'row', alignItems: 'center', gap: 8 }, pressed && { opacity: 0.6 }]}
       >
-        <T bold size="lg" style={{ flex: 1 }}>
-          {title}
-        </T>
+        {head ? (
+          <View style={{ flex: 1 }} accessibilityLabel={title}>
+            {head}
+          </View>
+        ) : (
+          <T bold size="lg" style={{ flex: 1 }}>
+            {title}
+          </T>
+        )}
         {note ? (
           <T size="sm" tone="muted">
             {note}
