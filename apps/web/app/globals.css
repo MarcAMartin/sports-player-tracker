@@ -959,3 +959,29 @@ body { -webkit-tap-highlight-color: transparent; }
 .focus-label { display: inline-flex; align-items: center; gap: 6px; font-size: 0.72rem; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
 .focus-label.live { color: var(--loss); }
 .focus-card.injured-out .focus-who .avatar, .focus-card.injured-out .focus-who img { filter: grayscale(1); opacity: 0.65; }
+
+/* ---- Game page: folding sections (Your players, Scoring summary, Plays) */
+.fold { gap: 12px; }
+.fold-head { display: flex; align-items: center; gap: 10px; width: 100%; padding: 0; border: 0; background: none; color: inherit; text-align: left; cursor: pointer; }
+.fold-title { flex: 1; margin: 0; font-size: 1.1rem; font-weight: 800; }
+.fold-note { font-variant-numeric: tabular-nums; }
+.fold-chev { width: 18px; text-align: center; font-size: 1.3rem; font-weight: 700; color: var(--muted); transition: transform 0.15s ease; }
+.fold.open .fold-chev { transform: rotate(90deg); }
+.fold-head:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; border-radius: 8px; }
+.yp-head { flex: 1; display: flex; align-items: center; gap: 12px; min-width: 0; }
+.yp-stack { display: flex; }
+.yp-stack > * { margin-left: -10px; border-radius: 999px; box-shadow: 0 0 0 2px var(--surface); }
+.yp-stack > :first-child { margin-left: 0; }
+.yp-more { display: inline-flex; align-items: center; justify-content: center; width: 34px; height: 34px; background: var(--surface-raised); color: var(--muted); font-size: 0.75rem; font-weight: 700; }
+.yp-label { color: var(--accent); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.focus-card.flat { margin: 0; padding: 12px 0 0; border: 0; border-top: 1px solid var(--border); border-radius: 0; background: none; }
+.play-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.play-row { display: flex; align-items: flex-start; gap: 10px; padding: 9px 6px; border-top: 1px solid var(--border); }
+.play-row:first-child { border-top: 0; }
+.play-row.scoring .play-text { font-weight: 700; }
+.play-row.mine { background: var(--accent-soft); border-radius: 8px; }
+.play-when { display: flex; flex-direction: column; width: 44px; flex-shrink: 0; font-size: 0.75rem; color: var(--muted); }
+.play-logo { width: 20px; flex-shrink: 0; }
+.play-text { flex: 1; font-size: 0.92rem; }
+.play-score { color: var(--accent); font-weight: 800; font-size: 0.8rem; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.play-foot { text-align: center; margin: 0; }

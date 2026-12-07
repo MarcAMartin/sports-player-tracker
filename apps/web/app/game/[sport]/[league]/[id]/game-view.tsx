@@ -20,7 +20,7 @@ import { useAsync, useWatchlist } from "@player-radar/shared/react";
 import { Avatar, TeamLogo } from "@/components/Avatar";
 import { BetLine } from "@/components/BetLine";
 import { FollowButton } from "@/components/FollowButton";
-import { FieldSituation, ScoringPlays } from "@/components/GameFlow";
+import { FieldSituation, Fold, PlayByPlay, ScoringPlays } from "@/components/GameFlow";
 import { MatchPreview } from "./match-preview";
 import { FantasyLine } from "../../../../games-view";
 import { ErrorState, Spinner } from "@/components/States";
@@ -96,6 +96,8 @@ export function GameView() {
         ← Back
       </button>
       {focused && <PlayerFocus g={game.data} id={highlight!} detail={who.data ?? undefined} />}
+      {/* Opened for one player (Player Watch, alerts) the page stays as it was; otherwise your tracked players in this game fold up here. */}
+      {!focused && <YourPlayers g={game.data} />}
       <Scoreboard g={game.data} />
       {game.data.state === "pre" ? (
         <MatchPreview g={game.data} />
@@ -103,6 +105,7 @@ export function GameView() {
         <>
           <FieldSituation g={game.data} />
           <ScoringPlays g={game.data} player={highlighted(game.data, highlight)} />
+          <PlayByPlay g={game.data} player={highlighted(game.data, highlight)} />
           <BoxScoreTables g={game.data} highlight={highlight} />
         </>
       )}
@@ -127,7 +130,7 @@ function playerLines(g: BoxScore, id: string) {
 }
 
 /** The player the page was opened for, on top: name, this game's stat line and fantasy points (live). */
-function PlayerFocus({ g, id, detail }: { g: BoxScore; id: string; detail?: PlayerDetail }) {
+function PlayerFocus({ g, id, detail, flat }: { g: BoxScore; id: string; detail?: PlayerDetail | PlayerSummary; flat?: boolean }) {
   const { athlete, team, lines } = playerLines(g, id);
   const name = detail?.name ?? athlete?.name;
   if (!name) return null;
@@ -136,10 +139,10 @@ function PlayerFocus({ g, id, detail }: { g: BoxScore; id: string; detail?: Play
   const jersey = detail?.jersey ?? athlete?.jersey;
   const p: PlayerSummary = { id, sport: g.sport, league: g.league, name, headshot: detail?.headshot ?? athlete?.headshot, team: t, position: detail?.position ?? athlete?.position };
   // Recording stats in this game means they're playing, whatever the pre-game report said.
-  const inj = g.state !== "pre" && lines.length ? undefined : detail?.injury;
+  const inj = g.state !== "pre" && lines.length ? undefined : detail && "injury" in detail ? detail.injury : undefined;
   const sev = inj?.severity === "out" ? "out" : "warn";
   return (
-    <section className={`focus-card ${live ? "live" : ""} ${inj ? `injured-${sev}` : ""}`} style={{ borderTopColor: t?.color ? `#${t.color}` : undefined }}>
+    <section className={`focus-card ${flat ? "flat" : ""} ${live ? "live" : ""} ${inj ? `injured-${sev}` : ""}`} style={flat ? undefined : { borderTopColor: t?.color ? `#${t.color}` : undefined }}>
       <header className="focus-head">
         <Link href={playerHref(p)} className="focus-who">
           <Avatar name={name} src={p.headshot} color={t?.color} size={64} />
@@ -187,6 +190,49 @@ function PlayerFocus({ g, id, detail }: { g: BoxScore; id: string; detail?: Play
       {g.sport === "football" && lines.length > 0 && <FantasyLine stats={lines} live={live} />}
     </section>
   );
+}
+
+/** Tracked players in this game: on either team, or in the box score (traded, or no saved team). */
+function trackedInGame(g: BoxScore, entries: PlayerSummary[]): PlayerSummary[] {
+  const teams = new Set(g.teams.map((t) => t.team.id));
+  const inBox = new Set(g.teams.flatMap((t) => t.categories.flatMap((cat) => cat.athletes.map((a) => a.id))));
+  return entries.filter((p) => p.league === g.league && ((p.team?.id && teams.has(p.team.id)) || inBox.has(p.id)));
+}
+
+/** Game opened from Games: your tracked players in it as overlapping circles with a count, folding open to each one's game card. */
+function YourPlayers({ g }: { g: BoxScore }) {
+  const { entries } = useWatchlist();
+  const mine = trackedInGame(g, entries);
+  if (!mine.length) return null;
+  const label = mine.length === 1 ? mine[0].name : `${mine.length} of your players`;
+  return (
+    <Fold
+      id="mine"
+      title={label}
+      className="your-players"
+      head={
+        <span className="yp-head">
+          <span className="yp-stack">
+            {mine.slice(0, 4).map((p) => (
+              <Avatar key={p.id} name={p.name} src={p.headshot} color={p.team?.color} size={34} />
+            ))}
+            {mine.length > 4 && <span className="yp-more">+{mine.length - 4}</span>}
+          </span>
+          <b className="yp-label">{label}</b>
+        </span>
+      }
+    >
+      {mine.map((p) => (
+        <TrackedFocus key={p.id} g={g} p={p} />
+      ))}
+    </Fold>
+  );
+}
+
+/** One tracked player's card inside Your players (loads their injury / details when opened). */
+function TrackedFocus({ g, p }: { g: BoxScore; p: PlayerSummary }) {
+  const who = useAsync(() => api.player({ sport: g.sport, league: g.league, id: p.id }), [g.sport, g.league, p.id]);
+  return <PlayerFocus g={g} id={p.id} detail={who.data ?? p} flat />;
 }
 
 /** The player the page was opened for (?player=), to pick out their scores. */
