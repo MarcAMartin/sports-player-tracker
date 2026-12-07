@@ -63,9 +63,9 @@ export default function GameScreen() {
       ) : (
         <Screen stacked onRefresh={async () => game.reload()}>
           {focused && <PlayerFocus g={game.data} id={player!} detail={who.data ?? undefined} />}
-          <Scoreboard g={game.data} />
           {/* Opened from Player Watch (for one player) the page stays as it was; otherwise the tracked players in this game fold up here. */}
           {!focused && <YourPlayers g={game.data} />}
+          <Scoreboard g={game.data} />
           {game.data.state === 'pre' ? (
             <MatchPreview g={game.data} />
           ) : (
