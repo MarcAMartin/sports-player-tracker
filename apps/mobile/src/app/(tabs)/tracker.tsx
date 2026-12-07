@@ -6,6 +6,7 @@ import { FeedCard } from '@/components/feed-card';
 import { PlayerSearch } from '@/components/player-search';
 import { Screen } from '@/components/screen';
 import { TopGames } from '@/components/top-games';
+import { matchesPlayerFilter, PlayerFilterBar, sortPlayers, usePlayerFilter } from '@/components/player-filter';
 import { Button, Empty, ErrorState, Skeleton, T, s } from '@/components/ui';
 import { ViewToggle } from '@/components/view-toggle';
 import { useViewMode } from '@/lib/prefs';
@@ -17,10 +18,15 @@ export default function Tracker() {
   const feed = useAsync(() => loadFeed(), [revision], { keepPrevious: true });
   const compact = useViewMode() === 'list';
   useRefresh(feed.reload, 120_000);
+  const { filter, update, clear } = usePlayerFilter('tracker');
   const order = new Map(entries.map((e, i) => [playerKey(e), i]));
-  const cards = (feed.data ?? [])
+  const tracked = (feed.data ?? [])
     .filter((x) => isFollowing(x.player))
     .sort((a, b) => (order.get(playerKey(a.player)) ?? 0) - (order.get(playerKey(b.player)) ?? 0));
+  const cards = sortPlayers(
+    tracked.filter((x) => matchesPlayerFilter(filter, x.player)),
+    filter.sort,
+  );
 
   return (
     <Screen
@@ -40,12 +46,18 @@ export default function Tracker() {
         </View>
       )}
 
+      {tracked.length > 1 && <PlayerFilterBar screen="tracker" players={tracked.map((x) => x.player)} filter={filter} update={update} clear={clear} shown={cards.length} />}
+
       {feed.error && !feed.data ? (
         <ErrorState error={feed.error} onRetry={feed.reload} />
       ) : !ready || (feed.loading && !feed.data && entries.length > 0) ? (
         <Skeleton />
       ) : cards.length > 0 ? (
         cards.map((card) => <FeedCard key={playerKey(card.player)} card={card} compact={compact} />)
+      ) : tracked.length > 0 ? (
+        <Empty title="No players match">
+          <Button title="Clear filters" size="sm" kind="ghost" onPress={clear} />
+        </Empty>
       ) : (
         <>
           <Empty title="You're not tracking anyone yet">

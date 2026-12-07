@@ -3,6 +3,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { View } from 'react-native';
 import { playerKey, type PlayerSummary, type TimelineEvent, type TodayGame } from '@player-radar/shared';
 import { useAsync, useWatchlist } from '@player-radar/shared/react';
+import { matchesPlayerFilter, PlayerFilterBar, usePlayerFilter } from '@/components/player-filter';
 import { PlayerTimeline, type PlayerGroup } from '@/components/player-timeline';
 import { Screen } from '@/components/screen';
 import { TodayCard } from '@/components/today-card';
@@ -50,22 +51,26 @@ export default function PlayerWatch() {
     [revision, dayKey],
     { keepPrevious: true },
   );
-  const todayGames = (today.data ?? []).filter((g) => isFollowing(g.player));
-  const anyLive = todayGames.some((g) => g.state === 'in');
+  const { filter, update, clear } = usePlayerFilter('watch');
+  const allToday = (today.data ?? []).filter((g) => isFollowing(g.player));
+  const anyLive = allToday.some((g) => g.state === 'in');
+  // The filter (remembered) narrows every section; the header counts stay for everyone.
+  const todayGames = allToday.filter((g) => matchesPlayerFilter(filter, g.player));
 
   // Live box scores and fantasy points refresh every 20 s while someone is playing (2 min otherwise),
   // and right away when the app comes back to the foreground.
   useRefresh(today.reload, anyLive ? 20_000 : 120_000);
   useRefresh(timeline.reload, 120_000);
 
-  const groups = useMemo(() => groupByPlayer(entries, timeline.data ?? []), [entries, timeline.data]);
+  const allGroups = useMemo(() => groupByPlayer(entries, timeline.data ?? []), [entries, timeline.data]);
+  const groups = allGroups.filter((g) => matchesPlayerFilter(filter, g.player));
   const live = todayGames.filter((g) => g.state === 'in');
   const finals = todayGames.filter((g) => g.state === 'post');
   const upcoming = todayGames.filter((g) => g.state === 'pre');
   const later = upcoming.filter((g) => new Date(g.date) < win.tomorrow);
   const tomorrow = upcoming.filter((g) => new Date(g.date) >= win.tomorrow);
   const playingToday = new Set(
-    todayGames.filter((g) => g.state === 'in' || (new Date(g.date) >= win.start && new Date(g.date) < win.tomorrow)).map((g) => playerKey(g.player)),
+    allToday.filter((g) => g.state === 'in' || (new Date(g.date) >= win.start && new Date(g.date) < win.tomorrow)).map((g) => playerKey(g.player)),
   ).size;
   const liveByPlayer = new Map(live.map((g) => [playerKey(g.player), g]));
   const finalsByPlayer = new Map<string, TodayGame[]>();
@@ -108,6 +113,14 @@ export default function PlayerWatch() {
         </>
       ) : (
         <>
+          {entries.length > 1 && (
+            <PlayerFilterBar screen="watch" players={allGroups.map((g) => g.player)} filter={filter} update={update} clear={clear} shown={groups.length} sort={false} />
+          )}
+          {groups.length === 0 && (
+            <Empty title="No players match">
+              <Button title="Clear filters" size="sm" kind="ghost" onPress={clear} />
+            </Empty>
+          )}
           {live.length > 0 && (
             <Section title="Live now" live>
               {live.map((g) => (
@@ -129,6 +142,7 @@ export default function PlayerWatch() {
               ))}
             </Section>
           )}
+          {shown.length > 0 && (
           <Section title={todayGames.length ? 'Recent games' : 'Your players'}>
             {shown.map((g) => {
               const k = playerKey(g.player);
@@ -137,6 +151,7 @@ export default function PlayerWatch() {
               );
             })}
           </Section>
+          )}
         </>
       )}
     </Screen>

@@ -51,6 +51,15 @@ export function SearchIcon({ color, size = 18 }: { color: string; size?: number 
   );
 }
 
+/** Filter: three lines, shortest at the bottom. */
+export function FilterIcon({ color, size = 16 }: { color: string; size?: number }) {
+  return (
+    <Svg {...base} width={size} height={size} stroke={color}>
+      <Path d="M4 6h16M7 12h10M10 18h4" />
+    </Svg>
+  );
+}
+
 /**
  * The StatLine logo: a cream stat line rising to an orange dot under two stadium lights, on navy
  * (same drawing as apps/web/components/Logo.tsx and assets/brand/logo.svg). Below 40pt the lights
