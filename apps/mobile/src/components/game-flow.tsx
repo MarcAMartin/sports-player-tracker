@@ -180,7 +180,7 @@ function EndZone({ color, label, width }: { color: string; label: string; width:
 }
 
 /**
- * Every score in the game, grouped by quarter / period, in a folding card. With a player, their own
+ * Every score in the game, newest first, grouped by quarter / period, in a folding card. With a player, their own
  * scores are highlighted and can be shown on their own. Long lists (basketball) go one period at a time.
  */
 export function ScoringPlays({
@@ -202,13 +202,15 @@ export function ScoringPlays({
   const [limit, setLimit] = useState(10);
   if (!plays.length) return null;
   const tab = picked ?? (mine.length ? 'mine' : 'all');
-  const list = tab === 'mine' ? mine : plays;
-  const periods = [...new Set(list.map((p) => p.period))];
+  const oldestFirst = tab === 'mine' ? mine : plays;
+  // Period picker reads Q1 → Q4; the scores themselves newest first.
+  const periods = [...new Set(oldestFirst.map((p) => p.period))];
+  const list = [...oldestFirst].reverse();
   const paged = list.length > 15 && periods.length > 1;
   const current = period != null && periods.includes(+period) ? +period : periods.at(-1)!;
   const inPeriod = paged ? list.filter((p) => p.period === current) : list;
-  // Still long (a basketball quarter is ~30 baskets): the latest ten first, more on request.
-  const shown = paged && inPeriod.length > limit ? inPeriod.slice(-limit) : inPeriod;
+  // Still long (a basketball quarter is ~30 baskets): the latest ten, earlier ones on request.
+  const shown = paged && inPeriod.length > limit ? inPeriod.slice(0, limit) : inPeriod;
   const groups: { period: number; plays: ScoringPlay[] }[] = [];
   for (const p of shown) {
     const last = groups.at(-1);
@@ -229,7 +231,6 @@ export function ScoringPlays({
         />
       ) : null}
       {paged ? <Seg options={periods.map((n) => ({ key: String(n), label: periodShort(g.sport, n) }))} value={String(current)} onChange={(k) => (setPeriod(k), setLimit(10))} /> : null}
-      {shown.length < inPeriod.length ? <Button title={`Show earlier (${inPeriod.length - shown.length})`} size="sm" kind="ghost" onPress={() => setLimit((n) => n + 15)} /> : null}
       {groups.map((grp) => (
         <View key={grp.period} style={{ gap: 6 }}>
           <SectionTitle>{periodName(g.sport, grp.period)}</SectionTitle>
@@ -274,6 +275,7 @@ export function ScoringPlays({
           })}
         </View>
       ))}
+      {shown.length < inPeriod.length ? <Button title={`Show earlier (${inPeriod.length - shown.length})`} size="sm" kind="ghost" onPress={() => setLimit((n) => n + 15)} /> : null}
     </Wrap>
   );
 }
