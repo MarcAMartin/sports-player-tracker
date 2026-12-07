@@ -21,7 +21,7 @@ import { Avatar, TeamLogo } from '@/components/avatar';
 import { BetLine } from '@/components/bet-line';
 import { FollowButton } from '@/components/follow-button';
 import { FantasyLine } from '@/components/fantasy-line';
-import { FieldSituation, ScoringPlays } from '@/components/game-flow';
+import { FieldSituation, PlayByPlay, ScoringPlays } from '@/components/game-flow';
 import { Screen } from '@/components/screen';
 import { Table } from '@/components/table';
 import { InjuryTag } from '@/components/today-card';
@@ -69,8 +69,9 @@ export default function GameScreen() {
           ) : (
             <>
               <FieldSituation g={game.data} />
-              <ScoringPlays g={game.data} player={highlighted(game.data, player)} />
               <BoxScoreTables g={game.data} highlight={player} />
+              <ScoringPlays g={game.data} player={highlighted(game.data, player)} />
+              <PlayByPlay g={game.data} player={highlighted(game.data, player)} />
             </>
           )}
         </Screen>

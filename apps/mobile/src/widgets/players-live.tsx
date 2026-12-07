@@ -1,4 +1,4 @@
-import { HStack, Spacer, Text, VStack } from '@expo/ui/swift-ui';
+import { HStack, Link, Spacer, Text, VStack } from '@expo/ui/swift-ui';
 import { background, font, foregroundStyle, frame, layoutPriority, lineLimit, monospacedDigit, padding, shapes } from '@expo/ui/swift-ui/modifiers';
 import { createLiveActivity, type LiveActivityEnvironment } from 'expo-widgets';
 import type { LivePlayersState } from '@player-radar/shared';
@@ -19,11 +19,15 @@ function PlayersLive(props: LivePlayersState, env: LiveActivityEnvironment) {
   const red = '#FF5C7A';
   const muted = '#8B98AE';
   const leadColor = (lead?: string) => (lead === 'up' ? win : lead === 'down' ? red : '#EAF0FA');
+  // "L. Dončić" -> "Dončić"
+  const lastName = (n: string) => n.replace(/^[A-Z][a-z]?\.\s+/, '');
 
   // Two lines per player (name + score/clock, then the stat line) so three players fit the
   // lock-screen banner's ~160pt height without the top and bottom getting clipped.
+  // Each row is its own Link so a tap opens that player's game, not the top one's.
   const row = (r: (typeof rows)[number]) => (
-    <HStack key={r.key} spacing={10} alignment="center">
+    <Link key={r.key} destination={`statline:/${r.path}`} modifiers={[foregroundStyle({ type: 'hierarchical', style: 'primary' })]}>
+    <HStack spacing={10} alignment="center">
       <Text modifiers={[font({ size: 11, weight: 'heavy' }), foregroundStyle('#FFFFFF'), padding({ horizontal: 6, vertical: 3 }), background(r.color, shapes.roundedRectangle({ cornerRadius: 6 })), frame({ minWidth: 40 })]}>
         {r.team}
       </Text>
@@ -44,6 +48,7 @@ function PlayersLive(props: LivePlayersState, env: LiveActivityEnvironment) {
         </VStack>
       ) : null}
     </HStack>
+    </Link>
   );
 
   return {
@@ -59,13 +64,21 @@ function PlayersLive(props: LivePlayersState, env: LiveActivityEnvironment) {
         {rows.slice(0, 3).map((r) => row(r))}
       </VStack>
     ),
+    // Compact island: who and what the number is ("Dončić" · "14 PTS"), not a bare team code.
     compactLeading: top ? (
-      <Text modifiers={[font({ size: 13, weight: 'heavy' }), foregroundStyle(top.color)]}>{top.team}</Text>
+      <Text modifiers={[font({ size: 13, weight: 'bold' }), lineLimit(1), frame({ maxWidth: 74, alignment: 'leading' })]}>{lastName(top.short)}</Text>
     ) : (
-      <Text>SL</Text>
+      <Text modifiers={[font({ size: 13, weight: 'heavy' }), foregroundStyle(orange)]}>SL</Text>
     ),
     compactTrailing: top ? (
-      <Text modifiers={[font({ size: 13, weight: 'heavy' }), foregroundStyle(accent), monospacedDigit()]}>{top.big?.value ?? top.score}</Text>
+      top.big ? (
+        <HStack spacing={2} alignment="firstTextBaseline">
+          <Text modifiers={[font({ size: 13, weight: 'heavy' }), foregroundStyle(accent), monospacedDigit()]}>{top.big.value}</Text>
+          <Text modifiers={[font({ size: 9, weight: 'bold' }), foregroundStyle(muted)]}>{top.big.label}</Text>
+        </HStack>
+      ) : (
+        <Text modifiers={[font({ size: 12, weight: 'semibold' }), foregroundStyle(muted), lineLimit(1)]}>{top.status}</Text>
+      )
     ) : (
       <Text> </Text>
     ),

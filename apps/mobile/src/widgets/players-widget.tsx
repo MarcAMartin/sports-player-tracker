@@ -1,5 +1,5 @@
-import { HStack, Spacer, Text, VStack } from '@expo/ui/swift-ui';
-import { background, containerBackground, font, foregroundStyle, frame, lineLimit, monospacedDigit, padding, shapes } from '@expo/ui/swift-ui/modifiers';
+import { HStack, Link, Spacer, Text, VStack } from '@expo/ui/swift-ui';
+import { background, containerBackground, font, foregroundStyle, frame, lineLimit, monospacedDigit, padding, shapes, widgetURL } from '@expo/ui/swift-ui/modifiers';
 import { createWidget, type WidgetEnvironment } from 'expo-widgets';
 import type { LivePlayersState } from '@player-radar/shared';
 
@@ -22,7 +22,12 @@ function PlayersWidget(props: LivePlayersState, env: WidgetEnvironment) {
   const updated = props.updated ? new Date(props.updated) : undefined;
 
   return (
-    <VStack alignment="leading" spacing={family === 'systemSmall' ? 4 : 8} modifiers={[containerBackground('#0A1222', 'widget'), frame({ maxWidth: 10000, maxHeight: 10000, alignment: 'topLeading' })]}>
+    <VStack alignment="leading" spacing={family === 'systemSmall' ? 4 : 8} modifiers={[
+        containerBackground('#0A1222', 'widget'),
+        frame({ maxWidth: 10000, maxHeight: 10000, alignment: 'topLeading' }),
+        // The small widget is one tap target (WidgetKit ignores Links there): open the player it shows.
+        ...(family === 'systemSmall' && shown[0] ? [widgetURL(`statline:/${shown[0].path}`)] : []),
+      ]}>
       <HStack>
         <Text modifiers={[font({ size: 12, weight: 'heavy' }), foregroundStyle(orange)]}>StatLine</Text>
         <Spacer />
@@ -50,8 +55,10 @@ function PlayersWidget(props: LivePlayersState, env: WidgetEnvironment) {
           {rows.length > 1 ? <Text modifiers={[font({ size: 10 }), foregroundStyle(muted)]}>{`+${rows.length - 1} more`}</Text> : null}
         </VStack>
       ) : (
+        // Medium / large: each row opens its own player's game.
         shown.map((r) => (
-          <HStack key={r.key} spacing={8} alignment="center">
+          <Link key={r.key} destination={`statline:/${r.path}`}>
+          <HStack spacing={8} alignment="center">
             <Text modifiers={[font({ size: 10, weight: 'heavy' }), foregroundStyle('#FFFFFF'), padding({ horizontal: 5, vertical: 3 }), background(r.color, shapes.roundedRectangle({ cornerRadius: 5 })), frame({ minWidth: 36 })]}>
               {r.team}
             </Text>
@@ -75,6 +82,7 @@ function PlayersWidget(props: LivePlayersState, env: WidgetEnvironment) {
               </VStack>
             ) : null}
           </HStack>
+          </Link>
         ))
       )}
     </VStack>

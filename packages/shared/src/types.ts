@@ -355,6 +355,21 @@ export interface ScoringPlay {
   athleteIds: string[];
 }
 
+/** One play in the play-by-play (newest first in BoxScore.plays). */
+export interface GamePlay {
+  id: string;
+  period: number;
+  /** Game clock, e.g. "7:56" or "10.7" (absent in baseball / soccer commentary). */
+  clock?: string;
+  teamId?: string;
+  text: string;
+  awayScore?: number;
+  homeScore?: number;
+  /** The play changed the score. */
+  scoring?: boolean;
+  athleteIds: string[];
+}
+
 /** Live football: where the ball is and what the offense faces (from the latest play). */
 export interface FootballSituation {
   /** Team id of the offense. */
@@ -390,6 +405,8 @@ export interface BoxScore {
   preview?: GamePreview;
   /** Every score so far, oldest first (sports where ESPN lists them). */
   scoringPlays?: ScoringPlay[];
+  /** The latest plays, newest first (capped; sports where ESPN has play-by-play). */
+  plays?: GamePlay[];
   /** Football, while the game is on. */
   situation?: FootballSituation;
 }

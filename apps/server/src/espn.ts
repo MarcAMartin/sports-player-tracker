@@ -11,6 +11,7 @@ import type {
   BoxScoreTeam,
   FootballSituation,
   ScoringPlay,
+  GamePlay,
   GameOdds,
   InjuryReport,
   GameInfo,
@@ -644,6 +645,7 @@ export function toBoxScore(summary: Json, sport: string, league: string, eventId
     url: summary?.header?.links?.[0]?.href,
     preview: state === 'pre' ? toPreview(summary, sport, league, teams) : undefined,
     scoringPlays: state === 'pre' ? undefined : toScoringPlays(summary),
+    plays: state === 'pre' ? undefined : toPlays(summary),
     situation: state === 'in' && sport === 'football' ? toSituation(summary) : undefined,
   };
 }
@@ -657,7 +659,8 @@ const clean = (t: Json): string => String(t ?? '').replace(/\s+/g, ' ').trim();
  */
 export function toScoringPlays(summary: Json): ScoringPlay[] | undefined {
   const list: Json[] = summary?.scoringPlays ?? [];
-  if (!list.length) return undefined;
+  // NBA, NHL, MLB…: no scoringPlays list, but the play-by-play flags every score.
+  if (!list.length) return scoresFromPlays(summary?.plays ?? []);
   const people = new Map<string, string[]>();
   const plays: Json[] = [
     ...(summary?.drives?.previous ?? []).flatMap((d: Json) => d.plays ?? []),
@@ -679,6 +682,71 @@ export function toScoringPlays(summary: Json): ScoringPlay[] | undefined {
     homeScore: num(x.homeScore),
     athleteIds: people.get(String(x.id)) ?? (x.participants ?? []).map((p: Json) => p.athlete?.id).filter(Boolean).map(String),
   }));
+}
+
+const athleteIds = (pl: Json): string[] => [...new Set<string>((pl.participants ?? []).map((x: Json) => x.athlete?.id).filter(Boolean).map(String))];
+
+function scoresFromPlays(list: Json[]): ScoringPlay[] | undefined {
+  const scores = list.filter((x) => x.scoringPlay && clean(x.text));
+  if (!scores.length) return undefined;
+  return scores.map((x) => ({
+    id: String(x.id),
+    period: Number(x.period?.number) || 0,
+    clock: x.clock?.displayValue || undefined,
+    teamId: x.team?.id != null ? String(x.team.id) : undefined,
+    // Basketball: "+2" / "+3" / "+1"; hockey and the rest: the play type ("Goal", "Home Run"…).
+    type: x.scoreValue && /point|free throw|shot|layup|dunk|jumper/i.test(`${x.shortDescription ?? ''} ${x.type?.text ?? ''}`) ? `+${x.scoreValue}` : x.type?.text,
+    text: clean(x.text),
+    awayScore: num(x.awayScore),
+    homeScore: num(x.homeScore),
+    athleteIds: athleteIds(x),
+  }));
+}
+
+const MAX_PLAYS = 150;
+
+/**
+ * The latest plays, newest first: ESPN's play-by-play (NBA, NHL, MLB…), the drives' plays
+ * (football) or the match commentary (soccer). Capped so a live game's refresh stays small.
+ */
+export function toPlays(summary: Json): GamePlay[] | undefined {
+  let raw: Json[] = summary?.plays ?? [];
+  if (!raw.length) raw = [...(summary?.drives?.previous ?? []).flatMap((d: Json) => d.plays ?? []), ...(summary?.drives?.current?.plays ?? [])];
+  if (raw.length) {
+    const seen = new Set<string>();
+    const out: GamePlay[] = [];
+    for (const x of raw) {
+      const text = clean(x.text);
+      const id = String(x.id ?? x.sequenceNumber ?? out.length);
+      if (!text || seen.has(id)) continue;
+      seen.add(id);
+      out.push({
+        id,
+        period: Number(x.period?.number) || 0,
+        clock: x.clock?.displayValue || undefined,
+        teamId: x.team?.id != null ? String(x.team.id) : undefined,
+        text,
+        awayScore: num(x.awayScore),
+        homeScore: num(x.homeScore),
+        scoring: x.scoringPlay ? true : undefined,
+        athleteIds: athleteIds(x),
+      });
+    }
+    return out.length ? out.slice(-MAX_PLAYS).reverse() : undefined;
+  }
+  const commentary: Json[] = summary?.commentary ?? [];
+  const out: GamePlay[] = commentary
+    .filter((x) => clean(x.text))
+    .map((x, i) => ({
+      id: String(x.sequence ?? i),
+      period: Number(x.play?.period?.number) || 0,
+      clock: x.time?.displayValue || undefined,
+      teamId: x.play?.team?.id != null ? String(x.play.team.id) : undefined,
+      text: clean(x.text),
+      scoring: x.play?.scoringPlay ? true : undefined,
+      athleteIds: athleteIds(x.play ?? {}),
+    }));
+  return out.length ? out.slice(-MAX_PLAYS).reverse() : undefined;
 }
 
 /** Down, distance and ball spot after the latest play of the current drive. */

@@ -193,7 +193,7 @@ function PlayerGameFlow({ player, lastEventId }: { player: PlayerDetail; lastEve
   return (
     <>
       <FieldSituation g={g} />
-      <ScoringPlays g={g} player={player} title={title} />
+      <ScoringPlays g={g} player={player} title={title} fold={false} />
     </>
   );
 }
