@@ -1015,3 +1015,8 @@ body { -webkit-tap-highlight-color: transparent; }
 .court-line { display: flex; align-items: center; gap: 8px; }
 .court-line i { width: 10px; height: 10px; border-radius: 50%; flex: none; }
 .court-line b { width: 44px; }
+
+/* AdSense slot under the scoreboard */
+.ad-slot { position: relative; min-height: 0; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); padding: 18px 12px 10px; overflow: hidden; }
+.ad-slot .ad-tag { position: absolute; top: 4px; left: 10px; font-size: 0.65rem; font-weight: 700; letter-spacing: 0.06em; color: var(--muted); text-transform: uppercase; }
+.ad-slot:has(ins[data-ad-status="unfilled"]) { display: none; }

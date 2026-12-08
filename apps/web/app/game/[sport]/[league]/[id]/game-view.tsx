@@ -20,6 +20,7 @@ import { useAsync, useWatchlist } from "@player-radar/shared/react";
 import { Avatar, TeamLogo } from "@/components/Avatar";
 import { BetLine } from "@/components/BetLine";
 import { FollowButton } from "@/components/FollowButton";
+import { AdSlot } from "@/components/AdSlot";
 import { CourtChart } from "@/components/CourtChart";
 import { FieldSituation, Fold, PlayByPlay, ScoringPlays } from "@/components/GameFlow";
 import { MatchPreview } from "./match-preview";
@@ -109,6 +110,8 @@ export function GameView() {
       {/* Opened for one player (Player Watch, alerts) the page stays as it was; otherwise your tracked players in this game fold up here. */}
       {!focused && <YourPlayers g={game.data} />}
       <Scoreboard g={game.data} />
+      {/* Sponsored slot between the score and the field / court / preview, as in the app. */}
+      <AdSlot />
       {game.data.state === "pre" ? (
         <MatchPreview g={game.data} />
       ) : (

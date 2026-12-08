@@ -14,7 +14,7 @@ export default function PrivacyPage() {
       <ul>
         <li>You can use StatLine without an account. Guests&apos; tracked players stay on their own device (unless you turn on alerts; see below).</li>
         <li>With a free account we store your name, email address, password (hashed) and the players you track, so your list follows you to every device.</li>
-        <li>The iPhone app shows one sponsored ad on game pages, served by Google AdMob. Ads are only tracked across apps if you allow it when iOS asks. The website has no ads.</li>
+        <li>Game pages show one sponsored ad: from Google AdMob in the iPhone app and Google AdSense on the website. The app only tracks you for ads if you allow it when iOS asks.</li>
         <li>We never sell your account data, and your name and email are never shared with advertisers.</li>
         <li>You can delete your account and everything in it at any time, in the app or on the website.</li>
       </ul>
@@ -54,18 +54,26 @@ export default function PrivacyPage() {
         name, email or account. Google&apos;s use of this data is covered by its own policy at
         policies.google.com/technologies/ads.
       </p>
+      <h3>Ads on the website</h3>
+      <p>
+        Game pages on mystatline.com show an ad from Google AdSense. Google and its partners use cookies and similar
+        technology to serve and measure ads, which can include ads based on your visits to this and other websites.
+        You can turn off personalized ads at adssettings.google.com, and where the law requires it (for example in
+        the EEA, UK and Switzerland) you&apos;ll be asked for consent first. We don&apos;t send Google your name,
+        email or account.
+      </p>
 
       <h2>How we use it</h2>
       <p>
         To run StatLine: signing you in, emailing your sign-in codes, keeping your tracked players in sync and
         showing their stats. Your account data isn&apos;t used for advertising or profiling. The only advertising use
-        is the AdMob ad in the iPhone app, described above.
+        is the sponsored ad on game pages, described above.
       </p>
 
       <h2>Who else handles it</h2>
       <ul>
         <li><strong>Email delivery</strong>: sign-in and reset codes are sent through our email provider (Resend).</li>
-        <li><strong>Ads (iPhone app)</strong>: Google AdMob receives the device and ad information described above.</li>
+        <li><strong>Ads</strong>: Google AdMob (iPhone app) and Google AdSense (website) receive the device and ad information described above.</li>
         <li><strong>Push delivery</strong>: alerts go through Apple Push Notification service, which receives the push token and the alert text.</li>
         <li><strong>Hosting</strong>: the website is served by Vercel and our API runs behind Cloudflare, which pass requests through to us.</li>
         <li>
@@ -80,7 +88,7 @@ export default function PrivacyPage() {
       <p>
         The website stores your sign-in token, your guest list and display preferences in your browser&apos;s local
         storage. The apps keep your sign-in token in the iOS Keychain or Android Keystore, and your guest list and
-        preferences in app storage. The website doesn&apos;t use advertising or tracking cookies.
+        preferences in app storage. On the website, Google AdSense sets advertising cookies on game pages (see above); StatLine itself doesn&apos;t use tracking cookies.
       </p>
 
       <h2>Keeping it and deleting it</h2>

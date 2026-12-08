@@ -1,5 +1,7 @@
 import type { Metadata, Viewport } from "next";
+import Script from "next/script";
 import { Suspense } from "react";
+import { ADSENSE_CLIENT } from "@/lib/adsense";
 import { Providers } from "@/lib/providers";
 import { themeBootScript } from "@/lib/theme";
 import "./globals.css";
@@ -29,6 +31,8 @@ export const metadata: Metadata = {
   },
   appleWebApp: { capable: true, title: "StatLine", statusBarStyle: "black-translucent" },
   formatDetection: { telephone: false },
+  // Tells AdSense this site belongs to the StatLine publisher account.
+  other: { "google-adsense-account": ADSENSE_CLIENT },
 };
 
 export const viewport: Viewport = {
@@ -50,6 +54,12 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <Suspense>
           <Providers>{children}</Providers>
         </Suspense>
+        {/* AdSense: loads after the page is interactive; ads only show where an <AdSlot> sits. */}
+        <Script
+          src={`https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=${ADSENSE_CLIENT}`}
+          strategy="afterInteractive"
+          crossOrigin="anonymous"
+        />
       </body>
     </html>
   );
