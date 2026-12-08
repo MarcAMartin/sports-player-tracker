@@ -5,6 +5,7 @@ import { startAlertWorker } from './alerts';
 import { createApns } from './apns';
 import { createLiveActivityStore } from './live-activity';
 import { createApp } from './app';
+import { warmTrending } from './trending';
 import { loadEnvFile } from './env';
 import { createMailer } from './mailer';
 import { createFileStorage } from './storage';
@@ -51,6 +52,9 @@ const server = app.listen(port, host, () => {
       : '   SMTP not configured: sign-in codes will be printed here in the console',
   );
 });
+
+// Trending players: build every league's week once at start-up and keep it fresh.
+warmTrending();
 
 // Push alerts: checks tracked players' games every 30 s and sends through Apple (APNs).
 const apns = createApns();

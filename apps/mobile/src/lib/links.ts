@@ -5,6 +5,14 @@ export function playerHref(p: PlayerRef): Href {
   return { pathname: '/player/[sport]/[league]/[id]', params: { sport: p.sport, league: p.league, id: p.id } };
 }
 
+/** The league's top 25 for one stat tile on a player card (`player` is set apart when they rank lower). */
+export function leadersHref(p: PlayerRef, stat: { name: string; displayName: string }): Href {
+  return {
+    pathname: '/leaders/[sport]/[league]/[stat]',
+    params: { sport: p.sport, league: p.league, stat: stat.name, player: p.id, title: stat.displayName },
+  };
+}
+
 /** Box score / match preview for one game; `player` highlights that player's row, `focus` puts their game line on top. */
 export function gameHref(g: { sport: string; league: string; eventId: string }, player?: string, focus = false): Href {
   return {

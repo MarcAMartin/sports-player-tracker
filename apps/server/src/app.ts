@@ -4,8 +4,9 @@ import { DEFAULT_NOTIFICATION_PREFS, LEAGUES, NOTIFICATION_TYPES, findLeague, ty
 import { createLiveActivityStore, type LiveActivityStore } from './live-activity';
 import { createAuth, reviewAccountFromEnv, type ReviewAccount } from './auth';
 import { HttpError } from './errors';
-import { UpstreamError, getBoxScore, getGameLog, getPlayer, getRoster, getGameLines, getGamesInWindow, getGameDays, getInjuries, getScoreboard, getTeams, getUpcomingGames, searchPlayers } from './espn';
+import { UpstreamError, getBoxScore, getGameLog, getPlayer, getRoster, getGameLines, getGamesInWindow, getGameDays, getLeaders, withLeaders, getInjuries, getScoreboard, getTeams, getUpcomingGames, searchPlayers } from './espn';
 import { createMailer, type Mailer } from './mailer';
+import { getTrending } from './trending';
 import { createFileStorage, type Storage } from './storage';
 
 export interface AppOptions {
@@ -244,13 +245,29 @@ export function createApp({ dataDir, storage = createFileStorage(dataDir), corsO
   app.get('/api/players/:sport/:league/:id', async (req, res) => {
     const { sport, league, id } = req.params;
     res.set('Cache-Control', 'public, max-age=60');
-    res.json(await getPlayer(sport, league, id));
+    res.json(await withLeaders(await getPlayer(sport, league, id)));
   });
 
   app.get('/api/players/:sport/:league/:id/gamelog', async (req, res) => {
     const { sport, league, id } = req.params;
     res.set('Cache-Control', 'public, max-age=60');
     res.json(await getGameLog(sport, league, id));
+  });
+
+  // The league's top 25 for one stat tile on a player card, plus that player when they rank lower.
+  app.get('/api/leaders/:sport/:league/:stat', async (req, res) => {
+    const { sport, league, stat } = req.params;
+    const player = req.query.player ? String(req.query.player) : undefined;
+    res.set('Cache-Control', 'public, max-age=300');
+    res.json(await getLeaders(sport, league, stat, player));
+  });
+
+  // The week's top 25 trending players: /api/trending?league=nba (default: all leagues).
+  app.get('/api/trending', async (req, res) => {
+    const league = req.query.league ? String(req.query.league) : undefined;
+    if (league) leagueOr404(league);
+    res.set('Cache-Control', 'public, max-age=300');
+    res.json(await getTrending(league));
   });
 
   // The next 10 games for a player's (current) team, with betting lines where posted.

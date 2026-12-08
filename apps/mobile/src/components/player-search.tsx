@@ -1,15 +1,11 @@
-import { PressLink } from './press-link';
 import { useState } from 'react';
 import { ActivityIndicator, TextInput, View } from 'react-native';
-import { leagueLabel } from '@player-radar/shared';
 import { usePlayerSearch } from '@player-radar/shared/react';
 import { api } from '@/lib/api';
-import { playerHref } from '@/lib/links';
 import { c } from '@/lib/theme';
-import { Avatar } from './avatar';
-import { FollowButton } from './follow-button';
 import { SearchIcon } from './icons';
-import { Row, s, T } from './ui';
+import { PlayerRow } from './player-row';
+import { s, T } from './ui';
 
 /** Search-as-you-type for players, with a + to track each result. */
 export function PlayerSearch({ autoFocus }: { autoFocus?: boolean }) {
@@ -51,20 +47,7 @@ export function PlayerSearch({ autoFocus }: { autoFocus?: boolean }) {
             </T>
           ) : (
             search.results.slice(0, 12).map((p, i) => (
-              <Row key={`${p.league}:${p.id}`} style={{ padding: 8, borderTopWidth: i ? 1 : 0, borderTopColor: c.border }}>
-                <PressLink href={playerHref(p)} style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-                    <Avatar name={p.name} src={p.headshot} color={p.team?.color} size={36} />
-                    <View style={{ flex: 1 }}>
-                      <T bold numberOfLines={1}>
-                        {p.name}
-                      </T>
-                      <T size="xs" tone="muted" numberOfLines={1}>
-                        {[p.position, p.team?.abbreviation ?? p.team?.name, leagueLabel(p.league)].filter(Boolean).join(' · ')}
-                      </T>
-                    </View>
-                  </PressLink>
-                <FollowButton player={p} compact />
-              </Row>
+              <PlayerRow key={`${p.league}:${p.id}`} player={p} style={{ borderTopWidth: i ? 1 : 0, borderTopColor: c.border }} />
             ))
           )}
         </View>

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { Pressable, TextInput, View } from 'react-native';
 import { leagueLabel, playerKey, type PlayerSummary } from '@player-radar/shared';
 import { setPref, usePref } from '@/lib/prefs';
@@ -60,6 +60,7 @@ export function PlayerFilterBar({
   clear,
   shown,
   sort = true,
+  beside,
 }: {
   screen: FilterScreen;
   players: PlayerSummary[];
@@ -69,6 +70,8 @@ export function PlayerFilterBar({
   shown: number;
   /** Offer the sort control (Player Watch keeps its own live-first order). */
   sort?: boolean;
+  /** Shown right after the Filter button (the Tracker's Compact/Full toggle). */
+  beside?: ReactNode;
 }) {
   const openKey = `statline.filter.${screen}.open`;
   const open = usePref(openKey, 'closed', ['open', 'closed']) === 'open';
@@ -121,6 +124,7 @@ export function PlayerFilterBar({
             ›
           </T>
         </Pressable>
+        {beside}
         <View style={{ flex: 1 }} />
         {active ? (
           <>

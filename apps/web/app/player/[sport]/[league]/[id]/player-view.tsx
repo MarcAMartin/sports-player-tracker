@@ -1,13 +1,14 @@
 "use client";
 
 import { useParams } from "next/navigation";
-import { useEffect } from "react";
-import { buildRadar, describeGame, leagueLabel, teamColor, type PlayerDetail } from "@player-radar/shared";
+import { useEffect, useState } from "react";
+import { buildRadar, describeGame, leagueLabel, teamColor, type PlayerDetail, type StatHighlight } from "@player-radar/shared";
 import { Avatar, TeamLogo } from "@/components/Avatar";
 import { FollowButton } from "@/components/FollowButton";
 import { FieldSituation, ScoringPlays } from "@/components/GameFlow";
 import { PlayerGames } from "@/components/PlayerGames";
 import { InjuryBanner } from "@/components/InjuryBanner";
+import { LeaderboardDialog } from "@/components/Leaderboard";
 import { RadarChart } from "@/components/RadarChart";
 import { StatTable } from "@/components/StatTable";
 import { ErrorState, Spinner } from "@/components/States";
@@ -19,6 +20,9 @@ export function PlayerView() {
   const ref = { sport, league, id };
   const player = useAsync(() => api.player(ref), [sport, league, id]);
   const log = useAsync(() => api.gamelog(ref).catch(() => null), [sport, league, id]);
+  // The stat tile whose leaderboard is open, for this player only (opening a row lands on another).
+  const [board, setBoard] = useState<{ key: string; stat: StatHighlight } | null>(null);
+  const pageKey = `${sport}/${league}/${id}`;
 
   useEffect(() => {
     if (player.data) document.title = `${player.data.name} · StatLine`;
@@ -67,16 +71,36 @@ export function PlayerView() {
         <section className="card">
           <h2 className="section-title">{p.highlightsTitle ?? "Season"}</h2>
           <div className="highlights big">
-            {p.highlights.map((h) => (
-              <div key={h.name} className="highlight" title={h.displayName}>
-                <span className="hl-value">{h.value}</span>
-                <span className="hl-label">{h.label}</span>
-                {h.rank && <span className="hl-rank">{h.rank}</span>}
-              </div>
-            ))}
+            {p.highlights.map((h) => {
+              const body = (
+                <>
+                  <span className="hl-value">{h.value}</span>
+                  <span className="hl-label">{h.label}</span>
+                  {h.rank && <span className="hl-rank">{h.rank}</span>}
+                </>
+              );
+              return h.leaders ? (
+                <button
+                  key={h.name}
+                  type="button"
+                  className="highlight clickable"
+                  title={`${h.displayName}: see the league's top 25`}
+                  aria-haspopup="dialog"
+                  onClick={() => setBoard({ key: pageKey, stat: h })}
+                >
+                  {body}
+                </button>
+              ) : (
+                <div key={h.name} className="highlight" title={h.displayName}>
+                  {body}
+                </div>
+              );
+            })}
           </div>
         </section>
       )}
+
+      {board?.key === pageKey && <LeaderboardDialog player={p} stat={board.stat} onClose={() => setBoard(null)} />}
 
       <div className={`player-grid ${hasRadar ? "" : "single"}`}>
         {hasRadar && (

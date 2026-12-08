@@ -12,6 +12,8 @@ import type {
   GameLines,
   User,
   GameLog,
+  Leaderboard,
+  TrendingBoard,
   League,
   PlayerDetail,
   PlayerRef,
@@ -95,6 +97,14 @@ export function createApiClient({ baseUrl, getToken, onUnauthorized, timeoutMs =
       }),
     player: (ref: PlayerRef) => request<PlayerDetail>(p(ref)),
     gamelog: (ref: PlayerRef) => request<GameLog>(`${p(ref)}/gamelog`),
+    /** The top 25 in the league for one of a player's season stat tiles, plus that player when they rank lower. */
+    leaders: (ref: PlayerRef, stat: string) =>
+      request<Leaderboard>(
+        `/api/leaders/${encodeURIComponent(ref.sport)}/${encodeURIComponent(ref.league)}/${encodeURIComponent(stat)}?player=${encodeURIComponent(ref.id)}`,
+      ),
+    /** The week's top 25 trending players, in one league or all of them. */
+    trending: (league?: string, signal?: AbortSignal) =>
+      request<TrendingBoard>(`/api/trending${league ? `?league=${encodeURIComponent(league)}` : ''}`, { signal }),
     teams: (league: string) => request<TeamRef[]>(`/api/leagues/${encodeURIComponent(league)}/teams`),
     roster: (league: string, teamId: string) =>
       request<Roster>(`/api/leagues/${encodeURIComponent(league)}/teams/${encodeURIComponent(teamId)}/roster`),

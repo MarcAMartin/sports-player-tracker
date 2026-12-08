@@ -40,6 +40,33 @@ export interface StatHighlight {
   displayName: string;
   value: string;
   rank?: string;
+  /** The league ranks this stat and has a top-25 list for it (`api.leaders`). */
+  leaders?: boolean;
+}
+
+/** One row of a stat leaderboard: a player, their value and their league rank ("Tied-7th"). */
+export interface LeaderRow {
+  rank: number;
+  /** "9th", "Tied-7th": ESPN's wording on the player card. */
+  rankLabel: string;
+  value: string;
+  player: PlayerSummary;
+}
+
+/** The league's top players for one season stat (the stat tiles on a player card). */
+export interface Leaderboard {
+  /** ESPN stat name, e.g. "passingYards". */
+  stat: string;
+  label: string;
+  displayName: string;
+  /** "2026 Regular Season" */
+  season?: string;
+  /** How many players qualify for the ranking. */
+  total: number;
+  /** The top 25, in rank order. */
+  rows: LeaderRow[];
+  /** The requested player when they rank outside `rows`. */
+  player?: LeaderRow;
 }
 
 /** A stat table: column metadata plus one row per split (season, career, last 5, ...). */
@@ -467,4 +494,36 @@ export interface GameLines {
   state: 'pre' | 'in' | 'post';
   competitors: GameCompetitor[];
   odds?: GameOdds;
+}
+
+/** One of a trending player's key stats for the week, e.g. { label: 'PPG', value: '31.3' }. */
+export interface TrendingStat {
+  label: string;
+  value: string;
+}
+
+/** A player on the Trending list (`api.trending`). */
+export interface TrendingPlayer {
+  rank: number;
+  player: PlayerSummary;
+  /** Trend score, 0-100 (see TRENDING_FORMULA). */
+  score: number;
+  /** Games played in the window. */
+  games: number;
+  /** Up to four key stats for the week. */
+  stats: TrendingStat[];
+  /** ESPN news stories about the player in the window. */
+  news: number;
+}
+
+/** The week's top 25 trending players, for one league or all of them. */
+export interface TrendingBoard {
+  /** League key, or undefined for all leagues. */
+  league?: string;
+  /** First and last day of the window (YYYY-MM-DD, US Eastern). */
+  from: string;
+  to: string;
+  /** When the server last rebuilt it (ISO). */
+  updated: string;
+  players: TrendingPlayer[];
 }

@@ -6,6 +6,7 @@ import { FeedCard } from '@/components/feed-card';
 import { PlayerSearch } from '@/components/player-search';
 import { Screen } from '@/components/screen';
 import { TopGames } from '@/components/top-games';
+import { TrendingButton } from '@/components/trending-button';
 import { LeagueGroups, matchesPlayerFilter, PlayerFilterBar, shouldGroupByLeague, sortPlayers, usePlayerFilter } from '@/components/player-filter';
 import { Button, Empty, ErrorState, Skeleton, T, s } from '@/components/ui';
 import { ViewToggle } from '@/components/view-toggle';
@@ -32,7 +33,7 @@ export default function Tracker() {
     <Screen
       title={ready && entries.length === 0 ? 'Add Player' : 'Tracker'}
       subtitle={entries.length ? `Tracking ${entries.length} player${entries.length === 1 ? '' : 's'}` : 'Search for athletes to start tracking them.'}
-      right={entries.length > 0 ? <ViewToggle /> : undefined}
+      right={<TrendingButton />}
       onRefresh={async () => feed.reload()}
     >
       <PlayerSearch />
@@ -46,7 +47,20 @@ export default function Tracker() {
         </View>
       )}
 
-      {tracked.length > 1 && <PlayerFilterBar screen="tracker" players={tracked.map((x) => x.player)} filter={filter} update={update} clear={clear} shown={cards.length} />}
+      {/* Compact/Full sits beside the Filter button (or alone with a single tracked player). */}
+      {tracked.length > 1 ? (
+        <PlayerFilterBar
+          screen="tracker"
+          players={tracked.map((x) => x.player)}
+          filter={filter}
+          update={update}
+          clear={clear}
+          shown={cards.length}
+          beside={<ViewToggle />}
+        />
+      ) : (
+        tracked.length === 1 && <ViewToggle />
+      )}
 
       {feed.error && !feed.data ? (
         <ErrorState error={feed.error} onRetry={feed.reload} />

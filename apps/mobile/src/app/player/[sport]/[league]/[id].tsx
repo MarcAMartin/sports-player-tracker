@@ -14,7 +14,7 @@ import { Screen } from '@/components/screen';
 import { Table } from '@/components/table';
 import { Button, ErrorState, Row, s, Seg, SectionTitle, Spinner, T } from '@/components/ui';
 import { api } from '@/lib/api';
-import { gameHref } from '@/lib/links';
+import { gameHref, leadersHref } from '@/lib/links';
 import { c } from '@/lib/theme';
 import { useRefresh } from '@/lib/use-refresh';
 
@@ -85,21 +85,39 @@ export default function PlayerScreen() {
           <View style={s.card}>
             <SectionTitle>{p.highlightsTitle ?? 'Season'}</SectionTitle>
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
-              {p.highlights.map((h) => (
-                <View key={h.name} style={{ flexGrow: 1, minWidth: '22%', alignItems: 'center', paddingVertical: 8, borderRadius: 10, backgroundColor: c.sunken }}>
-                  <T bold="heavy" size="xl">
-                    {h.value}
-                  </T>
-                  <T size="xs" tone="muted">
-                    {h.label}
-                  </T>
-                  {h.rank ? (
-                    <T size="xs" tone="accent">
-                      {h.rank}
+              {p.highlights.map((h) => {
+                const tile = { flexGrow: 1, minWidth: '22%', alignItems: 'center', paddingVertical: 8, borderRadius: 10, backgroundColor: c.sunken } as const;
+                const body = (
+                  <>
+                    <T bold="heavy" size="xl">
+                      {h.value}
                     </T>
-                  ) : null}
-                </View>
-              ))}
+                    <T size="xs" tone="muted">
+                      {h.label}
+                    </T>
+                    {h.rank ? (
+                      <T size="xs" tone="accent">
+                        {h.rank}
+                        {h.leaders ? ' ›' : ''}
+                      </T>
+                    ) : null}
+                  </>
+                );
+                return h.leaders ? (
+                  <PressLink
+                    key={h.name}
+                    href={leadersHref(p, h)}
+                    accessibilityLabel={`${h.displayName} ${h.value}, ${h.rank}. See the league's top 25`}
+                    style={({ pressed }) => [tile, { borderWidth: 1, borderColor: pressed ? c.accent : 'transparent' }]}
+                  >
+                    {body}
+                  </PressLink>
+                ) : (
+                  <View key={h.name} style={tile}>
+                    {body}
+                  </View>
+                );
+              })}
             </View>
           </View>
         )}

@@ -32,6 +32,8 @@ import type {
   ScoreboardGame,
   InjuryItem,
   GamePreview,
+  Leaderboard,
+  LeaderRow,
 } from '@player-radar/shared';
 import { TtlCache } from './cache';
 
@@ -53,12 +55,12 @@ export class UpstreamError extends Error {
   }
 }
 
-async function getJson(url: string): Promise<Json> {
+export async function getJson(url: string, timeoutMs = 10_000): Promise<Json> {
   let res: Response;
   try {
     res = await fetch(url, {
       headers: { Accept: 'application/json', 'User-Agent': 'StatLine/0.1' },
-      signal: AbortSignal.timeout(10_000),
+      signal: AbortSignal.timeout(timeoutMs),
     });
   } catch (err) {
     console.error(`ESPN unreachable: ${url}`, (err as Error).cause ?? err);
@@ -70,8 +72,8 @@ async function getJson(url: string): Promise<Json> {
   return res.json();
 }
 
-export function cached(url: string, ttlMs: number): Promise<Json> {
-  return cache.get(url, ttlMs, () => getJson(url));
+export function cached(url: string, ttlMs: number, timeoutMs?: number): Promise<Json> {
+  return cache.get(url, ttlMs, () => getJson(url, timeoutMs));
 }
 
 const seg = encodeURIComponent;
@@ -284,6 +286,247 @@ export async function getPlayer(sport: string, league: string, id: string): Prom
   const athlete = athleteRes?.athlete;
   if (!athlete) throw new UpstreamError('Player not found', 404);
   return toPlayerDetail(sport, league, athlete, overview);
+}
+
+/** Flags the stat tiles that open a league leaderboard (`getLeaders`). */
+export async function withLeaders(detail: PlayerDetail): Promise<PlayerDetail> {
+  const highlights = await Promise.all(
+    detail.highlights.map(async (h) => {
+      if (!h.rank) return h;
+      return (await hasBoard(detail.sport, detail.league, h.name, detail.id, h).catch(() => false)) ? { ...h, leaders: true } : h;
+    }),
+  );
+  return { ...detail, highlights };
+}
+
+/**
+ * The `statistics/byathlete` categories that rank this stat. ESPN lists far more stats than it sorts
+ * by: an unsupported sort fails or quietly returns the default order (NFL forced fumbles), so each
+ * one is tried once on a short list and kept only if the list comes back in order.
+ */
+async function leaderCategories(sport: string, league: string, stat: string): Promise<string[]> {
+  const index = await cached(leadersIndexUrl(sport, league), 60 * MINUTE);
+  const names: string[] = (index?.categories ?? []).filter((c: Json) => c.names?.includes(stat)).map((c: Json) => String(c.name));
+  const ok = await Promise.all(
+    names.map((cat) =>
+      cached(leadersUrl(sport, league, cat, stat, 50), 6 * 60 * MINUTE)
+        .then((raw) => sortHonored(raw, cat, stat))
+        .catch(() => false),
+    ),
+  );
+  return names.filter((_, i) => ok[i]);
+}
+
+/** The list came back sorted by this stat, best value first (ESPN sorts every stat high to low). */
+function sortHonored(raw: Json, category: string, stat: string): boolean {
+  const cat = (raw?.categories ?? []).find((c: Json) => c.name === category);
+  const idx: number = cat?.names?.indexOf(stat) ?? -1;
+  if (idx < 0) return false;
+  const xs: number[] = (raw?.athletes ?? [])
+    .map((a: Json) => (a.categories ?? []).find((x: Json) => x.name === category)?.values?.[idx])
+    .filter((v: unknown) => typeof v === 'number');
+  if (xs.length < 2 || !(xs[0] > xs[xs.length - 1])) return false;
+  return xs.every((x, i) => i === 0 || x <= xs[i - 1]);
+}
+
+function leadersIndexUrl(sport: string, league: string): string {
+  return `${COMMON}/sports/${seg(sport)}/${seg(league)}/statistics/byathlete?limit=1`;
+}
+
+// ---------------------------------------------------------------- leaderboards
+
+const LEADERS_TOP = 25;
+
+function ordinal(n: number): string {
+  const v = n % 100;
+  const suffix = v >= 11 && v <= 13 ? 'th' : ({ 1: 'st', 2: 'nd', 3: 'rd' } as Record<number, string>)[n % 10] ?? 'th';
+  return `${n}${suffix}`;
+}
+
+/** "9th", or "Tied-7th" when someone else shares the rank: ESPN's wording on the player card. */
+export function rankLabel(rank: number, tied: boolean): string {
+  return `${tied ? 'Tied-' : ''}${ordinal(rank)}`;
+}
+
+/**
+ * Turns one ESPN `statistics/byathlete` page into ranked rows for one stat.
+ *
+ * The rank on a player card's stat tile is the same number ESPN puts in this list's `ranks`, so rows
+ * are ordered by it: that keeps "lower is better" stats (ERA, NFL interceptions thrown) the right way
+ * round. Where ESPN leaves ranks out ("-"), the list's own order (best first) and equal values decide.
+ */
+export function toLeaderRows(
+  raw: Json,
+  sport: string,
+  league: string,
+  category: string,
+  stat: string,
+  expect?: { id: string; rank: number },
+): LeaderRow[] {
+  const cat = (raw?.categories ?? []).find((c: Json) => c.name === category);
+  const idx: number = cat?.names?.indexOf(stat) ?? -1;
+  if (idx < 0) return [];
+  type Ranked = { order: number; value: string; raw: unknown; espnRank?: number; player: LeaderRow['player'] };
+  let rows: Ranked[] = (raw?.athletes ?? []).flatMap((a: Json, order: number): Ranked[] => {
+    const c = (a.categories ?? []).find((x: Json) => x.name === category);
+    const value = c?.totals?.[idx];
+    if (value == null || value === '-' || value === '') return [];
+    const espnRank = Number(c?.ranks?.[idx]);
+    const at = a.athlete ?? {};
+    const player: LeaderRow['player'] = {
+      id: String(at.id),
+      sport,
+      league,
+      name: at.displayName,
+      shortName: at.shortName,
+      headshot: at.headshot?.href,
+      position: at.position?.abbreviation,
+      jersey: at.jersey,
+      team: at.teamId
+        ? { id: String(at.teamId), name: at.teamName ?? at.teamShortName ?? '', abbreviation: at.teamShortName, logo: at.teamLogos?.[0]?.href }
+        : undefined,
+    };
+    return [{ order, value: String(value), raw: c?.values?.[idx] ?? value, espnRank: Number.isFinite(espnRank) && espnRank > 0 ? espnRank : undefined, player }];
+  });
+  // Players ESPN doesn't rank ("-") haven't qualified (too few games / attempts): leave them out.
+  // A few stats (NBA FG%) carry junk ranks instead: those use the list's order. The player's own row
+  // tells them apart (its rank is the one on their tile); without it, ranks must roughly count 1, 2, 2, 4….
+  const byRank = rows.filter((r) => r.espnRank != null).sort((a, b) => a.espnRank! - b.espnRank! || a.order - b.order);
+  const mine = expect ? rows.find((r) => r.player.id === expect.id) : undefined;
+  const ranked = mine
+    ? mine.espnRank === expect!.rank
+    : byRank.length > 0 && byRank.every((r, i) => (i > 0 && r.espnRank === byRank[i - 1].espnRank) || Math.abs(r.espnRank! - (i + 1)) <= 3);
+  if (ranked) rows = byRank;
+  const out: LeaderRow[] = [];
+  rows.forEach((r, i) => {
+    const prev = i > 0 ? rows[i - 1] : undefined;
+    const rank = ranked ? r.espnRank! : prev && prev.raw === r.raw ? out[i - 1].rank : i + 1;
+    out.push({ rank, rankLabel: '', value: r.value, player: r.player });
+  });
+  const count = new Map<number, number>();
+  for (const r of out) count.set(r.rank, (count.get(r.rank) ?? 0) + 1);
+  for (const r of out) r.rankLabel = rankLabel(r.rank, (count.get(r.rank) ?? 0) > 1);
+  return out;
+}
+
+function leadersUrl(sport: string, league: string, category: string, stat: string, limit: number, dir: 'asc' | 'desc' = 'desc', page = 1): string {
+  return `${COMMON}/sports/${seg(sport)}/${seg(league)}/statistics/byathlete?limit=${limit}${page > 1 ? `&page=${page}` : ''}&sort=${seg(`${category}.${stat}:${dir}`)}`;
+}
+
+/** How many rows a leaderboard page reads: the top 25 with room for ties and unranked players mixed in. */
+const LEADERS_PAGE = 100;
+
+/** ESPN's ranks for one stat, in list order (unranked rows left out). */
+function listRanks(raw: Json, category: string, stat: string): number[] {
+  const cat = (raw?.categories ?? []).find((c: Json) => c.name === category);
+  const idx: number = cat?.names?.indexOf(stat) ?? -1;
+  return (raw?.athletes ?? [])
+    .map((a: Json) => Number((a.categories ?? []).find((x: Json) => x.name === category)?.ranks?.[idx]))
+    .filter((n: number) => Number.isFinite(n) && n > 0);
+}
+
+/** The page starts at the top of a real ranking: it holds the #1 and counts on from there. */
+function startsRanking(raw: Json, category: string, stat: string): boolean {
+  const ranks = listRanks(raw, category, stat);
+  return ranks.includes(1) && new Set(ranks).size >= Math.min(3, ranks.length);
+}
+
+type Board = { cat: Json; rows: LeaderRow[]; raw: Json; dir: 'asc' | 'desc'; full: boolean };
+
+/**
+ * Whether a tile opens a board, cheaply (the player page waits on it): the stat's short sort checks are
+ * cached for hours. Only a stat ESPN sorts in some of its categories but not others needs the lists.
+ */
+async function hasBoard(sport: string, league: string, stat: string, playerId: string, tile: StatHighlight): Promise<boolean> {
+  const index = await cached(leadersIndexUrl(sport, league), 60 * MINUTE);
+  const all = (index?.categories ?? []).filter((c: Json) => c.names?.includes(stat)).length;
+  const sortable = (await leaderCategories(sport, league, stat)).length;
+  if (!sortable) return false;
+  if (sortable === all) return true;
+  return (await resolveBoard(sport, league, stat, playerId, tile)) != null;
+}
+
+async function resolveBoard(sport: string, league: string, stat: string, playerId?: string, tile?: StatHighlight): Promise<Board | undefined> {
+  const index = await cached(leadersIndexUrl(sport, league), 60 * MINUTE);
+  const all: Json[] = (index?.categories ?? []).filter((c: Json) => c.names?.includes(stat));
+  const sortable = await leaderCategories(sport, league, stat);
+  const categories = all.filter((c) => sortable.includes(c.name));
+  if (!categories.length) return undefined;
+  const tileRank = Number(/\d+/.exec(tile?.rank ?? '')?.[0]);
+  const expect = playerId && tileRank > 0 ? { id: playerId, rank: tileRank } : undefined;
+  // Full lists run to 4 MB and come close to ESPN's timeout, so a board reads one page, sorted the way
+  // ESPN ranks the stat: high to low, or low to high (ERA, NFL interceptions thrown). Only when neither
+  // page starts with the #1 (NHL goalie stats sit under hundreds of skaters, NBA FG% has junk ranks)
+  // does it read the whole list, with more time.
+  const load = async (cat: Json): Promise<Board> => {
+    const probe = (dir: 'asc' | 'desc') => cached(leadersUrl(sport, league, cat.name, stat, 50, dir), 6 * 60 * MINUTE);
+    let dir: 'asc' | 'desc' | undefined;
+    if (startsRanking(await probe('desc'), cat.name, stat)) dir = 'desc';
+    else if (startsRanking(await probe('asc'), cat.name, stat)) dir = 'asc';
+    const raw = dir
+      ? await cached(leadersUrl(sport, league, cat.name, stat, LEADERS_PAGE, dir), 15 * MINUTE)
+      : await cached(leadersUrl(sport, league, cat.name, stat, 1000), 15 * MINUTE, 30_000);
+    return { cat, raw, dir: dir ?? 'desc', full: !dir, rows: toLeaderRows(raw, sport, league, cat.name, stat, expect) };
+  };
+  /** This list has the player with their tile's value: on the board's page, or on the page their rank falls on. */
+  const holds = async (board: Board): Promise<boolean> => {
+    const mine = (rows: LeaderRow[]) => rows.some((r) => r.player.id === playerId && r.value === tile?.value);
+    if (mine(board.rows) || board.full || !(tileRank > 0)) return mine(board.rows);
+    // Ties put a player at or after their rank: look on that page and the next (page 1 is the board).
+    const first = Math.ceil(tileRank / LEADERS_PAGE);
+    for (const page of [first, first + 1].filter((n) => n > 1)) {
+      const raw = await cached(leadersUrl(sport, league, board.cat.name, stat, LEADERS_PAGE, board.dir, page), 15 * MINUTE).catch(() => null);
+      if (raw && mine(toLeaderRows(raw, sport, league, board.cat.name, stat))) return true;
+    }
+    return false;
+  };
+  if (all.length === 1 || !playerId || !tile) return load(categories[0]);
+  for (const cat of categories) {
+    const board = await load(cat);
+    if (await holds(board)) return board;
+  }
+  // Not found in any list: only safe when every category of this stat is sortable (then it's the first).
+  return categories.length === all.length ? load(categories[0]) : undefined;
+}
+
+/**
+ * The league's top 25 for one of a player's stat tiles, plus the player at the bottom when they rank
+ * lower. Only tiles ESPN ranks (a "9th" under the value) have a leaderboard.
+ */
+export async function getLeaders(sport: string, league: string, stat: string, playerId?: string): Promise<Leaderboard> {
+  const player = playerId ? await getPlayer(sport, league, playerId).catch(() => undefined) : undefined;
+  const tile = player?.highlights.find((h) => h.name === stat);
+  const tileRank = Number(/\d+/.exec(tile?.rank ?? '')?.[0]);
+  const chosen = await resolveBoard(sport, league, stat, player ? playerId : undefined, tile);
+  if (!chosen) throw new UpstreamError('No leaderboard for this stat', 404);
+  const { cat, rows, raw } = chosen;
+  const at = cat.names.indexOf(stat);
+  const top = rows.slice(0, LEADERS_TOP);
+  let me: LeaderRow | undefined;
+  if (playerId && !top.some((r) => r.player.id === playerId)) {
+    me = rows.find((r) => r.player.id === playerId);
+    // Not in ESPN's qualified list but the card still shows a rank: fall back to the card.
+    if (!me && player && tile?.rank) {
+      if (tileRank > LEADERS_TOP) {
+        me = {
+          rank: tileRank,
+          rankLabel: tile.rank,
+          value: tile.value,
+          player: { id: player.id, sport, league, name: player.name, shortName: player.shortName, headshot: player.headshot, position: player.position, jersey: player.jersey, team: player.team },
+        };
+      }
+    }
+  }
+  const season = raw?.requestedSeason;
+  return {
+    stat,
+    label: tile?.label ?? cat.labels?.[at] ?? stat,
+    displayName: tile?.displayName ?? cat.displayNames?.[at] ?? stat,
+    season: season ? `${season.displayName ?? season.year ?? ''} ${season.type?.name ?? ''}`.trim() : undefined,
+    total: Number(raw?.pagination?.count) || rows.length,
+    rows: top,
+    player: me,
+  };
 }
 
 export async function getGameLog(sport: string, league: string, id: string): Promise<GameLog> {

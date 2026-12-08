@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect } from "react";
 import { useAsync, useWatchlist } from "@player-radar/shared/react";
 import { FeedCard, FeedRow } from "@/components/FeedCard";
+import { LogoMark } from "@/components/Logo";
 import { FilterBar, LeagueGroups, shouldGroupByLeague } from "@/components/FilterBar";
 import { PlayerAutocomplete } from "@/components/PlayerAutocomplete";
 import { ViewToggle } from "@/components/ViewToggle";
@@ -48,6 +49,9 @@ export function TrackerView() {
           </p>
         </div>
         <div className="page-head-actions">
+          <Link href="/tracker/trending" className="btn ghost trending-btn">
+            <LogoMark /> Trending
+          </Link>
           {entries.length > 0 && <ViewToggle />}
           <Link href="/browse" className="btn ghost desktop-only">
             Browse teams →

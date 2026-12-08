@@ -106,3 +106,16 @@ export function Logo({ size = 28, tile = true }: { size?: number; tile?: boolean
     </Svg>
   );
 }
+
+/**
+ * Just the logo's stat line and orange dot, cropped tight, for inline use beside text (the Trending
+ * button). `color` is the line, so it reads on light and dark backgrounds.
+ */
+export function LogoMark({ color, size = 16 }: { color: string; size?: number }) {
+  return (
+    <Svg width={size * 1.45} height={size} viewBox="296 458 1463 1003">
+      <Path d="M391 1366L752 1009L1026 1201L1563 655" fill="none" stroke={color} strokeWidth="170" strokeLinecap="round" strokeLinejoin="round" />
+      <Circle cx="1562" cy="655" r="187" fill="#FF6A2A" />
+    </Svg>
+  );
+}
