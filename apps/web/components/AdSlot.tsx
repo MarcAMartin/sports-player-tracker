@@ -3,11 +3,8 @@
 import { useEffect, useRef } from "react";
 import { ADSENSE_CLIENT } from "@/lib/adsense";
 
-/**
- * The game-page ad unit, created in AdSense (Ads > By ad unit > Display ads) once Google approves
- * mystatline.com. Until it's set the slot draws nothing.
- */
-const GAME_SLOT = process.env.NEXT_PUBLIC_ADSENSE_GAME_SLOT ?? "";
+/** The game-page display unit ("Game page - under scoreboard" in AdSense). */
+const GAME_SLOT = process.env.NEXT_PUBLIC_ADSENSE_GAME_SLOT || "5002917685";
 
 declare global {
   interface Window {
