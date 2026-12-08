@@ -4,12 +4,12 @@ import { setPref, useViewMode, VIEW_KEY, type ViewMode } from '@/lib/prefs';
 import { c } from '@/lib/theme';
 import { s } from './ui';
 
-/** One vertical line for Compact, three for Full. */
+/** One horizontal line for Compact, three for Full. */
 function LinesIcon({ count, color }: { count: 1 | 3; color: string }) {
-  const xs = count === 1 ? [12] : [6, 12, 18];
+  const ys = count === 1 ? [12] : [6, 12, 18];
   return (
     <Svg width={20} height={20} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth={2.4} strokeLinecap="round">
-      <Path d={xs.map((x) => `M${x} 5v14`).join('')} />
+      <Path d={ys.map((y) => `M5 ${y}h14`).join('')} />
     </Svg>
   );
 }

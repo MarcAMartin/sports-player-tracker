@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
-import { LEAGUES, TRENDING_FORMULA, TRENDING_FORMULA_DETAIL, findLeague, type TrendingPlayer } from '@player-radar/shared';
+import { TRENDING_LEAGUES, TRENDING_FORMULA, TRENDING_FORMULA_DETAIL, findLeague, type TrendingPlayer } from '@player-radar/shared';
 import { useAsync } from '@player-radar/shared/react';
 import { PlayerRow } from '@/components/player-row';
 import { Screen } from '@/components/screen';
@@ -27,7 +27,7 @@ export default function TrendingScreen() {
 
       <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -14 }} contentContainerStyle={{ paddingHorizontal: 14, gap: 6 }}>
         <Chip label="All" active={!league} onPress={() => setLeague(undefined)} />
-        {LEAGUES.map((l) => (
+        {TRENDING_LEAGUES.map((l) => (
           <Chip key={l.key} label={l.short} active={league === l.key} onPress={() => setLeague(l.key)} />
         ))}
       </ScrollView>

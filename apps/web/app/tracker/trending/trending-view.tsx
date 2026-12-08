@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { LEAGUES, TRENDING_FORMULA, TRENDING_FORMULA_DETAIL, findLeague, type TrendingPlayer } from "@player-radar/shared";
+import { TRENDING_LEAGUES, TRENDING_FORMULA, TRENDING_FORMULA_DETAIL, findLeague, type TrendingPlayer } from "@player-radar/shared";
 import { useAsync } from "@player-radar/shared/react";
 import { LogoMark } from "@/components/Logo";
 import { PlayerRow } from "@/components/PlayerRow";
@@ -45,7 +45,7 @@ export function TrendingView() {
         <button className={`chip ${!league ? "active" : ""}`} aria-pressed={!league} onClick={() => pick()}>
           All
         </button>
-        {LEAGUES.map((l) => (
+        {TRENDING_LEAGUES.map((l) => (
           <button key={l.key} className={`chip ${league === l.key ? "active" : ""}`} aria-pressed={league === l.key} onClick={() => pick(l.key)}>
             {l.short}
           </button>
