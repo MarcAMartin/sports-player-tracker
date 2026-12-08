@@ -24,7 +24,7 @@ function start(): Promise<boolean> {
       const current = await getTrackingPermissionsAsync();
       granted = current.granted || (current.canAskAgain && (await requestTrackingPermissionsAsync()).granted);
     } catch {}
-    await mobileAds().setRequestConfiguration({ maxAdContentRating: MaxAdContentRating.T, tagForChildDirectedTreatment: false });
+    await mobileAds().setRequestConfiguration({ maxAdContentRating: MaxAdContentRating.G, tagForChildDirectedTreatment: false });
     await mobileAds().initialize();
     return granted;
   })();
