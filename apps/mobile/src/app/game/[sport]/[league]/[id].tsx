@@ -18,6 +18,7 @@ import {
   type TeamRef,
 } from '@player-radar/shared';
 import { useAsync, useWatchlist } from '@player-radar/shared/react';
+import { AdCard } from '@/components/ad-card';
 import { Avatar, TeamLogo } from '@/components/avatar';
 import { BetLine } from '@/components/bet-line';
 import { FollowButton } from '@/components/follow-button';
@@ -77,6 +78,8 @@ export default function GameScreen() {
           {/* Opened from Player Watch (for one player) the page stays as it was; otherwise the tracked players in this game fold up here. */}
           {!focused && <YourPlayers g={game.data} />}
           <Scoreboard g={game.data} />
+          {/* Sponsored card between the score and the field / court / preview. */}
+          <AdCard contentUrl={`https://www.mystatline.com/game/${sport}/${league}/${id}`} />
           {game.data.state === 'pre' ? (
             <MatchPreview g={game.data} />
           ) : (

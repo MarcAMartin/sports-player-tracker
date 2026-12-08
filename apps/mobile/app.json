@@ -139,6 +139,22 @@
             }
           ]
         }
+      ],
+      [
+        "react-native-google-mobile-ads",
+        {
+          "iosAppId": "ca-app-pub-4690839898779017~2607854485",
+          "androidAppId": "ca-app-pub-3940256099942544~3347511713",
+          "delayAppMeasurementInit": true,
+          "skAdNetworkItems": ["cstr6suwn9.skadnetwork"],
+          "userTrackingUsageDescription": "StatLine uses this to show you more relevant sports ads. Ads appear either way."
+        }
+      ],
+      [
+        "expo-tracking-transparency",
+        {
+          "userTrackingPermission": "StatLine uses this to show you more relevant sports ads. Ads appear either way."
+        }
       ]
     ],
     "experiments": {
