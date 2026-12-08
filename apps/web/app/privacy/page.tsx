@@ -4,7 +4,7 @@ export const metadata = { title: "Privacy policy" };
 
 export default function PrivacyPage() {
   return (
-    <LegalPage title="Privacy policy" updated="December 5, 2026">
+    <LegalPage title="Privacy policy" updated="December 8, 2026">
       <p>
         StatLine (the website at mystatline.com and the StatLine apps for iPhone and Android) is made by The Micker
         Studios LLC (&ldquo;we&rdquo;). This policy explains what we collect, why, and the choices you have.
@@ -14,7 +14,8 @@ export default function PrivacyPage() {
       <ul>
         <li>You can use StatLine without an account. Guests&apos; tracked players stay on their own device (unless you turn on alerts; see below).</li>
         <li>With a free account we store your name, email address, password (hashed) and the players you track, so your list follows you to every device.</li>
-        <li>No ads, no analytics or tracking tools, and we never sell or share your data.</li>
+        <li>The iPhone app shows one sponsored ad on game pages, served by Google AdMob. Ads are only tracked across apps if you allow it when iOS asks. The website has no ads.</li>
+        <li>We never sell your account data, and your name and email are never shared with advertisers.</li>
         <li>You can delete your account and everything in it at any time, in the app or on the website.</li>
       </ul>
 
@@ -39,20 +40,32 @@ export default function PrivacyPage() {
         <li><strong>Your tracked players</strong> (player, team and when you added them).</li>
       </ul>
       <p>
-        We don&apos;t collect your location, contacts, photos, advertising IDs or payment details. The only device
-        permission the app asks for is notifications, and only to send the alerts you choose.
+        We don&apos;t collect your location, contacts, photos or payment details. The app asks for notifications
+        (to send the alerts you choose) and, on iPhone, whether it may track you for ads (see below).
+      </p>
+      <h3>Ads in the iPhone app</h3>
+      <p>
+        Game pages in the iPhone app show a sponsored ad from Google AdMob. To choose and measure that ad, Google&apos;s
+        ad software collects information from your device: an approximate location worked out from your IP address,
+        which ads you see and tap, diagnostics about how the ads load, and the game page you&apos;re on. If you tap
+        <strong> Allow</strong> when iOS asks whether StatLine may track you, it also receives your device&apos;s
+        advertising ID (IDFA) and may show you personalized ads; if you don&apos;t, ads aren&apos;t personalized. You
+        can change this any time in iOS Settings → Privacy &amp; Security → Tracking. We don&apos;t send Google your
+        name, email or account. Google&apos;s use of this data is covered by its own policy at
+        policies.google.com/technologies/ads.
       </p>
 
       <h2>How we use it</h2>
       <p>
-        Only to run StatLine: signing you in, emailing your sign-in codes, keeping your tracked players in sync and
-        showing their stats. We don&apos;t use your data for advertising or profiling, and we don&apos;t track you
-        across other apps or websites.
+        To run StatLine: signing you in, emailing your sign-in codes, keeping your tracked players in sync and
+        showing their stats. Your account data isn&apos;t used for advertising or profiling. The only advertising use
+        is the AdMob ad in the iPhone app, described above.
       </p>
 
       <h2>Who else handles it</h2>
       <ul>
         <li><strong>Email delivery</strong>: sign-in and reset codes are sent through our email provider (Resend).</li>
+        <li><strong>Ads (iPhone app)</strong>: Google AdMob receives the device and ad information described above.</li>
         <li><strong>Push delivery</strong>: alerts go through Apple Push Notification service, which receives the push token and the alert text.</li>
         <li><strong>Hosting</strong>: the website is served by Vercel and our API runs behind Cloudflare, which pass requests through to us.</li>
         <li>
@@ -61,13 +74,13 @@ export default function PrivacyPage() {
           ESPN&apos;s image servers.
         </li>
       </ul>
-      <p>We don&apos;t sell, rent or share your personal information with anyone else, except if the law requires it.</p>
+      <p>We don&apos;t sell or rent your personal information, and we don&apos;t share it with anyone else, except if the law requires it.</p>
 
       <h2>On your device</h2>
       <p>
         The website stores your sign-in token, your guest list and display preferences in your browser&apos;s local
         storage. The apps keep your sign-in token in the iOS Keychain or Android Keystore, and your guest list and
-        preferences in app storage. We don&apos;t use advertising or tracking cookies.
+        preferences in app storage. The website doesn&apos;t use advertising or tracking cookies.
       </p>
 
       <h2>Keeping it and deleting it</h2>
