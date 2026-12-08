@@ -70,13 +70,15 @@ export function ScoresView() {
   const chips = ORDERED.map((l) => ({ l, active: !!counts[l.key] || !!days?.[l.key]?.some((d) => d >= ymd(today) && d <= soon) || !days })).sort(
     (a, b) => Number(!a.active) - Number(!b.active),
   );
-  // Picking a league with no games that day jumps to its next game day.
+  // Switching sport goes back to today, or the sport's next game day when it has none today.
   const pickLeague = (key: string) => {
     setLeague(key);
-    if (!key || counts[key] || !board.data) return;
-    const next = days?.[key]?.find((d) => d > date) ?? days?.[key]?.find((d) => d >= ymd(today));
-    if (next) setDay(new Date(+next.slice(0, 4), +next.slice(4, 6) - 1, +next.slice(6, 8)));
+    if (key === league) return;
+    const next = key ? days?.[key]?.find((d) => d >= ymd(today)) : undefined;
+    setDay(next ? new Date(+next.slice(0, 4), +next.slice(4, 6) - 1, +next.slice(6, 8)) : today);
   };
+  // With a sport picked, the days it doesn't play are greyed out in the date strip.
+  const playDays = league && days?.[league] ? new Set(days[league]) : undefined;
   // A filtered league with no games on the shown day falls back to All, so the page is never empty
   // by accident. The one exception: a remembered league opens on its next game day (once per visit).
   const autoJumped = useRef(false);
@@ -118,7 +120,7 @@ export function ScoresView() {
         </div>
       </section>
 
-      <DateStrip day={day} today={today} onPick={setDay} />
+      <DateStrip day={day} today={today} onPick={setDay} playDays={playDays} />
 
       <div className="chip-row scores-sports" ref={chipRow} role="group" aria-label="League">
         <button className={`chip ${league === "" ? "active" : ""}`} aria-pressed={league === ""} onClick={() => pickLeague("")}>
@@ -182,8 +184,24 @@ export function ScoresView() {
   );
 }
 
-/** Horizontally scrolling days around the picked one, with arrows to step a day. */
-function DateStrip({ day, today, onPick }: { day: Date; today: Date; onPick: (d: Date) => void }) {
+/** The game days are known for two weeks either side of today; outside that a day is never greyed out. */
+const KNOWN_DAYS = 14;
+
+/**
+ * Horizontally scrolling days around the picked one, with arrows to step a day. `playDays` (YYYYMMDD)
+ * greys out and disables the other days, and the arrows skip to the next day with games.
+ */
+function DateStrip({ day, today, onPick, playDays }: { day: Date; today: Date; onPick: (d: Date) => void; playDays?: Set<string> }) {
+  const off = (d: Date) => {
+    if (!playDays || d.getTime() === day.getTime()) return false;
+    const diff = Math.round((d.getTime() - today.getTime()) / 86_400_000);
+    return Math.abs(diff) <= KNOWN_DAYS && !playDays.has(ymd(d));
+  };
+  const step = (dir: 1 | -1) => {
+    let d = addDays(day, dir);
+    for (let i = 0; i < 60 && off(d); i++) d = addDays(d, dir);
+    onPick(d);
+  };
   const days = Array.from({ length: 21 }, (_, i) => addDays(day, i - 10));
   const strip = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -193,7 +211,7 @@ function DateStrip({ day, today, onPick }: { day: Date; today: Date; onPick: (d:
   const isToday = day.getTime() === today.getTime();
   return (
     <div className="date-strip">
-      <button className="date-step" onClick={() => onPick(addDays(day, -1))} aria-label="Previous day">
+      <button className="date-step" onClick={() => step(-1)} aria-label="Previous day">
         ‹
       </button>
       <div className="date-days" ref={strip}>
@@ -201,14 +219,20 @@ function DateStrip({ day, today, onPick }: { day: Date; today: Date; onPick: (d:
           const { top, bottom } = dayLabel(d, today);
           const active = d.getTime() === day.getTime();
           return (
-            <button key={d.getTime()} className={`date-day ${active ? "active" : ""} ${d.getTime() === today.getTime() ? "today" : ""}`} aria-pressed={active} onClick={() => onPick(d)}>
+            <button
+              key={d.getTime()}
+              className={`date-day ${active ? "active" : ""} ${d.getTime() === today.getTime() ? "today" : ""}`}
+              aria-pressed={active}
+              disabled={off(d)}
+              onClick={() => onPick(d)}
+            >
               <span>{top}</span>
               <small>{bottom}</small>
             </button>
           );
         })}
       </div>
-      <button className="date-step" onClick={() => onPick(addDays(day, 1))} aria-label="Next day">
+      <button className="date-step" onClick={() => step(1)} aria-label="Next day">
         ›
       </button>
       {!isToday && (

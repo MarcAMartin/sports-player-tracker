@@ -70,7 +70,7 @@ export function PlayerFilterBar({
   shown: number;
   /** Offer the sort control (Player Watch keeps its own live-first order). */
   sort?: boolean;
-  /** Shown right after the Filter button (the Tracker's Compact/Full toggle). */
+  /** Shown at the right end of the row (the Tracker's Compact/Full toggle). */
   beside?: ReactNode;
 }) {
   const openKey = `statline.filter.${screen}.open`;
@@ -124,7 +124,6 @@ export function PlayerFilterBar({
             ›
           </T>
         </Pressable>
-        {beside}
         <View style={{ flex: 1 }} />
         {active ? (
           <>
@@ -142,6 +141,7 @@ export function PlayerFilterBar({
             {filter.sort === 'name' ? 'Name A–Z' : 'By league'}
           </T>
         ) : null}
+        {beside}
       </Row>
 
       {open ? (

@@ -5,7 +5,8 @@ import { useAsync, useWatchlist } from '@player-radar/shared/react';
 import { InjuryStrip } from '@/components/injury-strip';
 import { ScoreCard, sortGames, trackedByTeam, trackedIn } from '@/components/score-card';
 import { Screen } from '@/components/screen';
-import { Button, Chip, Empty, ErrorState, LiveDot, Row, SectionTitle, Skeleton, T } from '@/components/ui';
+import { Button, Chip, Empty, ErrorState, LiveDot, Row, SectionTitle, T } from '@/components/ui';
+import { LogoLoader } from '@/components/logo-loader';
 import { api } from '@/lib/api';
 import { ymd } from '@/lib/links';
 import { setPref, usePref } from '@/lib/prefs';
@@ -54,13 +55,15 @@ export default function Games() {
     (a, b) => Number(!a.active) - Number(!b.active),
   );
 
+  // Switching sport goes back to today, or the sport's next game day when it has none today.
   const pickLeague = (key: string) => {
     setLeague(key);
-    if (!key || counts[key] || !board.data) return;
-    // No games that day: jump to the league's next game day.
-    const next = days?.[key]?.find((d) => d > date) ?? days?.[key]?.find((d) => d >= ymd(today));
-    if (next) setDay(parseYmd(next));
+    if (key === league) return;
+    const next = key ? days?.[key]?.find((d) => d >= ymd(today)) : undefined;
+    setDay(next ? parseYmd(next) : today);
   };
+  // With a sport picked, the days it doesn't play are greyed out in the date strip.
+  const playDays = league && days?.[league] ? new Set(days[league]) : undefined;
 
   // A remembered league with no games today opens on its next game day (once); otherwise fall back to All.
   const autoJumped = useRef(false);
@@ -97,7 +100,7 @@ export default function Games() {
       }
       onRefresh={async () => board.reload()}
     >
-      <DateStrip day={day} today={today} onPick={setDay} />
+      <DateStrip day={day} today={today} onPick={setDay} playDays={playDays} />
 
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6 }}>
         <Chip label="All" count={games.length} active={league === ''} onPress={() => pickLeague('')} />
@@ -121,7 +124,7 @@ export default function Games() {
       {board.error && !board.data ? (
         <ErrorState error={board.error} onRetry={board.reload} />
       ) : board.loading && !board.data ? (
-        <Skeleton count={5} height={96} />
+        <LogoLoader />
       ) : groups.length === 0 ? (
         <Empty title={`No ${league ? `${LEAGUES.find((l) => l.key === league)?.short ?? ''} ` : ''}games ${isToday ? 'today' : 'this day'}`}>
           <T tone="muted" size="sm">
@@ -156,7 +159,8 @@ export default function Games() {
   );
 }
 
-function DateStrip({ day, today, onPick }: { day: Date; today: Date; onPick: (d: Date) => void }) {
+/** `playDays` (YYYYMMDD) greys out and disables the other days; the strip's two weeks either side of today are covered. */
+function DateStrip({ day, today, onPick, playDays }: { day: Date; today: Date; onPick: (d: Date) => void; playDays?: Set<string> }) {
   const days = useMemo(() => Array.from({ length: 29 }, (_, i) => addDays(today, i - 14)), [today]);
   const ref = useRef<ScrollViewInstance>(null);
   const W = 62;
@@ -172,13 +176,16 @@ function DateStrip({ day, today, onPick }: { day: Date; today: Date; onPick: (d:
           const diff = Math.round((d.getTime() - today.getTime()) / 86_400_000);
           const top = diff === 0 ? 'Today' : diff === -1 ? 'Yest.' : diff === 1 ? 'Tmrw' : d.toLocaleDateString([], { weekday: 'short' });
           const active = d.getTime() === day.getTime();
+          const off = !!playDays && !active && !playDays.has(ymd(d));
           return (
             <Pressable
               key={d.getTime()}
               onPress={() => onPick(d)}
+              disabled={off}
               accessibilityRole="button"
-              accessibilityState={{ selected: active }}
+              accessibilityState={{ selected: active, disabled: off }}
               style={{
+                opacity: off ? 0.35 : 1,
                 width: W,
                 paddingVertical: 6,
                 borderRadius: 10,

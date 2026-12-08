@@ -8,7 +8,8 @@ import { Screen } from '@/components/screen';
 import { TopGames } from '@/components/top-games';
 import { TrendingButton } from '@/components/trending-button';
 import { LeagueGroups, matchesPlayerFilter, PlayerFilterBar, shouldGroupByLeague, sortPlayers, usePlayerFilter } from '@/components/player-filter';
-import { Button, Empty, ErrorState, Skeleton, T, s } from '@/components/ui';
+import { Button, Empty, ErrorState, T, s } from '@/components/ui';
+import { LogoLoader } from '@/components/logo-loader';
 import { ViewToggle } from '@/components/view-toggle';
 import { useViewMode } from '@/lib/prefs';
 import { useRefresh } from '@/lib/use-refresh';
@@ -47,7 +48,7 @@ export default function Tracker() {
         </View>
       )}
 
-      {/* Compact/Full sits beside the Filter button (or alone with a single tracked player). */}
+      {/* Compact/Full sits at the right of the Filter row (or alone, on the right, with a single tracked player). */}
       {tracked.length > 1 ? (
         <PlayerFilterBar
           screen="tracker"
@@ -59,13 +60,13 @@ export default function Tracker() {
           beside={<ViewToggle />}
         />
       ) : (
-        tracked.length === 1 && <ViewToggle />
+        tracked.length === 1 && <View style={{ alignSelf: 'flex-end' }}><ViewToggle /></View>
       )}
 
       {feed.error && !feed.data ? (
         <ErrorState error={feed.error} onRetry={feed.reload} />
       ) : !ready || (feed.loading && !feed.data && entries.length > 0) ? (
-        <Skeleton />
+        <LogoLoader />
       ) : cards.length > 0 ? (
         <LeagueGroups
           items={cards}

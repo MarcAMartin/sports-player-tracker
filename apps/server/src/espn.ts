@@ -1279,22 +1279,23 @@ export async function getGameDays(sport: string, league: string): Promise<string
   const raw = await cached(base, 6 * 60 * MINUTE);
   const lg = raw?.leagues?.[0] ?? {};
   const now = Date.now();
-  const from = etDay(new Date(now - 86_400_000).toISOString());
+  // Back 15 days too, so the Games date strips (two weeks either side of today) can grey out empty days.
+  const from = etDay(new Date(now - 15 * 86_400_000).toISOString());
   const to = etDay(new Date(now + 120 * 86_400_000).toISOString());
   const days = new Set<string>();
   const cal: Json[] = lg.calendar ?? [];
   if (cal.length && typeof cal[0] === 'string') {
     for (const d of cal as unknown as string[]) days.add(d.slice(0, 10).replace(/-/g, ''));
   } else {
-    // Weeks overlapping the next 45 days.
+    // Weeks overlapping the last 15 and next 45 days.
     const until = now + 45 * 86_400_000;
     const weeks = cal.flatMap((g: Json) =>
       (g.entries ?? [])
-        .filter((w: Json) => Date.parse(w.endDate) >= now - 86_400_000 && Date.parse(w.startDate) <= until)
+        .filter((w: Json) => Date.parse(w.endDate) >= now - 15 * 86_400_000 && Date.parse(w.startDate) <= until)
         .map((w: Json) => ({ type: g.value, week: w.value })),
     );
     const boards = await Promise.all(
-      weeks.slice(0, 8).map((w: Json) => cached(`${base}?seasontype=${seg(String(w.type))}&week=${seg(String(w.week))}`, 6 * 60 * MINUTE).catch(() => null)),
+      weeks.slice(0, 10).map((w: Json) => cached(`${base}?seasontype=${seg(String(w.type))}&week=${seg(String(w.week))}`, 6 * 60 * MINUTE).catch(() => null)),
     );
     for (const b of [raw, ...boards]) for (const ev of b?.events ?? []) if (ev.date) days.add(etDay(ev.date));
   }
