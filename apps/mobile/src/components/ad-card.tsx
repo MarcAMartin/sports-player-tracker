@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Image, Platform, Text, View } from 'react-native';
 import { getTrackingPermissionsAsync, requestTrackingPermissionsAsync } from 'expo-tracking-transparency';
-import mobileAds, { MaxAdContentRating, NativeAd, NativeAdView, NativeAsset, NativeAssetType, NativeMediaView, TestIds } from 'react-native-google-mobile-ads';
+import mobileAds, { MaxAdContentRating, NativeAd, NativeAdView, NativeAsset, NativeAssetType, TestIds } from 'react-native-google-mobile-ads';
 import { Row, s, T } from '@/components/ui';
 import { c } from '@/lib/theme';
 
@@ -31,7 +31,7 @@ function start(): Promise<boolean> {
   return ready;
 }
 
-/** A sponsored card in the page's own style: sponsor, headline, image, button. Nothing at all until an ad loads. */
+/** A banner-height sponsored row in the page's own style. Nothing at all until an ad loads. */
 export function AdCard({ contentUrl }: { contentUrl?: string }) {
   const [ad, setAd] = useState<NativeAd | null>(null);
 
@@ -54,51 +54,44 @@ export function AdCard({ contentUrl }: { contentUrl?: string }) {
   }, [contentUrl]);
 
   if (!ad) return null;
+  // One banner-height row, like Google's small native template: icon, headline + Ad tag, button. No big image.
   return (
-    <NativeAdView nativeAd={ad} style={s.card} accessibilityLabel="Sponsored">
+    <NativeAdView nativeAd={ad} style={[s.card, { paddingVertical: 10 }]} accessibilityLabel="Sponsored">
       <Row gap={10}>
         {ad.icon && (
           <NativeAsset assetType={NativeAssetType.ICON}>
-            <Image source={{ uri: ad.icon.url }} style={{ width: 36, height: 36, borderRadius: 8 }} />
+            <Image source={{ uri: ad.icon.url }} style={{ width: 40, height: 40, borderRadius: 9 }} />
           </NativeAsset>
         )}
-        <View style={{ flex: 1, gap: 2 }}>
+        <View style={{ flex: 1, gap: 3 }}>
           <NativeAsset assetType={NativeAssetType.HEADLINE}>
-            <Text style={{ color: c.text, fontWeight: '700', fontSize: 15 }} numberOfLines={2}>
+            <Text style={{ color: c.text, fontWeight: '700', fontSize: 14 }} numberOfLines={1}>
               {ad.headline}
             </Text>
           </NativeAsset>
           <Row gap={6}>
-            <View style={{ backgroundColor: c.tint, borderRadius: 4, paddingHorizontal: 5, paddingVertical: 1 }}>
+            <View style={{ backgroundColor: c.tint, borderColor: c.border, borderWidth: 1, borderRadius: 4, paddingHorizontal: 4 }}>
               <T size="xs" tone="muted" bold>
                 Ad
               </T>
             </View>
-            {ad.advertiser ? (
-              <NativeAsset assetType={NativeAssetType.ADVERTISER}>
-                <Text style={{ color: c.textDim, fontSize: 12 }} numberOfLines={1}>
-                  {ad.advertiser}
+            {ad.advertiser || ad.body ? (
+              <NativeAsset assetType={ad.advertiser ? NativeAssetType.ADVERTISER : NativeAssetType.BODY}>
+                <Text style={{ color: c.textDim, fontSize: 12, flexShrink: 1 }} numberOfLines={1}>
+                  {ad.advertiser || ad.body}
                 </Text>
               </NativeAsset>
             ) : null}
           </Row>
         </View>
+        {ad.callToAction ? (
+          <NativeAsset assetType={NativeAssetType.CALL_TO_ACTION}>
+            <Text style={{ backgroundColor: c.accent, color: '#fff', fontWeight: '700', fontSize: 13, paddingHorizontal: 12, paddingVertical: 7, borderRadius: 8, overflow: 'hidden' }} numberOfLines={1}>
+              {ad.callToAction}
+            </Text>
+          </NativeAsset>
+        ) : null}
       </Row>
-      {ad.body ? (
-        <NativeAsset assetType={NativeAssetType.BODY}>
-          <Text style={{ color: c.textDim, fontSize: 13 }} numberOfLines={2}>
-            {ad.body}
-          </Text>
-        </NativeAsset>
-      ) : null}
-      {ad.mediaContent && <NativeMediaView resizeMode="cover" style={{ alignSelf: 'center', width: '100%', borderRadius: 10, maxHeight: 200 }} />}
-      {ad.callToAction ? (
-        <NativeAsset assetType={NativeAssetType.CALL_TO_ACTION}>
-          <Text style={{ backgroundColor: c.accent, color: '#fff', fontWeight: '700', fontSize: 14, textAlign: 'center', paddingVertical: 10, borderRadius: 10, overflow: 'hidden' }}>
-            {ad.callToAction}
-          </Text>
-        </NativeAsset>
-      ) : null}
     </NativeAdView>
   );
 }
