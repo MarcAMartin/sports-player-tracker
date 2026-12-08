@@ -1,5 +1,5 @@
-import { useEffect } from 'react';
-import { View } from 'react-native';
+import { useEffect, useRef, useState } from 'react';
+import { useWindowDimensions, View, type HostInstance } from 'react-native';
 import Animated, { Easing, interpolateColor, useAnimatedProps, useSharedValue, withRepeat, withSequence, withTiming } from 'react-native-reanimated';
 import Svg, { Circle, Path } from 'react-native-svg';
 import { c } from '@/lib/theme';
@@ -35,9 +35,13 @@ function along(t: number) {
 /**
  * First-load animation: the StatLine logo's line, with its dot climbing from the bottom to the top,
  * red turning green on the way, and the line filling in behind it. Loops until the data arrives.
+ * It measures where it starts on screen and pads itself down so it sits in the middle of the screen.
  */
 export function LogoLoader({ size = 84 }: { size?: number }) {
   const t = useSharedValue(0);
+  const { height } = useWindowDimensions();
+  const box = useRef<HostInstance>(null);
+  const [top, setTop] = useState<number | null>(null);
   useEffect(() => {
     t.value = withRepeat(
       withSequence(
@@ -56,7 +60,13 @@ export function LogoLoader({ size = 84 }: { size?: number }) {
   const trail = useAnimatedProps(() => ({ strokeDashoffset: TOTAL * (1 - t.value) }));
 
   return (
-    <View style={{ alignItems: 'center', paddingVertical: 72 }} accessibilityRole="progressbar" accessibilityLabel="Loading">
+    <View
+      ref={box}
+      onLayout={() => box.current?.measureInWindow((_x, y) => setTop(y))}
+      style={{ alignItems: 'center', paddingTop: top == null ? 0 : Math.max(24, height / 2 - top - size / 2), paddingBottom: 24, opacity: top == null ? 0 : 1 }}
+      accessibilityRole="progressbar"
+      accessibilityLabel="Loading"
+    >
       <Svg width={size * 1.45} height={size} viewBox="196 358 1663 1203">
         <Path d={LINE} fill="none" stroke={c.text} strokeOpacity={0.18} strokeWidth="170" strokeLinecap="round" strokeLinejoin="round" />
         <AnimatedPath

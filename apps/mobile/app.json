@@ -12,7 +12,7 @@
     "description": "Track your favorite athletes: live box scores, fantasy points, game logs, injuries and betting lines across the NBA, NFL, MLB, NHL, WNBA, college and soccer.",
     "ios": {
       "bundleIdentifier": "com.mystatline.app",
-      "buildNumber": "19",
+      "buildNumber": "20",
       "supportsTablet": false,
       "requireFullScreen": true,
       "config": {
@@ -59,7 +59,7 @@
     },
     "android": {
       "package": "com.mystatline.app",
-      "versionCode": 3,
+      "versionCode": 4,
       "adaptiveIcon": {
         "backgroundColor": "#0A1222",
         "foregroundImage": "./assets/images/android-icon-foreground.png",

@@ -19,7 +19,7 @@ import {
 } from "@player-radar/shared";
 import { useAsync, useWatchlist } from "@player-radar/shared/react";
 import { Avatar, TeamLogo } from "@/components/Avatar";
-import { Empty, ErrorState, SkeletonCards } from "@/components/States";
+import { Empty, ErrorState, LogoLoader } from "@/components/States";
 import { BetLine } from "@/components/BetLine";
 import { UpNext } from "@/components/UpNext";
 import { TopGames } from "@/components/TopGames";
@@ -168,7 +168,7 @@ export function GamesView() {
         {timeline.error && !timeline.data ? (
           <ErrorState error={timeline.error} onRetry={reload} />
         ) : !ready || (timeline.loading && !timeline.data) ? (
-          <SkeletonCards count={4} />
+          <LogoLoader />
         ) : entries.length === 0 ? (
           <>
             <div className="watch-empty">

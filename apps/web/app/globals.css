@@ -709,7 +709,9 @@ body { -webkit-tap-highlight-color: transparent; }
 .view-toggle { display: inline-flex; gap: 2px; padding: 3px; border-radius: 999px; background: var(--surface-raised); border: 1px solid var(--border); }
 .view-toggle button { display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border: 0; border-radius: 999px; background: transparent; color: var(--muted); font-weight: 600; font-size: 0.85rem; cursor: pointer; }
 .view-toggle button.active { background: var(--surface); color: var(--text); box-shadow: inset 0 0 0 1px var(--border); }
-@media (max-width: 520px) { .view-toggle button span { display: none; } .view-toggle button { padding: 7px 10px; } }
+.view-toggle button { padding: 5px 12px; }
+.filter-trailing { margin-left: auto; }
+.filter-trailing-alone { display: flex; justify-content: flex-end; margin: 4px 0 18px; }
 
 /* Tracker, compact: slim cards, two columns on wide screens. */
 .feed-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 440px), 1fr)); gap: 8px; }
@@ -1077,3 +1079,10 @@ body { -webkit-tap-highlight-color: transparent; }
   .trend-stats { gap: 0 8px; font-size: 0.75rem; }
   .trend-score { min-width: 2.2em; padding: 3px 6px; font-size: 0.85rem; }
 }
+
+/* First-load logo animation (components/States.tsx LogoLoader). */
+/* Centred in the window (the page header stays visible above it). */
+.logo-loader { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; pointer-events: none; z-index: 1; }
+.logo-loader svg { width: 122px; height: 84px; overflow: visible; }
+.logo-loader path { fill: none; stroke: var(--text); stroke-width: 170; stroke-linecap: round; stroke-linejoin: round; }
+.logo-loader .logo-loader-track { opacity: 0.18; }

@@ -4,7 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { LEAGUES, SPORT_EMOJI } from "@player-radar/shared";
 import { useAsync, useWatchlist } from "@player-radar/shared/react";
 import { ScoreCard, sortGames, trackedByTeam, trackedIn, ymd } from "@/components/ScoreCard";
-import { Empty, ErrorState, SkeletonCards } from "@/components/States";
+import { Empty, ErrorState, LogoLoader } from "@/components/States";
 import { InjuryStrip } from "@/components/InjuryStrip";
 import { api } from "@/lib/api";
 
@@ -148,7 +148,7 @@ export function ScoresView() {
       {board.error && !board.data ? (
         <ErrorState error={board.error} onRetry={reload} />
       ) : board.loading && !board.data ? (
-        <SkeletonCards count={6} />
+        <LogoLoader />
       ) : groups.length === 0 ? (
         <Empty title={`No ${league ? `${LEAGUES.find((l) => l.key === league)?.short ?? ""} ` : ""}games ${isToday ? "today" : "this day"}`}>
           <p className="muted">Try another day{league ? " or another league" : ""}.</p>

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { leagueLabel, playerKey, type PlayerSummary } from "@player-radar/shared";
 import type { Filter, Sort } from "@/lib/use-filter";
 import { setFoldOpen, useFoldOpen } from "@/lib/use-fold";
@@ -20,10 +20,12 @@ interface Props {
   /** Games: pick specific players to follow. */
   playerPicker?: boolean;
   shown?: number;
+  /** Shown at the right end of the Filter row (the Tracker's Compact/Full toggle). */
+  trailing?: ReactNode;
 }
 
 /** Multi-select filters: leagues, specific players, search and sort. */
-export function FilterBar({ id, players, filter, update, clear, search = false, sortable = false, playerPicker = false, shown }: Props) {
+export function FilterBar({ id, players, filter, update, clear, search = false, sortable = false, playerPicker = false, shown, trailing }: Props) {
   const leagues = useMemo(() => [...new Set(players.map((p) => p.league))], [players]);
   const active = filter.leagues.length > 0 || filter.players.length > 0 || filter.query.trim() !== "";
   const count = (filter.query.trim() ? 1 : 0) + (filter.leagues.length ? 1 : 0) + (filter.players.length ? 1 : 0);
@@ -62,6 +64,7 @@ export function FilterBar({ id, players, filter, update, clear, search = false, 
             Clear
           </button>
         )}
+        {trailing && <div className="filter-trailing">{trailing}</div>}
       </div>
       {open && (
       <div className="filter-panel">

@@ -10,7 +10,7 @@ import { PlayerAutocomplete } from "@/components/PlayerAutocomplete";
 import { ViewToggle } from "@/components/ViewToggle";
 import { TopGames } from "@/components/TopGames";
 import { useViewMode } from "@/lib/use-view-mode";
-import { Empty, ErrorState, SkeletonCards } from "@/components/States";
+import { Empty, ErrorState, LogoLoader } from "@/components/States";
 import { matchesFilter, useFilter } from "@/lib/use-filter";
 import { leagueLabel, playerKey } from "@player-radar/shared";
 
@@ -52,7 +52,6 @@ export function TrackerView() {
           <Link href="/tracker/trending" className="btn ghost trending-btn">
             <LogoMark /> Trending
           </Link>
-          {entries.length > 0 && <ViewToggle />}
           <Link href="/browse" className="btn ghost desktop-only">
             Browse teams →
           </Link>
@@ -63,14 +62,21 @@ export function TrackerView() {
 
       {mode === "local" && entries.length > 0 && <GuestNote />}
 
-      {(feed.data?.length ?? 0) > 1 && (
-        <FilterBar id="tracker" players={entries} filter={filter} update={update} clear={clear} search sortable shown={cards.length} />
+      {/* Compact/Full sits at the right of the Filter row (or alone, on the right, with a single tracked player). */}
+      {(feed.data?.length ?? 0) > 1 ? (
+        <FilterBar id="tracker" players={entries} filter={filter} update={update} clear={clear} search sortable shown={cards.length} trailing={<ViewToggle />} />
+      ) : (
+        entries.length > 0 && (
+          <div className="filter-trailing-alone">
+            <ViewToggle />
+          </div>
+        )
       )}
 
       {feed.error && !feed.data ? (
         <ErrorState error={feed.error} onRetry={reload} />
       ) : !ready || (feed.loading && !feed.data) ? (
-        <SkeletonCards />
+        <LogoLoader />
       ) : feed.data && feed.data.length > 0 && cards.length === 0 ? (
         <Empty title="No tracked players match">
           <button className="btn" onClick={clear}>

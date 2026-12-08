@@ -2,30 +2,26 @@
 
 import { setViewMode, useViewMode } from "@/lib/use-view-mode";
 
-const icon = { width: 16, height: 16, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: 2.2, strokeLinecap: "round", strokeLinejoin: "round" } as const;
+/** One horizontal line for Compact, three for Full (same as the app). */
+function Lines({ count }: { count: 1 | 3 }) {
+  const ys = count === 1 ? [12] : [6, 12, 18];
+  return (
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" aria-hidden>
+      <path d={ys.map((y) => `M5 ${y}h14`).join("")} />
+    </svg>
+  );
+}
 
-/** Full / Compact card switch shown at the top of Games and Tracker. */
+/** Compact / Full card switch (remembered in this browser), as icons: one line vs three. */
 export function ViewToggle() {
   const mode = useViewMode();
   return (
     <div className="view-toggle" role="group" aria-label="Layout">
-      <button className={mode === "cards" ? "active" : ""} aria-pressed={mode === "cards"} onClick={() => setViewMode("cards")} title="Full cards">
-        <svg {...icon} aria-hidden>
-          <rect x="3" y="3" width="7.5" height="7.5" rx="1.5" />
-          <rect x="13.5" y="3" width="7.5" height="7.5" rx="1.5" />
-          <rect x="3" y="13.5" width="7.5" height="7.5" rx="1.5" />
-          <rect x="13.5" y="13.5" width="7.5" height="7.5" rx="1.5" />
-        </svg>
-        <span>Full</span>
+      <button className={mode === "list" ? "active" : ""} aria-pressed={mode === "list"} onClick={() => setViewMode("list")} title="Compact" aria-label="Compact">
+        <Lines count={1} />
       </button>
-      <button className={mode === "list" ? "active" : ""} aria-pressed={mode === "list"} onClick={() => setViewMode("list")} title="Compact cards">
-        <svg {...icon} aria-hidden>
-          <path d="M8 6h13M8 12h13M8 18h13" />
-          <circle cx="3.5" cy="6" r="1" fill="currentColor" />
-          <circle cx="3.5" cy="12" r="1" fill="currentColor" />
-          <circle cx="3.5" cy="18" r="1" fill="currentColor" />
-        </svg>
-        <span>Compact</span>
+      <button className={mode === "cards" ? "active" : ""} aria-pressed={mode === "cards"} onClick={() => setViewMode("cards")} title="Full" aria-label="Full">
+        <Lines count={3} />
       </button>
     </div>
   );
