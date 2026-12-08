@@ -296,11 +296,16 @@ export function ScoringPlays({
   );
 }
 
-/** The plays of a scoring drive, in order, the score itself last and highlighted. */
+/** The plays of a scoring drive, newest first: the score itself on top (highlighted), back to the drive's first play. */
 function DrivePlays({ drive, sport, scoreId }: { drive: NonNullable<ScoringPlay['drive']>; sport: string; scoreId: string }) {
   return (
     <View style={{ marginLeft: 18, paddingLeft: 12, borderLeftWidth: 2, borderLeftColor: c.border, gap: 6, paddingVertical: 2 }}>
-      {drive.plays.map((pl, i) => {
+      {drive.plays
+        .map((pl, i) => ({ pl, i }))
+        // Nothing after the score (ESPN tacks on timeouts and the like), so the score sits on top.
+        .slice(0, drive.plays.findIndex((pl) => pl.id === scoreId) + 1 || undefined)
+        .reverse()
+        .map(({ pl, i }) => {
         const score = pl.id === scoreId;
         return (
           <Row key={pl.id} gap={8} style={{ alignItems: 'flex-start' }}>
