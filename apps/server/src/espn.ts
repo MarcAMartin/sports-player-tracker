@@ -12,6 +12,7 @@ import type {
   FootballSituation,
   ScoringPlay,
   ScoringDrive,
+  CourtShot,
   GamePlay,
   GameOdds,
   InjuryReport,
@@ -648,6 +649,7 @@ export function toBoxScore(summary: Json, sport: string, league: string, eventId
     preview: state === 'pre' ? toPreview(summary, sport, league, teams) : undefined,
     scoringPlays: state === 'pre' ? undefined : toScoringPlays(summary),
     plays: state === 'pre' ? undefined : toPlays(summary),
+    shots: state === 'pre' || sport !== 'basketball' ? undefined : toShots(summary),
     situation: state === 'in' && sport === 'football' ? toSituation(summary) : undefined,
   };
 }
@@ -717,6 +719,28 @@ function scoresFromPlays(list: Json[]): ScoringPlay[] | undefined {
     homeScore: num(x.homeScore),
     athleteIds: athleteIds(x),
   }));
+}
+
+/** Basketball shots from the floor with a real court spot (ESPN puts free throws at a huge negative sentinel). */
+function toShots(summary: Json): CourtShot[] | undefined {
+  const out: CourtShot[] = [];
+  for (const x of summary?.plays ?? []) {
+    const c = x.coordinate;
+    if (!x.shootingPlay || !c || /free throw/i.test(x.type?.text ?? '')) continue;
+    const cx = Number(c.x);
+    const cy = Number(c.y);
+    if (!(cx >= 0 && cx <= 50 && cy >= 0 && cy <= 47)) continue;
+    out.push({
+      id: String(x.id),
+      x: cx,
+      y: cy,
+      teamId: x.team?.id != null ? String(x.team.id) : undefined,
+      made: !!x.scoringPlay,
+      value: Number(x.pointsAttempted) === 3 || /three point/i.test(x.text ?? '') ? 3 : 2,
+      period: Number(x.period?.number) || 0,
+    });
+  }
+  return out.length ? out : undefined;
 }
 
 const MAX_PLAYS = 150;

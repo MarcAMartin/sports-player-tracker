@@ -419,6 +419,23 @@ export interface BoxScore {
   plays?: GamePlay[];
   /** Football, while the game is on. */
   situation?: FootballSituation;
+  /** Basketball: every shot from the floor with its spot on the court (free throws left out). */
+  shots?: CourtShot[];
+}
+
+/**
+ * A basketball shot. x: 0–50 ft across the court; y: feet out from the basket's baseline end (rim ≈ y 1),
+ * both as ESPN gives them for a half court.
+ */
+export interface CourtShot {
+  id: string;
+  x: number;
+  y: number;
+  teamId?: string;
+  made: boolean;
+  /** 2 or 3. */
+  value: number;
+  period: number;
 }
 
 /** A scheduled game for a player's team (the Upcoming tab). */

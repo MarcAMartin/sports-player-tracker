@@ -127,7 +127,7 @@ function Field({
   const x = (yd: number) => `${zone + (yd / 100) * (100 - 2 * zone)}%` as const;
   return (
     <View
-      style={{ height: 64, borderRadius: 8, overflow: 'hidden', backgroundColor: '#1E5C34', flexDirection: 'row' }}
+      style={{ height: 64, overflow: 'hidden', backgroundColor: '#1E5C34', flexDirection: 'row' }}
       accessibilityLabel={ball != null ? `Ball ${offense === 'away' ? 100 - ball : ball} yards from the ${offense === 'away' ? homeLabel : awayLabel} end zone` : 'Field'}
     >
       <EndZone color={awayColor} label={awayLabel} width={`${zone}%`} />
@@ -146,22 +146,9 @@ function Field({
       ) : null}
       {ball != null ? (
         <View style={{ position: 'absolute', left: x(ball), top: 0, bottom: 0, width: 2, marginLeft: -1, backgroundColor: c.accent2 }}>
-          <View
-            style={{
-              position: 'absolute',
-              top: 20,
-              left: -9,
-              width: 20,
-              height: 13,
-              borderRadius: 10,
-              backgroundColor: '#8B4A1F',
-              borderWidth: 1.5,
-              borderColor: '#F3E3CF',
-              alignItems: 'center',
-              justifyContent: 'center',
-            }}
-          >
-            <T style={{ color: '#F3E3CF', fontSize: 8, lineHeight: 9, fontWeight: '800' }}>{offense === 'away' ? '›' : '‹'}</T>
+          {/* The football, centred on the line of scrimmage, tipped toward the end zone the offense is driving at. */}
+          <View style={{ position: 'absolute', top: 20, left: -12, width: 26, alignItems: 'center' }}>
+            <T style={{ fontSize: 20, lineHeight: 24, transform: [{ scaleX: offense === 'away' ? -1 : 1 }] }}>🏈</T>
           </View>
         </View>
       ) : null}
