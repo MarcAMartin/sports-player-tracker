@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { teamColor, type BoxScore, type BoxScoreTeam, type PlayerSummary, type PreviewTeam } from "@player-radar/shared";
+import { matchupColors, teamColor, type BoxScore, type BoxScoreTeam, type PlayerSummary, type PreviewTeam } from "@player-radar/shared";
 import { useAsync } from "@player-radar/shared/react";
 import { Avatar, TeamLogo } from "@/components/Avatar";
 import { FollowButton } from "@/components/FollowButton";
@@ -17,6 +17,8 @@ export function MatchPreview({ g }: { g: BoxScore }) {
   const p = g.preview;
   const [away, home] = g.teams;
   const sides = g.teams.map((t, i) => ({ t, pv: p?.teams.find((x) => x.teamId === t.team.id) ?? p?.teams[i] }));
+  // The away team switches to its alternate color when both teams look alike.
+  const colors = away && home ? matchupColors(away.team, home.team) : undefined;
   return (
     <div className="preview">
       {(away && home && sides[0].pv?.winChance != null && sides[1].pv?.winChance != null) || p?.series || p?.broadcast ? (
@@ -48,7 +50,7 @@ export function MatchPreview({ g }: { g: BoxScore }) {
 
       <div className="preview-teams">
         {sides.map(({ t, pv }) => (
-          <TeamPanel key={t.team.id} t={t} pv={pv} />
+          <TeamPanel key={t.team.id} t={t} pv={pv} color={t === away ? colors?.away : colors?.home} />
         ))}
       </div>
 
@@ -71,16 +73,16 @@ function WinChance({ away, home, a, h }: { away: BoxScoreTeam; home: BoxScoreTea
         </span>
       </div>
       <div className="win-chance-bar">
-        <i style={{ width: `${(a / total) * 100}%`, background: teamColor(away.team.color) }} />
-        <i style={{ width: `${(h / total) * 100}%`, background: teamColor(home.team.color) }} />
+        <i style={{ width: `${(a / total) * 100}%`, background: matchupColors(away.team, home.team).away }} />
+        <i style={{ width: `${(h / total) * 100}%`, background: matchupColors(away.team, home.team).home }} />
       </div>
     </div>
   );
 }
 
-function TeamPanel({ t, pv }: { t: BoxScoreTeam; pv?: PreviewTeam }) {
+function TeamPanel({ t, pv, color }: { t: BoxScoreTeam; pv?: PreviewTeam; color?: string }) {
   return (
-    <section className="card preview-team" style={{ borderTopColor: teamColor(t.team.color) }}>
+    <section className="card preview-team" style={{ borderTopColor: color ?? teamColor(t.team.color) }}>
       <header className="preview-team-head">
         <TeamLogo src={t.team.logo} alt="" size={36} />
         <div>

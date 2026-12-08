@@ -20,12 +20,22 @@ import { useAsync, useWatchlist } from "@player-radar/shared/react";
 import { Avatar, TeamLogo } from "@/components/Avatar";
 import { BetLine } from "@/components/BetLine";
 import { FollowButton } from "@/components/FollowButton";
+import { CourtChart } from "@/components/CourtChart";
 import { FieldSituation, Fold, PlayByPlay, ScoringPlays } from "@/components/GameFlow";
 import { MatchPreview } from "./match-preview";
 import { FantasyLine } from "../../../../games-view";
 import { ErrorState, Spinner } from "@/components/States";
 import { api } from "@/lib/api";
 import { playerHref } from "@/lib/links";
+
+/** Periods in a regulation game: 4 quarters, 3 periods, 2 halves (soccer, college basketball), 9 innings. */
+function regulationPeriods(sport: string, league: string): number {
+  if (sport === "hockey") return 3;
+  if (sport === "soccer") return 2;
+  if (sport === "baseball") return 9;
+  if (sport === "basketball" && /college/.test(league)) return 2;
+  return 4;
+}
 
 /** Column headers for the line score: quarters, periods, innings or halves (+ overtime). */
 function periodLabels(sport: string, n: number): string[] {
@@ -104,6 +114,7 @@ export function GameView() {
       ) : (
         <>
           <FieldSituation g={game.data} />
+          <CourtChart g={game.data} />
           <ScoringPlays g={game.data} player={highlighted(game.data, highlight)} />
           <PlayByPlay g={game.data} player={highlighted(game.data, highlight)} />
           <BoxScoreTables g={game.data} highlight={highlight} />
@@ -246,10 +257,9 @@ function highlighted(g: BoxScore, id?: string) {
 
 function Scoreboard({ g }: { g: BoxScore }) {
   const [away, home] = g.teams;
-  const labels = periodLabels(
-    g.sport,
-    Math.max(away?.linescores.length ?? 0, home?.linescores.length ?? 0),
-  );
+  // Every regulation period from the start (2–4 at 0 in the 1st quarter), overtime as it comes.
+  const played = Math.max(away?.linescores.length ?? 0, home?.linescores.length ?? 0);
+  const labels = periodLabels(g.sport, g.state === "pre" ? 0 : Math.max(played, regulationPeriods(g.sport, g.league)));
   const when = g.state === "pre" ? formatGameDate(g.date, true) : g.statusText;
 
   return (
@@ -283,7 +293,7 @@ function Scoreboard({ g }: { g: BoxScore }) {
                 <tr key={t!.team.id}>
                   <th scope="row">{t!.team.abbreviation}</th>
                   {labels.map((_, i) => (
-                    <td key={i}>{t!.linescores[i] ?? ""}</td>
+                    <td key={i}>{t!.linescores[i] ?? "0"}</td>
                   ))}
                   <td>
                     <b>{t!.score}</b>

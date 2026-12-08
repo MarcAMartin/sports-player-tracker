@@ -1,7 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { initials, teamColor } from "@player-radar/shared";
+import { darkLogo, initials, teamColor } from "@player-radar/shared";
+import { useTheme } from "@/lib/use-theme";
 
 interface Props {
   name: string;
@@ -29,7 +30,13 @@ export function Avatar({ name, src, color, size = 56 }: Props) {
 }
 
 export function TeamLogo({ src, alt, size = 20 }: { src?: string; alt: string; size?: number }) {
+  // ESPN's dark-background logo in the dark theme (navy and black logos stay visible), the regular one if it's missing.
+  const dark = useTheme() === "dark";
+  const [failed, setFailed] = useState(false);
   if (!src) return null;
-  // eslint-disable-next-line @next/next/no-img-element
-  return <img className="team-logo" src={src} alt={alt} width={size} height={size} loading="lazy" />;
+  const url = dark && !failed ? darkLogo(src) : src;
+  return (
+    // eslint-disable-next-line @next/next/no-img-element
+    <img className="team-logo" src={url} alt={alt} width={size} height={size} loading="lazy" onError={() => url !== src && setFailed(true)} />
+  );
 }

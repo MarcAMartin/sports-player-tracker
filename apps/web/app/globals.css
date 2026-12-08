@@ -914,7 +914,7 @@ body { -webkit-tap-highlight-color: transparent; }
 .field-down { display: flex; align-items: center; gap: 10px; }
 .field-down b { font-size: 1.1rem; }
 .field-down p { margin: 2px 0 0; }
-.gridiron { position: relative; height: 84px; border-radius: 10px; overflow: hidden; background: repeating-linear-gradient(90deg, #1e5c34 0 5%, #215f37 5% 10%); }
+.gridiron { position: relative; height: 84px; overflow: hidden; background: repeating-linear-gradient(90deg, #1e5c34 0 5%, #215f37 5% 10%); }
 .end-zone { position: absolute; top: 0; bottom: 0; left: 0; display: flex; align-items: center; justify-content: center; opacity: 0.9; }
 .end-zone.right { left: auto; right: 0; }
 .end-zone span { transform: rotate(-90deg); color: #fff; font-weight: 800; font-size: 0.72rem; letter-spacing: 0.08em; white-space: nowrap; }
@@ -922,11 +922,19 @@ body { -webkit-tap-highlight-color: transparent; }
 .yard-line span { position: absolute; bottom: 4px; left: -10px; width: 20px; text-align: center; font-size: 0.65rem; color: rgba(255, 255, 255, 0.6); }
 .line-to-gain { position: absolute; top: 0; bottom: 0; width: 3px; margin-left: -1px; background: var(--warn); }
 .scrimmage { position: absolute; top: 0; bottom: 0; width: 2px; margin-left: -1px; background: var(--accent2); }
-.football { position: absolute; top: 28px; left: -12px; width: 26px; height: 16px; border-radius: 50%; background: #8b4a1f; border: 2px solid #f3e3cf; color: #f3e3cf; font-size: 0.7rem; font-weight: 800; line-height: 12px; text-align: center; }
+.football { position: absolute; top: 50%; left: 1px; transform: translate(-50%, -50%); font-size: 24px; line-height: 1; }
+.football.flip { transform: translate(-50%, -50%) scaleX(-1); }
 .score-group { display: flex; flex-direction: column; gap: 8px; }
 .score-group h3 { margin: 4px 0 0; }
 .score-play { display: flex; align-items: flex-start; gap: 12px; padding: 10px 12px; border-radius: 12px; background: var(--surface-raised); border: 1px solid var(--border); }
 .score-play.mine { border-color: var(--accent); background: var(--accent-soft); }
+.score-drive-btn { display: block; width: 100%; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.score-drive-btn:hover .score-play { border-color: var(--accent); }
+.drive-toggle { color: var(--accent); font-weight: 600; margin-top: 2px; }
+.drive-plays { list-style: none; margin: 6px 0 4px 22px; padding: 2px 0 2px 12px; border-left: 2px solid var(--border); display: flex; flex-direction: column; gap: 6px; font-size: 0.85rem; }
+.drive-plays li { display: flex; gap: 8px; color: var(--muted); }
+.drive-plays li.score { color: var(--text); font-weight: 700; }
+.drive-n { width: 18px; text-align: right; flex: none; font-size: 0.75rem; padding-top: 1px; }
 .score-kind { display: flex; flex-direction: column; align-items: center; gap: 3px; width: 40px; flex-shrink: 0; }
 .score-kind b { color: var(--accent); font-size: 0.75rem; }
 .score-text { flex: 1; display: flex; flex-direction: column; gap: 3px; }
@@ -998,3 +1006,12 @@ body { -webkit-tap-highlight-color: transparent; }
 .league-head { grid-column: 1 / -1; display: flex; align-items: center; gap: 10px; margin: 8px 0 0; }
 .league-head b { color: var(--accent); font-size: 0.9rem; letter-spacing: 0.03em; }
 .league-rule { flex: 1; height: 1px; background: var(--border); }
+
+/* Basketball shot chart */
+.court-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.court-head .seg { width: auto; margin: 0; }
+.court { display: block; width: 100%; max-width: 680px; height: auto; margin: 0 auto; }
+.court-lines { display: flex; flex-direction: column; gap: 6px; font-size: 0.85rem; }
+.court-line { display: flex; align-items: center; gap: 8px; }
+.court-line i { width: 10px; height: 10px; border-radius: 50%; flex: none; }
+.court-line b { width: 44px; }

@@ -5,7 +5,7 @@ import {
   fieldPosition,
   isPlayerScore,
   periodName,
-  teamColor,
+  matchupColors,
   type BoxScore,
   type GamePlay,
   type PlayerSummary,
@@ -46,10 +46,10 @@ export function FieldSituation({ g }: { g: BoxScore }) {
       </div>
       {away && home && (
         <div className="gridiron" role="img" aria-label={sit.downDistanceText ?? "Field"}>
-          <div className="end-zone" style={{ background: teamColor(away.team.color), width: `${ZONE}%` }}>
+          <div className="end-zone" style={{ background: matchupColors(away.team, home.team).away, width: `${ZONE}%` }}>
             <span>{away.team.abbreviation}</span>
           </div>
-          <div className="end-zone right" style={{ background: teamColor(home.team.color), width: `${ZONE}%` }}>
+          <div className="end-zone right" style={{ background: matchupColors(away.team, home.team).home, width: `${ZONE}%` }}>
             <span>{home.team.abbreviation}</span>
           </div>
           {[10, 20, 30, 40, 50, 60, 70, 80, 90].map((yd) => (
@@ -62,7 +62,10 @@ export function FieldSituation({ g }: { g: BoxScore }) {
           )}
           {pos && (
             <div className="scrimmage" style={{ left: x(pos.ball) }}>
-              <span className="football">{pos.offense === "away" ? "›" : "‹"}</span>
+              {/* The 🏈 emoji centred on the line, pointing the way the offense is going. */}
+              <span className={`football ${pos.offense === "away" ? "flip" : ""}`} aria-hidden>
+                🏈
+              </span>
             </div>
           )}
         </div>
@@ -139,7 +142,15 @@ export function ScoringPlays({
   const [picked, setPicked] = useState<"mine" | "all" | null>(null);
   const [period, setPeriod] = useState<number | null>(null);
   const [limit, setLimit] = useState(10);
+  const [drives, setDrives] = useState<Set<string>>(() => new Set());
   if (!plays.length) return null;
+  const toggleDrive = (id: string) =>
+    setDrives((cur) => {
+      const next = new Set(cur);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
   const tab = picked ?? (mine.length ? "mine" : "all");
   const oldestFirst = tab === "mine" ? mine : plays;
   const periods = [...new Set(oldestFirst.map((p) => p.period))];
@@ -191,8 +202,11 @@ export function ScoringPlays({
           {grp.plays.map((p) => {
             const team = g.teams.find((t) => t.team.id === p.teamId)?.team;
             const isMine = !!player && tab === "all" && isPlayerScore(p, player);
-            return (
-              <div key={p.id} className={`score-play ${isMine ? "mine" : ""}`}>
+            // Football: a score with a drive behind it opens to that drive's plays.
+            const drive = p.drive && p.drive.plays.length > 1 ? p.drive : undefined;
+            const open = !!drive && drives.has(p.id);
+            const row = (
+              <div className={`score-play ${isMine ? "mine" : ""}`}>
                 <div className="score-kind">
                   <TeamLogo src={team?.logo} alt="" size={28} />
                   {p.type && <b>{p.type}</b>}
@@ -200,6 +214,11 @@ export function ScoringPlays({
                 <div className="score-text">
                   <span>{p.text}</span>
                   <span className="dim small">{[p.clock, team?.abbreviation].filter(Boolean).join(" · ")}</span>
+                  {drive && (
+                    <span className="drive-toggle small">
+                      {open ? "Hide drive ▴" : `Drive${drive.summary ? `: ${drive.summary}` : ` (${drive.plays.length} plays)`} ▾`}
+                    </span>
+                  )}
                 </div>
                 {p.awayScore != null && p.homeScore != null && (
                   <div className="score-after">
@@ -211,6 +230,15 @@ export function ScoringPlays({
                     </span>
                   </div>
                 )}
+              </div>
+            );
+            if (!drive) return <div key={p.id}>{row}</div>;
+            return (
+              <div key={p.id}>
+                <button className="score-drive-btn" aria-expanded={open} onClick={() => toggleDrive(p.id)}>
+                  {row}
+                </button>
+                {open && <DrivePlays drive={drive} sport={g.sport} scoreId={p.id} />}
               </div>
             );
           })}
@@ -234,6 +262,34 @@ export function ScoringPlays({
     <Fold id="scoring" title={title} note={String(plays.length)} className="scoring-plays">
       {body}
     </Fold>
+  );
+}
+
+/** The plays of a scoring drive, newest first: the score itself on top (in bold), back to the drive's first play. */
+function DrivePlays({ drive, sport, scoreId }: { drive: NonNullable<ScoringPlay["drive"]>; sport: string; scoreId: string }) {
+  const end = drive.plays.findIndex((pl) => pl.id === scoreId) + 1 || undefined;
+  return (
+    <ol className="drive-plays">
+      {drive.plays
+        .map((pl, i) => ({ pl, i }))
+        // Nothing after the score (ESPN tacks on timeouts and the like), so the score sits on top.
+        .slice(0, end)
+        .reverse()
+        .map(({ pl, i }) => (
+          <li key={pl.id} className={pl.id === scoreId ? "score" : ""}>
+            <span className="dim drive-n">{i + 1}</span>
+            <span>
+              <span className="drive-text">{pl.text}</span>
+              {pl.clock && (
+                <span className="dim small">
+                  {" "}
+                  {periodShort(sport, pl.period)} {pl.clock}
+                </span>
+              )}
+            </span>
+          </li>
+        ))}
+    </ol>
   );
 }
 
