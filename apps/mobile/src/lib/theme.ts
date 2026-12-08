@@ -77,6 +77,11 @@ export function resolveScheme(a: AppearancePref): 'dark' | 'light' {
 
 let current: 'dark' | 'light' | undefined;
 
+/** The palette in use. */
+export function scheme(): 'dark' | 'light' {
+  return current ?? 'dark';
+}
+
 /** Swaps the palette to `scheme`; returns true if it changed. */
 export function applyScheme(scheme: 'dark' | 'light'): boolean {
   if (scheme === current) return false;

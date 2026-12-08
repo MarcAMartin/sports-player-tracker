@@ -13,6 +13,8 @@ export interface TeamRef {
   logo?: string;
   /** Hex colour without the leading '#'. */
   color?: string;
+  /** ESPN's alternate team colour (hex, no '#'), used when two teams' colours look alike. */
+  altColor?: string;
 }
 
 /** Enough to uniquely identify a player at ESPN. */
@@ -353,6 +355,14 @@ export interface ScoringPlay {
   homeScore?: number;
   /** Athletes ESPN lists on the play, to pick out a player's own scores. */
   athleteIds: string[];
+  /** Football: the drive that ended in this score, plays in order. */
+  drive?: ScoringDrive;
+}
+
+export interface ScoringDrive {
+  /** e.g. "8 plays, 65 yards, 4:00". */
+  summary?: string;
+  plays: { id: string; period: number; clock?: string; text: string }[];
 }
 
 /** One play in the play-by-play (newest first in BoxScore.plays). */

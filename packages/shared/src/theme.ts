@@ -39,3 +39,41 @@ export function initials(name: string): string {
     .map((w) => w[0]!.toUpperCase())
     .join('');
 }
+
+/** ESPN's dark-background version of a team logo (same art, light outlines), or undefined if it has none. */
+export function darkLogo(src?: string): string | undefined {
+  if (!src || !/\/teamlogos\/[^/]+\/500\//.test(src)) return undefined;
+  return src.replace(/\/500\//, '/500-dark/');
+}
+
+function rgb(hex: string): [number, number, number] {
+  const n = parseInt(hex.replace('#', ''), 16);
+  return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+}
+
+function usable(hex?: string): string | undefined {
+  if (!hex || !/^[0-9a-f]{6}$/i.test(hex)) return undefined;
+  const [r, g, b] = rgb(hex);
+  return 0.299 * r + 0.587 * g + 0.114 * b < 40 ? undefined : `#${hex}`;
+}
+
+function close(a: string, b: string): boolean {
+  const [r1, g1, b1] = rgb(a);
+  const [r2, g2, b2] = rgb(b);
+  return Math.hypot(r1 - r2, g1 - g2, b1 - b2) < 90;
+}
+
+/**
+ * Two colours for one game that can be told apart: the home team keeps its colours (primary,
+ * or its alternate when the primary is too dark to see); the visitors switch to their alternate
+ * when theirs would look the same (e.g. Cowboys and Seahawks are both navy).
+ */
+export function matchupColors(
+  away?: { color?: string; altColor?: string },
+  home?: { color?: string; altColor?: string },
+): { away: string; home: string } {
+  const h = usable(home?.color) ?? usable(home?.altColor) ?? TEAM_FALLBACK;
+  const options = [usable(away?.color), usable(away?.altColor), TEAM_FALLBACK, '#F7F2E8'];
+  const a = options.find((x): x is string => !!x && !close(x, h)) ?? '#F7F2E8';
+  return { away: a, home: h };
+}

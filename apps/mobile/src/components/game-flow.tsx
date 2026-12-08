@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Pressable, View } from 'react-native';
-import { fieldPosition, isPlayerScore, periodName, teamColor, type BoxScore, type GamePlay, type PlayerSummary, type ScoringPlay } from '@player-radar/shared';
+import { fieldPosition, isPlayerScore, matchupColors, periodName, type BoxScore, type GamePlay, type PlayerSummary, type ScoringPlay } from '@player-radar/shared';
 import { setPref, usePref } from '@/lib/prefs';
 import { c } from '@/lib/theme';
 import { TeamLogo } from './avatar';
@@ -82,8 +82,8 @@ export function FieldSituation({ g }: { g: BoxScore }) {
       </Row>
       {away && home ? (
         <Field
-          awayColor={teamColor(away.team.color)}
-          homeColor={teamColor(home.team.color)}
+          awayColor={matchupColors(away.team, home.team).away}
+          homeColor={matchupColors(away.team, home.team).home}
           awayLabel={away.team.abbreviation ?? ''}
           homeLabel={home.team.abbreviation ?? ''}
           ball={pos?.ball}
@@ -200,7 +200,15 @@ export function ScoringPlays({
   const [picked, setPicked] = useState<'mine' | 'all' | null>(null);
   const [period, setPeriod] = useState<string | null>(null);
   const [limit, setLimit] = useState(10);
+  const [drives, setDrives] = useState<Set<string>>(() => new Set());
   if (!plays.length) return null;
+  const toggleDrive = (id: string) =>
+    setDrives((cur) => {
+      const next = new Set(cur);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
   const tab = picked ?? (mine.length ? 'mine' : 'all');
   const oldestFirst = tab === 'mine' ? mine : plays;
   // Period picker reads Q1 → Q4; the scores themselves newest first.
@@ -237,9 +245,10 @@ export function ScoringPlays({
           {grp.plays.map((p) => {
             const team = g.teams.find((t) => t.team.id === p.teamId)?.team;
             const isMine = !!player && isPlayerScore(p, player);
-            return (
+            const drive = p.drive && p.drive.plays.length > 1 ? p.drive : undefined;
+            const open = !!drive && drives.has(p.id);
+            const row = (
               <Row
-                key={p.id}
                 gap={10}
                 style={[
                   { alignItems: 'flex-start', padding: 8, borderRadius: 10, backgroundColor: c.surfaceRaised, borderWidth: 1, borderColor: c.border },
@@ -259,6 +268,11 @@ export function ScoringPlays({
                   <T size="xs" tone="dim">
                     {[p.clock, team?.abbreviation].filter(Boolean).join(' · ')}
                   </T>
+                  {drive ? (
+                    <T size="xs" bold tone="accent">
+                      {open ? 'Hide drive' : `Drive${drive.summary ? `: ${drive.summary}` : ` (${drive.plays.length} plays)`}`} {open ? '▴' : '▾'}
+                    </T>
+                  ) : null}
                 </View>
                 {p.awayScore != null && p.homeScore != null ? (
                   <View style={{ alignItems: 'flex-end' }}>
@@ -272,11 +286,54 @@ export function ScoringPlays({
                 ) : null}
               </Row>
             );
+            if (!drive) return <View key={p.id}>{row}</View>;
+            return (
+              <View key={p.id} style={{ gap: 4 }}>
+                <Pressable
+                  onPress={() => toggleDrive(p.id)}
+                  accessibilityRole="button"
+                  accessibilityState={{ expanded: open }}
+                  accessibilityHint="Shows the plays on the scoring drive"
+                  style={({ pressed }) => pressed && { opacity: 0.7 }}
+                >
+                  {row}
+                </Pressable>
+                {open ? <DrivePlays drive={drive} sport={g.sport} scoreId={p.id} /> : null}
+              </View>
+            );
           })}
         </View>
       ))}
       {shown.length < inPeriod.length ? <Button title={`Show earlier (${inPeriod.length - shown.length})`} size="sm" kind="ghost" onPress={() => setLimit((n) => n + 15)} /> : null}
     </Wrap>
+  );
+}
+
+/** The plays of a scoring drive, in order, the score itself last and highlighted. */
+function DrivePlays({ drive, sport, scoreId }: { drive: NonNullable<ScoringPlay['drive']>; sport: string; scoreId: string }) {
+  return (
+    <View style={{ marginLeft: 18, paddingLeft: 12, borderLeftWidth: 2, borderLeftColor: c.border, gap: 6, paddingVertical: 2 }}>
+      {drive.plays.map((pl, i) => {
+        const score = pl.id === scoreId;
+        return (
+          <Row key={pl.id} gap={8} style={{ alignItems: 'flex-start' }}>
+            <T size="xs" tone="dim" style={{ width: 18, textAlign: 'right', marginTop: 1 }}>
+              {i + 1}
+            </T>
+            <View style={{ flex: 1, gap: 1 }}>
+              <T size="sm" bold={score} tone={score ? 'default' : 'muted'}>
+                {pl.text}
+              </T>
+              {pl.clock ? (
+                <T size="xs" tone="dim">
+                  {periodShort(sport, pl.period)} {pl.clock}
+                </T>
+              ) : null}
+            </View>
+          </Row>
+        );
+      })}
+    </View>
   );
 }
 

@@ -8,6 +8,7 @@ import {
   leagueLabel,
   liveLine,
   type TodayStatLine,
+  matchupColors,
   teamColor,
   type BoxScore,
   type BoxScoreCategory,
@@ -30,6 +31,15 @@ import { api } from '@/lib/api';
 import { playerHref } from '@/lib/links';
 import { c } from '@/lib/theme';
 import { useRefresh } from '@/lib/use-refresh';
+
+/** Periods in a regulation game: 4 quarters, 3 periods, 2 halves (soccer, college basketball), 9 innings. */
+function regulationPeriods(sport: string, league: string): number {
+  if (sport === 'hockey') return 3;
+  if (sport === 'soccer') return 2;
+  if (sport === 'baseball') return 9;
+  if (sport === 'basketball' && /college/.test(league)) return 2;
+  return 4;
+}
 
 function periodLabels(sport: string, n: number): string[] {
   const regulation = sport === 'hockey' ? 3 : sport === 'soccer' ? 2 : sport === 'baseball' ? Infinity : 4;
@@ -252,7 +262,9 @@ function highlighted(g: BoxScore, id?: string) {
 
 function Scoreboard({ g }: { g: BoxScore }) {
   const [away, home] = g.teams;
-  const labels = periodLabels(g.sport, Math.max(away?.linescores.length ?? 0, home?.linescores.length ?? 0));
+  // Every regulation period from the start (2–4 at 0 in the 1st quarter), overtime as it comes.
+  const played = Math.max(away?.linescores.length ?? 0, home?.linescores.length ?? 0);
+  const labels = periodLabels(g.sport, g.state === 'pre' ? 0 : Math.max(played, regulationPeriods(g.sport, g.league)));
   const when = g.state === 'pre' ? formatGameDate(g.date, true) : g.statusText;
   return (
     <View style={[s.card, g.state === 'in' && { borderColor: 'rgba(255,92,122,0.45)' }]}>
@@ -287,7 +299,7 @@ function Scoreboard({ g }: { g: BoxScore }) {
                   {t.team.abbreviation}
                 </T>
               ),
-              cells: [...labels.map((_, i) => t.linescores[i] ?? ''), t.score ?? ''],
+              cells: [...labels.map((_, i) => t.linescores[i] ?? '0'), t.score ?? ''],
             }))}
         />
         </View>
@@ -476,8 +488,8 @@ function MatchPreview({ g }: { g: BoxScore }) {
                 </T>
               </Row>
               <View style={{ flexDirection: 'row', height: 8, borderRadius: 4, overflow: 'hidden', backgroundColor: c.sunken }}>
-                <View style={{ flex: a || 1, backgroundColor: teamColor(away.team.color) }} />
-                <View style={{ flex: h || 1, backgroundColor: teamColor(home.team.color) }} />
+                <View style={{ flex: a || 1, backgroundColor: matchupColors(away.team, home.team).away }} />
+                <View style={{ flex: h || 1, backgroundColor: matchupColors(away.team, home.team).home }} />
               </View>
             </View>
           )}
@@ -506,16 +518,16 @@ function MatchPreview({ g }: { g: BoxScore }) {
         </View>
       ) : null}
       {sides.map(({ t, pv }) => (
-        <TeamPanel key={t.team.id} t={t} pv={pv} />
+        <TeamPanel key={t.team.id} t={t} pv={pv} color={matchupColors(g.teams[0]?.team, g.teams[1]?.team)[t.homeAway === 'home' ? 'home' : 'away']} />
       ))}
       <Rosters g={g} />
     </>
   );
 }
 
-function TeamPanel({ t, pv }: { t: BoxScoreTeam; pv?: PreviewTeam }) {
+function TeamPanel({ t, pv, color }: { t: BoxScoreTeam; pv?: PreviewTeam; color: string }) {
   return (
-    <View style={[s.card, { borderTopWidth: 3, borderTopColor: teamColor(t.team.color) }]}>
+    <View style={[s.card, { borderTopWidth: 3, borderTopColor: color }]}>
       <Row>
         <TeamLogo src={t.team.logo} size={32} />
         <View style={{ flex: 1 }}>

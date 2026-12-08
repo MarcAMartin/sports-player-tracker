@@ -11,6 +11,7 @@ import type {
   BoxScoreTeam,
   FootballSituation,
   ScoringPlay,
+  ScoringDrive,
   GamePlay,
   GameOdds,
   InjuryReport,
@@ -84,6 +85,7 @@ export function toTeam(t: Json): TeamRef | undefined {
     abbreviation: t.abbreviation ?? undefined,
     logo: t.logos?.[0]?.href ?? t.logo ?? undefined,
     color: t.color ?? undefined,
+    altColor: t.alternateColor ?? undefined,
   };
 }
 
@@ -671,11 +673,25 @@ export function toScoringPlays(summary: Json): ScoringPlay[] | undefined {
     const ids = (pl.participants ?? []).map((x: Json) => x.athlete?.id).filter(Boolean).map(String);
     if (pl.id && ids.length) people.set(String(pl.id), [...new Set<string>(ids)]);
   }
+  // Football: the drive each score ended (ESPN's scoring-play id is the id of a play in that drive).
+  const driveOf = new Map<string, ScoringDrive>();
+  for (const d of [...(summary?.drives?.previous ?? []), ...(summary?.drives?.current ? [summary.drives.current] : [])]) {
+    const dp: Json[] = d.plays ?? [];
+    if (!dp.length) continue;
+    const drive: ScoringDrive = {
+      summary: clean(d.description) || undefined,
+      plays: dp
+        .filter((pl) => clean(pl.text))
+        .map((pl) => ({ id: String(pl.id), period: Number(pl.period?.number) || 0, clock: pl.clock?.displayValue || undefined, text: clean(pl.text) })),
+    };
+    for (const pl of dp) if (pl.id != null) driveOf.set(String(pl.id), drive);
+  }
   return list.map((x) => ({
     id: String(x.id),
     period: Number(x.period?.number) || 0,
     clock: x.clock?.displayValue || undefined,
     teamId: x.team?.id != null ? String(x.team.id) : undefined,
+    drive: driveOf.get(String(x.id)),
     type: x.scoringType?.abbreviation ?? x.type?.abbreviation ?? x.type?.text,
     text: clean(x.text),
     awayScore: num(x.awayScore),
