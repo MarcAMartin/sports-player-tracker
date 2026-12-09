@@ -3,7 +3,7 @@ import { PressLink } from '@/components/press-link';
 import * as WebBrowser from 'expo-web-browser';
 import { useState } from 'react';
 import { View } from 'react-native';
-import { buildRadar, describeGame, formatGameDate, leagueLabel, primaryStatIndex, teamColor, type GameLog, type PlayerDetail, type PlayerSummary } from '@player-radar/shared';
+import { buildRadar, describeGame, experienceLabel, formatGameDate, leagueLabel, primaryStatIndex, teamColor, type GameLog, type PlayerDetail, type PlayerSummary } from '@player-radar/shared';
 import { useAsync } from '@player-radar/shared/react';
 import { Avatar, TeamLogo } from '@/components/avatar';
 import { BetLine } from '@/components/bet-line';
@@ -27,6 +27,7 @@ export default function PlayerScreen() {
   if (player.error) return <ErrorState error={player.error} onRetry={player.reload} />;
   if (!player.data) return <Spinner label="Loading player" shape="player" />;
   const p = player.data;
+  const exp = experienceLabel(p?.experience);
   const color = teamColor(p.team?.color);
   const bio = (
     [
@@ -55,6 +56,11 @@ export default function PlayerScreen() {
             </Row>
             <T bold="heavy" size="xl" numberOfLines={2}>
               {p.name}
+              {exp ? (
+                <T size="sm" tone="dim">
+                  {`  (${exp})`}
+                </T>
+              ) : null}
             </T>
             <T size="sm" tone="muted">
               {[p.position, p.jersey && `#${p.jersey}`].filter(Boolean).join(' · ')}

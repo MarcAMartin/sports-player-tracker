@@ -2,7 +2,7 @@
 
 import { useParams } from "next/navigation";
 import { useEffect, useState } from "react";
-import { buildRadar, describeGame, leagueLabel, teamColor, type PlayerDetail, type StatHighlight } from "@player-radar/shared";
+import { buildRadar, describeGame, leagueLabel, teamColor, type PlayerDetail, type StatHighlight, experienceLabel } from "@player-radar/shared";
 import { Avatar, TeamLogo } from "@/components/Avatar";
 import { FollowButton } from "@/components/FollowButton";
 import { FieldSituation, ScoringPlays } from "@/components/GameFlow";
@@ -52,7 +52,10 @@ export function PlayerView() {
           <span className="eyebrow">
             <TeamLogo src={p.team?.logo} alt="" size={18} /> {p.team?.name} · {leagueLabel(p.league)}
           </span>
-          <h1>{p.name}</h1>
+          <h1>
+            {p.name}
+            {experienceLabel(p.experience) && <span className="muted small player-exp"> ({experienceLabel(p.experience)})</span>}
+          </h1>
           <p className="muted">{[p.position, p.jersey && `#${p.jersey}`].filter(Boolean).join(" · ")}</p>
           <div className="hero-actions">
             <FollowButton player={p} />

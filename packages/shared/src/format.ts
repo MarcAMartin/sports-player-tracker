@@ -170,3 +170,15 @@ export function bettingLine(
   }
   return chips;
 }
+
+/**
+ * Years in the league from ESPN's "4th Season" / "Rookie" (the current season counts): "4 years", "Rookie".
+ * College class years ("Senior") come back as-is.
+ */
+export function experienceLabel(experience?: string): string | undefined {
+  if (!experience) return undefined;
+  if (/rookie/i.test(experience)) return 'Rookie';
+  const n = Number(experience.match(/^(\d+)/)?.[1]);
+  if (!n) return experience;
+  return n === 1 ? 'Rookie' : `${n} years`;
+}
