@@ -3,7 +3,7 @@ import { PressLink } from '@/components/press-link';
 import * as WebBrowser from 'expo-web-browser';
 import { useState } from 'react';
 import { View } from 'react-native';
-import { buildRadar, describeGame, experienceLabel, formatGameDate, leagueLabel, primaryStatIndex, teamColor, type GameLog, type PlayerDetail, type PlayerSummary } from '@player-radar/shared';
+import { buildRadar, describeGame, experienceLabel, formatGameDate, rookieSeason, leagueLabel, primaryStatIndex, teamColor, type GameLog, type PlayerDetail, type PlayerSummary } from '@player-radar/shared';
 import { useAsync } from '@player-radar/shared/react';
 import { Avatar, TeamLogo } from '@/components/avatar';
 import { BetLine } from '@/components/bet-line';
@@ -37,6 +37,8 @@ export default function PlayerScreen() {
       ['Born', p.birthPlace],
       ['Experience', p.experience],
       ['Draft', p.draft],
+      ['Rookie season', rookieSeason(p)],
+      ['College', p.college],
       ['Status', p.status],
     ] as [string, string | number | undefined][]
   ).filter(([, v]) => v != null && v !== '');

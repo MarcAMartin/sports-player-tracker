@@ -188,6 +188,10 @@ export function toPlayerDetail(sport: string, league: string, athlete: Json, ove
     birthDate: athlete.displayDOB,
     experience: athlete.displayExperience,
     draft: athlete.displayDraft,
+    // College players' school is already their team.
+    college: league.includes('college') ? undefined : (athlete.college?.name ?? athlete.college?.shortName ?? undefined),
+    debutYear: Number(athlete.debutYear) || undefined,
+    draftYear: Number(String(athlete.displayDraft ?? '').match(/^(\d{4})/)?.[1]) || undefined,
     status: athlete.status?.name,
     injury: toInjury(athlete),
     highlightsTitle: athlete.statsSummary?.displayName,

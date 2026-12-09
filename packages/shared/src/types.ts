@@ -123,6 +123,12 @@ export interface PlayerDetail extends PlayerSummary {
   birthDate?: string;
   experience?: string;
   draft?: string;
+  /** College the player went to (ESPN `college`), e.g. "Kentucky". */
+  college?: string;
+  /** First season in the league (ESPN `debutYear`, the start year for seasons that span two years). */
+  debutYear?: number;
+  /** Year drafted, from the draft line. */
+  draftYear?: number;
   status?: string;
   injury?: InjuryReport;
   highlightsTitle?: string;

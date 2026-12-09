@@ -2,7 +2,7 @@
 
 import { useParams } from "next/navigation";
 import { useEffect, useState } from "react";
-import { buildRadar, describeGame, leagueLabel, teamColor, type PlayerDetail, type StatHighlight, experienceLabel } from "@player-radar/shared";
+import { buildRadar, describeGame, leagueLabel, teamColor, type PlayerDetail, type StatHighlight, experienceLabel, rookieSeason } from "@player-radar/shared";
 import { Avatar, TeamLogo } from "@/components/Avatar";
 import { FollowButton } from "@/components/FollowButton";
 import { FieldSituation, ScoringPlays } from "@/components/GameFlow";
@@ -41,6 +41,8 @@ export function PlayerView() {
     ["Born", p.birthPlace],
     ["Experience", p.experience],
     ["Draft", p.draft],
+    ["Rookie season", rookieSeason(p)],
+    ["College", p.college],
     ["Status", p.status],
   ].filter(([, v]) => v != null && v !== "") as [string, string | number][];
 

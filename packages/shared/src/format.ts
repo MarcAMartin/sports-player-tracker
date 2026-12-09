@@ -1,4 +1,4 @@
-import type { GameCompetitor, GameInfo, GameLog, GameOdds } from './types';
+import type { GameCompetitor, GameInfo, GameLog, GameOdds, PlayerDetail } from './types';
 
 export function formatGameDate(iso: string | undefined, withTime = false): string {
   if (!iso) return '';
@@ -183,4 +183,30 @@ export function experienceLabel(experience?: string): string | undefined {
   if (n === 1) return 'Rookie';
   const suffix = n % 100 >= 11 && n % 100 <= 13 ? 'th' : ({ 1: 'st', 2: 'nd', 3: 'rd' } as Record<number, string>)[n % 10] ?? 'th';
   return `${n}${suffix} year`;
+}
+
+/** Leagues whose season spans two calendar years ("2018-19"). */
+const SPLIT_SEASON = new Set(['nba', 'nhl', 'eng.1']);
+/** Pro leagues where a rookie season means something (not college or MLS). */
+const ROOKIE_LEAGUES = new Set(['nba', 'wnba', 'nfl', 'mlb', 'nhl']);
+
+/** The start year of the league's current (or just finished) season. */
+function currentSeasonStart(league: string, now: Date): number {
+  const y = now.getFullYear();
+  const m = now.getMonth(); // 0 = January
+  if (SPLIT_SEASON.has(league)) return m >= 7 ? y : y - 1; // NBA/NHL roll over in August
+  if (league === 'nfl') return m >= 2 ? y : y - 1; // January playoffs belong to last season
+  return y; // MLB, WNBA: calendar years
+}
+
+/**
+ * A pro player's rookie season, e.g. "2018-19" (NBA, NHL) or "2020" (NFL, MLB, WNBA). From ESPN's debut
+ * year; else counted back from "9th Season"; else the draft year. Undefined for college and soccer.
+ */
+export function rookieSeason(p: Pick<PlayerDetail, 'league' | 'debutYear' | 'draftYear' | 'experience'>, now = new Date()): string | undefined {
+  if (!ROOKIE_LEAGUES.has(p.league)) return undefined;
+  const nth = Number(p.experience?.match(/^(\d+)/)?.[1]) || (/rookie/i.test(p.experience ?? '') ? 1 : 0);
+  const year = p.debutYear ?? (nth ? currentSeasonStart(p.league, now) - (nth - 1) : p.draftYear);
+  if (!year) return undefined;
+  return SPLIT_SEASON.has(p.league) ? `${year}-${String((year + 1) % 100).padStart(2, '0')}` : String(year);
 }
