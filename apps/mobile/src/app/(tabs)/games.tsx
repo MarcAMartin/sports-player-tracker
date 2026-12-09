@@ -102,7 +102,6 @@ export default function Games() {
       }
       onRefresh={board.refresh}
     >
-      {isToday && <RefreshNote interval={every} updatedAt={board.updatedAt} loading={board.loading && !!board.data} />}
       <DateStrip day={day} today={today} onPick={setDay} playDays={playDays} />
 
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6 }}>
@@ -145,6 +144,7 @@ export default function Games() {
               </T>
             </Row>
           )}
+          {isToday && <RefreshNote interval={every} updatedAt={board.updatedAt} loading={board.loading && !!board.data} />}
           {groups.map(({ league: l, games: list }) => (
             <View key={l.key} style={{ gap: 8 }}>
               <SectionTitle>

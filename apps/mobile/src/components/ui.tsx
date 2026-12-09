@@ -13,6 +13,7 @@ import {
   type ViewStyle,
 } from 'react-native';
 import { c, font, themed } from '@/lib/theme';
+import { LogoLoader } from './logo-loader';
 
 type Tone = 'default' | 'muted' | 'dim' | 'accent' | 'blue' | 'win' | 'loss' | 'warn';
 const toneColor: Record<Tone, string> = themed(() => ({
@@ -181,13 +182,12 @@ export function LiveBadge() {
   );
 }
 
+/** A page loading: the logo animation with skeleton cards under it. `label` is read out by VoiceOver. */
 export function Spinner({ label = 'Loading' }: { label?: string }) {
   return (
-    <View style={s.state} accessibilityRole="progressbar">
-      <ActivityIndicator color={c.accent} />
-      <T tone="muted" size="sm">
-        {label}…
-      </T>
+    <View style={{ flex: 1, backgroundColor: c.bg, paddingHorizontal: 14, paddingTop: 12, gap: 6 }} accessibilityRole="progressbar" accessibilityLabel={label}>
+      <LogoLoader inline size={64} />
+      <Skeleton count={4} height={110} />
     </View>
   );
 }

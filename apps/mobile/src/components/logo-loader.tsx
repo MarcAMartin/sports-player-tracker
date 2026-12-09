@@ -37,7 +37,7 @@ function along(t: number) {
  * red turning green on the way, and the line filling in behind it. Loops until the data arrives.
  * It measures where it starts on screen and pads itself down so it sits in the middle of the screen.
  */
-export function LogoLoader({ size = 84 }: { size?: number }) {
+export function LogoLoader({ size = 84, inline = false }: { size?: number; inline?: boolean }) {
   const t = useSharedValue(0);
   const { height } = useWindowDimensions();
   const box = useRef<HostInstance>(null);
@@ -62,8 +62,12 @@ export function LogoLoader({ size = 84 }: { size?: number }) {
   return (
     <View
       ref={box}
-      onLayout={() => box.current?.measureInWindow((_x, y) => setTop(y))}
-      style={{ alignItems: 'center', paddingTop: top == null ? 0 : Math.max(24, height / 2 - top - size / 2), paddingBottom: 24, opacity: top == null ? 0 : 1 }}
+      onLayout={inline ? undefined : () => box.current?.measureInWindow((_x, y) => setTop(y))}
+      style={
+        inline
+          ? { alignItems: 'center', paddingVertical: 12 }
+          : { alignItems: 'center', paddingTop: top == null ? 0 : Math.max(24, height / 2 - top - size / 2), paddingBottom: 24, opacity: top == null ? 0 : 1 }
+      }
       accessibilityRole="progressbar"
       accessibilityLabel="Loading"
     >

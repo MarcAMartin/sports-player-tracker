@@ -1,11 +1,12 @@
 "use client";
 
 
+/** A page loading: the logo animation with skeleton cards under it. `label` is for screen readers. */
 export function Spinner({ label = "Loading" }: { label?: string }) {
   return (
-    <div className="state" role="status">
-      <div className="radar-spinner" aria-hidden />
-      <span>{label}…</span>
+    <div className="page-loading" role="status" aria-label={label}>
+      <LogoLoader inline />
+      <SkeletonCards count={4} />
     </div>
   );
 }
@@ -52,10 +53,10 @@ const LOADER_LINE = "M391 1366L752 1009L1026 1201L1563 655";
  * First-load animation: the StatLine logo's line, with its dot climbing from the bottom to the top,
  * red turning green on the way, and the line filling in behind it (same as the app's LogoLoader).
  */
-export function LogoLoader() {
+export function LogoLoader({ inline = false }: { inline?: boolean }) {
   const ease = "0.65 0 0.35 1;0 0 1 1";
   return (
-    <div className="logo-loader" role="progressbar" aria-label="Loading">
+    <div className={`logo-loader${inline ? " inline" : ""}`} role="progressbar" aria-label="Loading">
       <svg viewBox="196 358 1663 1203" aria-hidden>
         <path d={LOADER_LINE} className="logo-loader-track" />
         <path d={LOADER_LINE} className="logo-loader-line" pathLength={100} strokeDasharray="100 100">

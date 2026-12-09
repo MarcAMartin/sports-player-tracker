@@ -122,7 +122,6 @@ export function ScoresView() {
         </div>
       </section>
 
-      {isToday && <RefreshNote interval={every} updatedAt={board.updatedAt} loading={board.loading && !!board.data} onRefresh={reload} />}
       <DateStrip day={day} today={today} onPick={setDay} playDays={playDays} />
 
       <div className="chip-row scores-sports" ref={chipRow} role="group" aria-label="League">
@@ -168,6 +167,7 @@ export function ScoresView() {
               <span className="live-dot" aria-hidden /> {liveCount} live now
             </p>
           )}
+          {isToday && <RefreshNote interval={every} updatedAt={board.updatedAt} loading={board.loading && !!board.data} onRefresh={reload} />}
           {groups.map(({ league, games: list }) => (
             <section key={league.key} className="tl-section">
               <h2 className="tl-section-title">
