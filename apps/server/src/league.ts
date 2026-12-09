@@ -98,7 +98,7 @@ export async function getStandings(l: League): Promise<Standings> {
       if (x.seed && y.seed) return x.seed - y.seed;
       return y._pct - x._pct;
     });
-    return { name: name.replace(/ Conference$/, ''), rows: rows.map(({ _pct, ...r }: StandingsRow & { _pct?: number }) => r) };
+    return { name, rows: rows.map(({ _pct, ...r }: StandingsRow & { _pct?: number }) => r) };
   });
   if (!groups.length) throw new HttpError(404, 'No standings for this league');
   return { league: l.key, season: data?.season?.displayName ?? data?.children?.[0]?.standings?.seasonDisplayName, columns, groups };
@@ -121,7 +121,7 @@ function shiftMonth(ym: string, by: number): string {
 export async function getLeagueMonth(l: League, month: string): Promise<ScoreboardGame[]> {
   if (!/^\d{6}$/.test(month)) throw new HttpError(400, 'month must be YYYYMM');
   const now = etMonth(new Date());
-  const ttl = month === now ? 2 * MINUTE : month < now ? 60 * MINUTE : 30 * MINUTE;
+  const ttl = month === now ? 5 * MINUTE : month < now ? 60 * MINUTE : 30 * MINUTE;
   // College basketball's scoreboard shows only featured games unless asked for all of Division I.
   const extra = l.key === 'mens-college-basketball' || l.key === 'womens-college-basketball' ? '&groups=50' : l.key === 'college-football' ? '&groups=80' : '';
   const games = await getScoreboard(l.sport, l.key, month, ttl, extra);
@@ -157,18 +157,20 @@ export async function getBrackets(l: League & { short?: string }): Promise<Brack
   const months = [shiftMonth(cur, -2), shiftMonth(cur, -1), cur, shiftMonth(cur, 1)];
   const extra = l.key === 'mens-college-basketball' || l.key === 'womens-college-basketball' ? '&groups=100' : '';
   const lists = await Promise.all(
-    months.map((m) => getScoreboard(l.sport, l.key, m, m === cur ? 2 * MINUTE : 30 * MINUTE, extra).catch(() => [] as ScoreboardGame[])),
+    months.map((m) => getScoreboard(l.sport, l.key, m, m === cur ? 10 * MINUTE : 60 * MINUTE, extra).catch(() => [] as ScoreboardGame[])),
   );
   const seen = new Set<string>();
   const games = lists.flat().filter((g) => (seen.has(g.eventId) ? false : (seen.add(g.eventId), true)));
   const short = l.short ?? l.key.toUpperCase();
 
-  type Acc = { name: string; last: number; groups: Map<string, Map<string, { first: number; matchups: Map<string, BracketMatchup> }>> };
+  type Acc = { name: string; last: number; real: boolean; groups: Map<string, Map<string, { first: number; matchups: Map<string, BracketMatchup> }>> };
   const tours = new Map<string, Acc>();
   for (const g of games.sort((a, b) => a.date.localeCompare(b.date))) {
     const p = parseNote(g.note, !!g.postseason, short);
     if (!p) continue;
-    const t = tours.get(p.tournament) ?? { name: p.tournament, last: 0, groups: new Map() };
+    const t = tours.get(p.tournament) ?? { name: p.tournament, last: 0, real: false, groups: new Map() };
+    // ESPN posts placeholder games (TBD vs TBD, negative ids) weeks ahead; a knockout counts once a real team is in it.
+    if (g.competitors.some((c) => c.id && !c.id.startsWith('-') && c.abbreviation !== 'TBD')) t.real = true;
     tours.set(p.tournament, t);
     t.last = Math.max(t.last, new Date(g.date).getTime());
     const group = t.groups.get(p.group ?? '') ?? new Map();
@@ -194,7 +196,7 @@ export async function getBrackets(l: League & { short?: string }): Promise<Brack
   }
 
   return [...tours.values()]
-    .filter((t) => t.last > now.getTime() - 42 * DAY)
+    .filter((t) => t.real && t.last > now.getTime() - 42 * DAY)
     .sort((a, b) => b.last - a.last)
     .map((t) => ({
       name: t.name,

@@ -4,6 +4,7 @@ import { ScrollView, useWindowDimensions, View, type HostInstance } from 'react-
 import { findLeague, groupByDay, type Bracket, type BracketMatchup, type ScoreboardGame, type Standings } from '@player-radar/shared';
 import { useAsync } from '@player-radar/shared/react';
 import { TeamLogo } from '@/components/avatar';
+import { BetLine } from '@/components/bet-line';
 import { PressLink } from '@/components/press-link';
 import { Screen } from '@/components/screen';
 import { Button, ErrorState, LiveDot, Row, s, Seg, SectionTitle, Spinner, T } from '@/components/ui';
@@ -58,35 +59,35 @@ function StandingsTab({ league }: { league: string }) {
   );
 }
 
+const ROW = 38;
+const colWidth = (label: string) => (label.length > 3 ? 46 : 36);
+
+/** Team column fixed on the left, stats scroll sideways, the last column (STRK / PTS) pinned on the right. */
 function StandingsTables({ d }: { d: Standings }) {
+  const pinned = d.columns[d.columns.length - 1];
+  const middle = d.columns.slice(0, -1);
+  const tone = (key: string, v?: string) => (key === 'streak' ? (v?.startsWith('W') ? 'win' : v?.startsWith('L') ? 'loss' : 'default') : 'default');
   return (
     <>
       {d.groups.map((g) => (
         <View key={g.name} style={s.card}>
-          <Row>
-            <T bold style={{ flex: 1 }} numberOfLines={1}>
-              {g.name}
-            </T>
-            {d.columns.map((col) => (
-              <T key={col.key} size="xs" tone="dim" bold style={{ width: col.label.length > 3 ? 40 : 30, textAlign: 'right' }}>
-                {col.label}
-              </T>
-            ))}
-          </Row>
-          <View>
-            {g.rows.map((r, i) => (
-              <PressLink
-                key={r.team.id}
-                href={teamHref(d.league, r.team.id)}
-                style={({ pressed }) => ({ paddingVertical: 7, borderTopWidth: 1, borderTopColor: c.border, opacity: pressed ? 0.6 : 1 })}
-              >
-                <Row>
+          <T bold>{g.name}</T>
+          <Row gap={0} style={{ alignItems: 'flex-start' }}>
+            {/* Teams */}
+            <View style={{ width: 104 }}>
+              <View style={{ height: 22 }} />
+              {g.rows.map((r, i) => (
+                <PressLink
+                  key={r.team.id}
+                  href={teamHref(d.league, r.team.id)}
+                  style={({ pressed }) => ({ height: ROW, flexDirection: 'row', alignItems: 'center', gap: 6, borderTopWidth: 1, borderTopColor: c.border, opacity: pressed ? 0.6 : 1 })}
+                >
                   <T size="xs" tone="dim" style={{ width: 18, textAlign: 'right' }}>
                     {r.seed ?? i + 1}
                   </T>
                   <TeamLogo src={r.team.logo} size={20} />
-                  <T size="sm" bold numberOfLines={1} style={{ flex: 1 }}>
-                    {r.team.abbreviation ?? r.team.name}
+                  <T size="sm" bold>
+                    {r.team.abbreviation ?? r.team.name.slice(0, 4)}
                     {r.clinch ? (
                       <T size="xs" tone="dim">
                         {' '}
@@ -94,15 +95,48 @@ function StandingsTables({ d }: { d: Standings }) {
                       </T>
                     ) : null}
                   </T>
-                  {d.columns.map((col) => (
-                    <T key={col.key} size="xs" tone={col.key === 'streak' ? (r.stats[col.key]?.startsWith('W') ? 'win' : 'loss') : 'default'} style={{ width: col.label.length > 3 ? 40 : 30, textAlign: 'right' }}>
-                      {r.stats[col.key] || '–'}
+                </PressLink>
+              ))}
+            </View>
+            {/* Stats, scrolling sideways when they don't fit */}
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ flex: 1 }} contentContainerStyle={{ flexGrow: 1 }}>
+              <View style={{ flexGrow: 1 }}>
+                <Row gap={0} style={{ height: 22, justifyContent: 'flex-end' }}>
+                  {middle.map((col) => (
+                    <T key={col.key} size="xs" tone="dim" bold style={{ width: colWidth(col.label), textAlign: 'right' }}>
+                      {col.label}
                     </T>
                   ))}
                 </Row>
-              </PressLink>
-            ))}
-          </View>
+                {g.rows.map((r) => (
+                  <Row key={r.team.id} gap={0} style={{ height: ROW, justifyContent: 'flex-end', borderTopWidth: 1, borderTopColor: c.border }}>
+                    {middle.map((col) => (
+                      <T key={col.key} size="xs" style={{ width: colWidth(col.label), textAlign: 'right' }}>
+                        {r.stats[col.key] || '–'}
+                      </T>
+                    ))}
+                  </Row>
+                ))}
+              </View>
+            </ScrollView>
+            {/* Pinned last column */}
+            {pinned ? (
+              <View style={{ width: colWidth(pinned.label) + 8 }}>
+                <View style={{ height: 22, justifyContent: 'center' }}>
+                  <T size="xs" tone="dim" bold style={{ textAlign: 'right' }}>
+                    {pinned.label}
+                  </T>
+                </View>
+                {g.rows.map((r) => (
+                  <View key={r.team.id} style={{ height: ROW, justifyContent: 'center', borderTopWidth: 1, borderTopColor: c.border }}>
+                    <T size="xs" bold tone={tone(pinned.key, r.stats[pinned.key])} style={{ textAlign: 'right' }}>
+                      {r.stats[pinned.key] || '–'}
+                    </T>
+                  </View>
+                ))}
+              </View>
+            ) : null}
+          </Row>
         </View>
       ))}
       {d.groups.some((g) => g.rows.some((r) => r.clinch)) ? (
@@ -237,47 +271,59 @@ function ScheduleTab({ league, sport }: { league: string; sport: string }) {
 }
 
 function ScheduleRow({ g, sport, first }: { g: ScoreboardGame; sport: string; first: boolean }) {
-  const [away, home] = [g.competitors.find((x) => x.homeAway === 'away') ?? g.competitors[0], g.competitors.find((x) => x.homeAway === 'home') ?? g.competitors[1]];
+  const away = g.competitors.find((x) => x.homeAway === 'away') ?? g.competitors[0];
+  const home = g.competitors.find((x) => x.homeAway === 'home') ?? g.competitors[1];
   const side = (t?: ScoreboardGame['competitors'][number]) =>
     t ? (
-      <Row gap={6} style={{ flex: 1, opacity: g.state === 'post' && t.winner === false ? 0.55 : 1 }}>
+      <Row gap={6} style={{ opacity: g.state === 'post' && t.winner === false ? 0.55 : 1 }}>
         <TeamLogo src={t.logo} size={20} />
-        <T size="sm" bold numberOfLines={1} style={{ flex: 1 }}>
+        <T size="sm" bold numberOfLines={1}>
           {t.abbreviation ?? t.shortName}
         </T>
+        {/* Upcoming / live: today's record. Final: the record that game left them with, after the score. */}
+        {t.record && g.state !== 'post' ? (
+          <T size="xs" tone="dim">
+            {t.record}
+          </T>
+        ) : null}
+        <View style={{ flex: 1 }} />
         {g.state !== 'pre' ? (
           <T size="sm" bold>
             {t.score}
           </T>
         ) : null}
+        {g.state === 'post' && t.record ? (
+          <T size="xs" tone="dim" style={{ minWidth: 40, textAlign: 'right' }}>
+            {t.record}
+          </T>
+        ) : null}
       </Row>
-    ) : (
-      <View style={{ flex: 1 }} />
-    );
+    ) : null;
   return (
     <PressLink
       href={gameHref({ sport, league: g.league, eventId: g.eventId })}
-      style={({ pressed }) => ({ paddingVertical: 8, borderTopWidth: first ? 0 : 1, borderTopColor: c.border, gap: 4, opacity: pressed ? 0.6 : 1 })}
+      style={({ pressed }) => ({ paddingVertical: 9, borderTopWidth: first ? 0 : 1, borderTopColor: c.border, gap: 6, opacity: pressed ? 0.6 : 1 })}
     >
       <Row gap={12}>
         <View style={{ flex: 1, gap: 4 }}>
           {side(away)}
           {side(home)}
         </View>
-        <View style={{ width: 96, alignItems: 'flex-end', gap: 2 }}>
+        <View style={{ width: 92, alignItems: 'flex-end' }}>
           <Row gap={4}>
             {g.state === 'in' && <LiveDot size={6} />}
             <T size="xs" tone={g.state === 'in' ? 'loss' : 'muted'} numberOfLines={1}>
               {g.state === 'pre' ? new Date(g.date).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) : g.statusText}
             </T>
           </Row>
-          {g.broadcast && g.state === 'pre' ? (
-            <T size="xs" tone="dim" numberOfLines={1}>
-              {g.broadcast}
-            </T>
-          ) : null}
         </View>
       </Row>
+      {g.odds ? <BetLine game={{ state: g.state, competitors: g.competitors, odds: g.odds }} small /> : null}
+      {g.broadcast && g.state !== 'post' ? (
+        <T size="xs" tone="muted" numberOfLines={1}>
+          Watch: <T size="xs">{g.broadcast}</T>
+        </T>
+      ) : null}
       {g.note ? (
         <T size="xs" tone="dim" numberOfLines={1}>
           {g.note}

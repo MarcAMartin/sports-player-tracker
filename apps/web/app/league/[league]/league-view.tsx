@@ -6,6 +6,7 @@ import { useEffect, useMemo, useState } from "react";
 import { findLeague, groupByDay, type Bracket, type BracketMatchup, type ScoreboardGame, type Standings } from "@player-radar/shared";
 import { useAsync } from "@player-radar/shared/react";
 import { TeamLogo } from "@/components/Avatar";
+import { BetLine } from "@/components/BetLine";
 import { ErrorState, Spinner } from "@/components/States";
 import { api } from "@/lib/api";
 import { gameHref, leagueHref, teamHref } from "@/lib/links";
@@ -61,12 +62,16 @@ function StandingsTables({ d }: { d: Standings }) {
     <>
       {d.groups.map((g) => (
         <section key={g.name} className="card">
+          <h3 className="st-group">{g.name}</h3>
+          <div className="st-scroll">
           <table className="st-table">
             <thead>
               <tr>
-                <th>{g.name}</th>
-                {d.columns.map((c) => (
-                  <th key={c.key}>{c.label}</th>
+                <th className="st-team" />
+                {d.columns.map((c, ci) => (
+                  <th key={c.key} className={ci === d.columns.length - 1 ? "st-pin" : ""}>
+                    {c.label}
+                  </th>
                 ))}
               </tr>
             </thead>
@@ -81,8 +86,11 @@ function StandingsTables({ d }: { d: Standings }) {
                       {r.clinch && <small className="dim">{r.clinch}</small>}
                     </Link>
                   </td>
-                  {d.columns.map((c) => (
-                    <td key={c.key} className={c.key === "streak" ? (r.stats[c.key]?.startsWith("W") ? "win" : "loss") : ""}>
+                  {d.columns.map((c, ci) => (
+                    <td
+                      key={c.key}
+                      className={`${ci === d.columns.length - 1 ? "st-pin" : ""} ${c.key === "streak" ? (r.stats[c.key]?.startsWith("W") ? "win" : r.stats[c.key]?.startsWith("L") ? "loss" : "") : ""}`}
+                    >
                       {r.stats[c.key] || "–"}
                     </td>
                   ))}
@@ -90,6 +98,7 @@ function StandingsTables({ d }: { d: Standings }) {
               ))}
             </tbody>
           </table>
+          </div>
         </section>
       ))}
       {d.groups.some((g) => g.rows.some((r) => r.clinch)) && (
@@ -221,7 +230,11 @@ function ScheduleRow({ g, sport }: { g: ScoreboardGame; sport: string }) {
       <span className={`lg-team ${g.state === "post" && t.winner === false ? "lost" : ""}`}>
         <TeamLogo src={t.logo} alt="" size={20} />
         <strong>{t.name ?? t.abbreviation}</strong>
+        {/* Upcoming / live: today's record. Final: the record that game left them with, after the score. */}
+        {t.record && g.state !== "post" && <small className="dim">{t.record}</small>}
+        <span className="lg-fill" />
         {g.state !== "pre" && <b>{t.score}</b>}
+        {t.record && g.state === "post" && <small className="dim lg-rec">{t.record}</small>}
       </span>
     );
   return (
@@ -229,6 +242,12 @@ function ScheduleRow({ g, sport }: { g: ScoreboardGame; sport: string }) {
       <span className="lg-teams">
         {side(away)}
         {side(home)}
+        {g.odds && <BetLine game={{ state: g.state, competitors: g.competitors, odds: g.odds }} />}
+        {g.broadcast && g.state !== "post" && (
+          <small className="muted">
+            Watch: <span className="lg-tv">{g.broadcast}</span>
+          </small>
+        )}
         {g.note && <small className="dim lg-note">{g.note}</small>}
       </span>
       <span className="lg-when">
@@ -236,7 +255,6 @@ function ScheduleRow({ g, sport }: { g: ScoreboardGame; sport: string }) {
           {g.state === "in" ? "● " : ""}
           {g.state === "pre" ? new Date(g.date).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }) : g.statusText}
         </span>
-        {g.broadcast && g.state === "pre" && <small className="dim">{g.broadcast}</small>}
       </span>
     </Link>
   );

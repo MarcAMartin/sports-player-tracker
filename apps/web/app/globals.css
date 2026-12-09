@@ -1173,7 +1173,6 @@ body { -webkit-tap-highlight-color: transparent; }
 .league-page h1 { margin: 0; }
 .st-table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; font-size: 0.9rem; }
 .st-table th { font-size: 0.72rem; color: var(--muted); font-weight: 700; text-align: right; padding: 0 6px 8px; }
-.st-table th:first-child { text-align: left; color: var(--text); font-size: 0.95rem; }
 .st-table td { text-align: right; padding: 7px 6px; border-top: 1px solid var(--border); }
 .st-table td.st-team { text-align: left; }
 .st-team a { display: inline-flex; align-items: center; gap: 8px; color: inherit; font-weight: 700; }
@@ -1204,3 +1203,14 @@ body { -webkit-tap-highlight-color: transparent; }
 .lg-team.lost { opacity: 0.55; }
 .lg-when { width: 140px; text-align: right; display: flex; flex-direction: column; gap: 2px; font-size: 0.8rem; }
 .lg-note { font-size: 0.75rem; }
+.st-group { margin: 0 0 8px; font-size: 1rem; }
+.st-scroll { overflow-x: auto; }
+.st-table td.st-team, .st-table th.st-team { position: sticky; left: 0; background: var(--surface); z-index: 1; white-space: nowrap; }
+.st-table .st-pin { position: sticky; right: 0; background: var(--surface); z-index: 1; font-weight: 700; padding-left: 10px; }
+.st-table td, .st-table th { white-space: nowrap; }
+.lg-fill { flex: 1; }
+.lg-team strong { flex: 0 1 auto; }
+.lg-team small { font-size: 0.75rem; }
+.lg-rec { min-width: 44px; text-align: right; }
+.lg-tv { color: var(--text); }
+.lg-teams .bet-line { margin: 2px 0; }

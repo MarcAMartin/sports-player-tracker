@@ -1294,10 +1294,24 @@ export function getGameLines(sport: string, league: string, eventId: string): Pr
 const NATIONAL = /\b(ESPN|ESPN2|ABC|TNT|TBS|NBC|CBS|FOX|FS1|Prime Video|NBA TV|NFL Network|MLB Network|NHL Network|truTV|Peacock|Netflix)\b/i;
 
 /** Every game on a league's scoreboard for one ESPN date (YYYYMMDD, US Eastern). */
+/** Last good month-long scoreboard per URL (brackets, league schedules). */
+const monthBoards = new Map<string, Json>();
+
 export async function getScoreboard(sport: string, league: string, date: string, ttlMs: number, extra = ''): Promise<ScoreboardGame[]> {
   // A month (YYYYMM) can hold hundreds of games; ESPN sends 100 unless asked.
   const more = date.length === 6 ? '&limit=1000' : '';
-  const board = await cached(`${SITE}/${seg(sport)}/${seg(league)}/scoreboard?dates=${seg(date)}${more}${extra}`, ttlMs);
+  const url = `${SITE}/${seg(sport)}/${seg(league)}/scoreboard?dates=${seg(date)}${more}${extra}`;
+  // A month is a big download (several MB): give it time, and fall back to the last good copy if ESPN stalls.
+  const board = more
+    ? await cached(url, ttlMs, 30_000).then(
+        (b) => (monthBoards.set(url, b), b),
+        (err) => {
+          const last = monthBoards.get(url);
+          if (last) return last;
+          throw err;
+        },
+      )
+    : await cached(url, ttlMs);
   return (board?.events ?? []).map((ev: Json): ScoreboardGame => {
     const comp = ev.competitions?.[0] ?? {};
     const st = ev.status?.type?.state ?? comp.status?.type?.state;
