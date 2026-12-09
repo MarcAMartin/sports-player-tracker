@@ -10,7 +10,6 @@ import { TrendingButton } from '@/components/trending-button';
 import { LeagueGroups, matchesPlayerFilter, PlayerFilterBar, shouldGroupByLeague, sortPlayers, usePlayerFilter } from '@/components/player-filter';
 import { Button, Empty, ErrorState, LiveDot, Row, T, s } from '@/components/ui';
 import { LogoLoader } from '@/components/logo-loader';
-import { RefreshNote } from '@/components/refresh-note';
 import { ViewToggle } from '@/components/view-toggle';
 import { useViewMode } from '@/lib/prefs';
 import { useRefresh } from '@/lib/use-refresh';
@@ -41,12 +40,9 @@ export default function Tracker() {
       title={ready && entries.length === 0 ? 'Add Player' : 'Tracker'}
       subtitle={
         entries.length ? (
-          <Row gap={8} style={{ flexWrap: 'wrap' }}>
-            <T tone="muted" size="sm">
-              Tracking {entries.length} player{entries.length === 1 ? '' : 's'}
-            </T>
-            {/* How many are in a game right now; tapping opens Player Watch, where their live stat lines are. */}
-            {liveCount > 0 && (
+          /* How many are in a game right now, under the title; tapping opens Player Watch, where their live stat lines are. */
+          liveCount > 0 ? (
+            <Row>
               <Pressable
                 onPress={() => router.navigate('/')}
                 accessibilityRole="link"
@@ -58,8 +54,8 @@ export default function Tracker() {
                   {liveCount} live now ›
                 </T>
               </Pressable>
-            )}
-          </Row>
+            </Row>
+          ) : undefined
         ) : (
           'Search for athletes to start tracking them.'
         )
@@ -93,7 +89,11 @@ export default function Tracker() {
         tracked.length === 1 && <View style={{ alignSelf: 'flex-end' }}><ViewToggle /></View>
       )}
 
-      {tracked.length > 0 && <RefreshNote interval={every} updatedAt={feed.updatedAt} loading={feed.loading && !!feed.data} />}
+      {entries.length > 0 && (
+        <T tone="muted" size="sm">
+          Tracking {entries.length} player{entries.length === 1 ? '' : 's'}
+        </T>
+      )}
 
       {feed.error && !feed.data ? (
         <ErrorState error={feed.error} onRetry={feed.reload} />

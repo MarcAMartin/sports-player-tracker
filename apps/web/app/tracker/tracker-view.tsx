@@ -13,7 +13,6 @@ import { useViewMode } from "@/lib/use-view-mode";
 import { Empty, ErrorState, LogoLoader } from "@/components/States";
 import { matchesFilter, useFilter } from "@/lib/use-filter";
 import { leagueLabel, playerKey } from "@player-radar/shared";
-import { RefreshNote } from "@/components/RefreshNote";
 
 export function TrackerView() {
   const { entries, revision, ready, mode, loadFeed, isFollowing } = useWatchlist();
@@ -55,15 +54,16 @@ export function TrackerView() {
       <section className="page-head">
         <div>
           <h1>{ready && entries.length === 0 ? "Add Player" : "Tracker"}</h1>
-          <p className="muted">
-            {entries.length ? `Tracking ${entries.length} player${entries.length === 1 ? "" : "s"}` : "Search for athletes to start tracking them."}
-            {/* How many are in a game right now; the link opens Player Watch, where their live stat lines are. */}
-            {liveCount > 0 && (
+          {/* How many are in a game right now, under the title; the link opens Player Watch, where their live stat lines are. */}
+          {liveCount > 0 ? (
+            <p>
               <Link href="/" className="live-now-pill" aria-label={`${liveCount} playing now. Open Player Watch`}>
                 <span className="live-dot" aria-hidden /> {liveCount} live now ›
               </Link>
-            )}
-          </p>
+            </p>
+          ) : (
+            entries.length === 0 && <p className="muted">Search for athletes to start tracking them.</p>
+          )}
         </div>
         <div className="page-head-actions">
           <Link href="/tracker/trending" className="btn ghost trending-btn">
@@ -90,7 +90,11 @@ export function TrackerView() {
         )
       )}
 
-      {(feed.data?.length ?? 0) > 0 && <RefreshNote interval={every} updatedAt={feed.updatedAt} loading={feed.loading && !!feed.data} onRefresh={reload} />}
+      {entries.length > 0 && (
+        <p className="muted tracking-count">
+          Tracking {entries.length} player{entries.length === 1 ? "" : "s"}
+        </p>
+      )}
 
       {feed.error && !feed.data ? (
         <ErrorState error={feed.error} onRetry={reload} />

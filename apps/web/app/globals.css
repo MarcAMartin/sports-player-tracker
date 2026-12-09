@@ -1109,5 +1109,7 @@ body { -webkit-tap-highlight-color: transparent; }
 @media (max-width: 720px) { .sk-split { grid-template-columns: 1fr; height: auto !important; } .sk-split .sk-card:last-child { display: none; } }
 
 /* Tracker header: "2 live now ›", links to Player Watch. */
-.live-now-pill { display: inline-flex; align-items: center; gap: 6px; margin-left: 10px; padding: 2px 10px; border-radius: 999px; border: 1px solid rgba(255, 92, 122, 0.45); color: var(--loss, #ff5c7a); font-weight: 700; font-size: 13px; text-decoration: none; vertical-align: middle; }
+.live-now-pill { display: inline-flex; align-items: center; gap: 6px; padding: 2px 10px; border-radius: 999px; border: 1px solid rgba(255, 92, 122, 0.45); color: var(--loss, #ff5c7a); font-weight: 700; font-size: 13px; text-decoration: none; vertical-align: middle; }
 .live-now-pill:hover { background: rgba(255, 92, 122, 0.08); }
+
+.tracking-count { margin: 2px 0 8px; font-size: 13px; }
