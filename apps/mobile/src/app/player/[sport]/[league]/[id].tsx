@@ -25,7 +25,7 @@ export default function PlayerScreen() {
   const log = useAsync(() => api.gamelog(ref).catch(() => null), [sport, league, id]);
 
   if (player.error) return <ErrorState error={player.error} onRetry={player.reload} />;
-  if (!player.data) return <Spinner label="Loading player" />;
+  if (!player.data) return <Spinner label="Loading player" shape="player" />;
   const p = player.data;
   const color = teamColor(p.team?.color);
   const bio = (

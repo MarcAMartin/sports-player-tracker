@@ -62,7 +62,8 @@ export function LogoLoader({ size = 84, inline = false }: { size?: number; inlin
   return (
     <View
       ref={box}
-      onLayout={inline ? undefined : () => box.current?.measureInWindow((_x, y) => setTop(y))}
+      // Measured a frame after layout: straight away the position can still read 0 (not yet on screen).
+      onLayout={inline ? undefined : () => requestAnimationFrame(() => box.current?.measureInWindow((_x, y) => setTop(y)))}
       style={
         inline
           ? { alignItems: 'center', paddingVertical: 12 }

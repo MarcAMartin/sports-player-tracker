@@ -1098,5 +1098,12 @@ body { -webkit-tap-highlight-color: transparent; }
 
 /* Page loading (box score, player, leaders): faint light-grey skeleton cards, the logo loader centred over them. */
 .logo-loader.inline { position: static; inset: auto; padding: 18px 0 14px; z-index: auto; }
-.page-loading .grid { opacity: 0.6; }
-.page-loading .card.skeleton { background: rgba(203, 213, 225, 0.10); border-color: transparent; box-shadow: none; }
+.page-skeleton { display: flex; flex-direction: column; gap: 14px; animation: sk-pulse 1.6s ease-in-out infinite; }
+@keyframes sk-pulse { 0%, 100% { opacity: 0.45; } 50% { opacity: 0.75; } }
+.sk-card { display: flex; flex-direction: column; gap: 12px; padding: 18px; border-radius: 14px; background: rgba(148, 163, 184, 0.06); }
+.sk-bone { display: block; background: rgba(148, 163, 184, 0.16); max-width: 100%; }
+.sk-row { display: flex; align-items: center; gap: 10px; }
+.sk-col { display: flex; flex-direction: column; gap: 8px; }
+.sk-tile { flex: 1; align-self: stretch; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; border-radius: 10px; background: rgba(148, 163, 184, 0.06); }
+.sk-split { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+@media (max-width: 720px) { .sk-split { grid-template-columns: 1fr; height: auto !important; } .sk-split .sk-card:last-child { display: none; } }

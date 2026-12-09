@@ -5,6 +5,7 @@ import {
   Pressable,
   StyleSheet,
   Text,
+  useWindowDimensions,
   View,
   type PressableProps,
   type StyleProp,
@@ -14,6 +15,9 @@ import {
 } from 'react-native';
 import { c, font, themed } from '@/lib/theme';
 import { LogoLoader } from './logo-loader';
+
+const LOADER_SIZE = 84;
+import { PageSkeleton, type SkeletonShape } from './page-skeleton';
 
 type Tone = 'default' | 'muted' | 'dim' | 'accent' | 'blue' | 'win' | 'loss' | 'warn';
 const toneColor: Record<Tone, string> = themed(() => ({
@@ -183,15 +187,21 @@ export function LiveBadge() {
 }
 
 /** A page loading: the logo animation with skeleton cards under it. `label` is read out by VoiceOver. */
-export function Spinner({ label = 'Loading' }: { label?: string }) {
+export function Spinner({ label = 'Loading', shape = 'list' }: { label?: string; shape?: SkeletonShape }) {
+  // The loading area runs from under the header to the bottom of the screen, so its height says where the
+  // screen's middle is inside it (measuring the position on screen can come back 0 on the first layout).
+  const { height: screen } = useWindowDimensions();
+  const [area, setArea] = useState<number | null>(null);
   return (
     <View style={{ flex: 1, backgroundColor: c.bg, paddingHorizontal: 14, paddingTop: 12 }} accessibilityRole="progressbar" accessibilityLabel={label}>
-      <View style={{ opacity: 0.6 }}>
-        <Skeleton count={5} height={110} faint />
-      </View>
+      <PageSkeleton shape={shape} />
       {/* The logo sits centred on the phone's screen (not just the area under the header), over the faint skeleton cards. */}
-      <View pointerEvents="none" style={StyleSheet.absoluteFill}>
-        <LogoLoader />
+      <View pointerEvents="none" style={StyleSheet.absoluteFill} onLayout={(e) => setArea(e.nativeEvent.layout.height)}>
+        {area != null && (
+          <View style={{ paddingTop: Math.max(24, area - screen / 2 - LOADER_SIZE / 2 - 12) }}>
+            <LogoLoader inline size={LOADER_SIZE} />
+          </View>
+        )}
       </View>
     </View>
   );

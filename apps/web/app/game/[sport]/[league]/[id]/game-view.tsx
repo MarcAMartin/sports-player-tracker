@@ -95,7 +95,7 @@ export function GameView() {
 
   if (game.error && !game.data)
     return <ErrorState error={game.error} onRetry={reload} />;
-  if (!game.data) return <Spinner label="Loading box score" />;
+  if (!game.data) return <Spinner label="Loading box score" shape="game" />;
 
   return (
     <article className="game-page">

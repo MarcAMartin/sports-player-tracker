@@ -4,7 +4,7 @@ import { GameView } from "./game-view";
 
 export default function GamePage() {
   return (
-    <Suspense fallback={<Spinner label="Loading box score" />}>
+    <Suspense fallback={<Spinner label="Loading box score" shape="game" />}>
       <GameView />
     </Suspense>
   );

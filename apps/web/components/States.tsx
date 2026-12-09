@@ -1,11 +1,13 @@
 "use client";
 
+import { PageSkeleton, type SkeletonShape } from "./PageSkeleton";
+
 
 /** A page loading: the logo animation with skeleton cards under it. `label` is for screen readers. */
-export function Spinner({ label = "Loading" }: { label?: string }) {
+export function Spinner({ label = "Loading", shape = "list" }: { label?: string; shape?: SkeletonShape }) {
   return (
     <div className="page-loading" role="status" aria-label={label}>
-      <SkeletonCards count={6} />
+      <PageSkeleton shape={shape} />
       {/* Centred in the window, over the faint skeleton cards. */}
       <LogoLoader />
     </div>

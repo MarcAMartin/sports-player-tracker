@@ -4,7 +4,7 @@ import { PlayerView } from "./player-view";
 
 export default function PlayerPage() {
   return (
-    <Suspense fallback={<Spinner label="Loading player" />}>
+    <Suspense fallback={<Spinner label="Loading player" shape="player" />}>
       <PlayerView />
     </Suspense>
   );

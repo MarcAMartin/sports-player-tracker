@@ -29,7 +29,7 @@ export function PlayerView() {
   }, [player.data]);
 
   if (player.error) return <ErrorState error={player.error} onRetry={player.reload} />;
-  if (player.loading || !player.data) return <Spinner label="Loading player" />;
+  if (player.loading || !player.data) return <Spinner label="Loading player" shape="player" />;
 
   const p = player.data;
   const color = teamColor(p.team?.color);

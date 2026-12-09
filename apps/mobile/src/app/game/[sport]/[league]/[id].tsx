@@ -72,7 +72,7 @@ export default function GameScreen() {
       {game.error && !game.data ? (
         <ErrorState error={game.error} onRetry={game.reload} />
       ) : !game.data ? (
-        <Spinner label="Loading box score" />
+        <Spinner label="Loading box score" shape="game" />
       ) : (
         <Screen stacked onRefresh={game.refresh}>
           {focused && <PlayerFocus g={game.data} id={player!} detail={who.data ?? undefined} />}
