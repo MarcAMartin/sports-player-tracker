@@ -7,6 +7,7 @@ import { findLeague, formatGameDate, teamColor, type TeamSchedule, type TeamSche
 import { useAsync } from "@player-radar/shared/react";
 import { Avatar, TeamLogo } from "@/components/Avatar";
 import { FollowButton } from "@/components/FollowButton";
+import { Fold } from "@/components/GameFlow";
 import { ErrorState, Spinner } from "@/components/States";
 import { TrendingList } from "@/components/TrendingList";
 import { api } from "@/lib/api";
@@ -121,13 +122,7 @@ function Schedule({ league, d }: { league: string; d: TeamSchedule }) {
   }, [all, d.games]);
   if (!d.games.length) return null;
   return (
-    <section className="card team-schedule">
-      <header className="team-sched-head">
-        <h2 className="section-title">Schedule</h2>
-        <span className="muted small">
-          {wl(d.games)} · {d.games.length} games
-        </span>
-      </header>
+    <Fold id="team-schedule" title="Schedule" note={`${wl(d.games)} · ${d.games.length} games`} className="team-schedule">
       <ol className="sched-list">
         {shown.map((g) => (
           <li key={g.eventId}>
@@ -161,7 +156,7 @@ function Schedule({ league, d }: { league: string; d: TeamSchedule }) {
           {all ? "Show recent and next" : `Show full season (${d.games.length})`}
         </button>
       )}
-    </section>
+    </Fold>
   );
 }
 

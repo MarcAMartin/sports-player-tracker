@@ -5,6 +5,7 @@ import { findLeague, formatGameDate, teamColor, type TeamSchedule, type TeamSche
 import { useAsync } from '@player-radar/shared/react';
 import { Avatar, TeamLogo } from '@/components/avatar';
 import { FollowButton } from '@/components/follow-button';
+import { Collapsible } from '@/components/game-flow';
 import { PressLink } from '@/components/press-link';
 import { Screen } from '@/components/screen';
 import { TrendingList } from '@/components/trending-list';
@@ -143,15 +144,7 @@ function Schedule({ league, d }: { league: string; d: TeamSchedule }) {
   }, [all, d.games]);
   if (!d.games.length) return null;
   return (
-    <View style={s.card}>
-      <Row style={{ justifyContent: 'space-between' }}>
-        <T bold size="lg">
-          Schedule
-        </T>
-        <T size="sm" tone="muted">
-          {wl(d.games)} · {d.games.length} games
-        </T>
-      </Row>
+    <Collapsible id="team-schedule" title="Schedule" note={`${wl(d.games)} · ${d.games.length} games`}>
       <View>
         {shown.map((g, i) => (
           <PressLink
@@ -200,7 +193,7 @@ function Schedule({ league, d }: { league: string; d: TeamSchedule }) {
       {d.games.length > shown.length || all ? (
         <Button title={all ? 'Show recent and next' : `Show full season (${d.games.length})`} size="sm" kind="ghost" onPress={() => setAll((v) => !v)} />
       ) : null}
-    </View>
+    </Collapsible>
   );
 }
 
