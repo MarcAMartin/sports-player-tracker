@@ -101,11 +101,14 @@ export default function Settings() {
   );
 }
 
-/** Which tabs show at the bottom. Games is on unless turned off. */
+/** Player Focus: hide the Games tab (it's on unless turned off). */
 function TabSettings() {
   const on = usePref(GAMES_TAB_KEY, 'on', ['on', 'off']) === 'on';
   return (
-    <Section title="Tabs">
+    <Section title="Player Focus">
+      <T tone="muted" size="sm">
+        Keep StatLine about the players you track. Turn the Games tab off to hide every other game.
+      </T>
       <Row style={{ justifyContent: 'space-between', gap: 12 }}>
         <View style={{ flex: 1, gap: 2 }}>
           <T size="sm" bold>

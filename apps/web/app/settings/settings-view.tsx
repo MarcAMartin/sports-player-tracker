@@ -97,7 +97,8 @@ export function SettingsView() {
       )}
 
       <section className="card settings">
-        <h2 className="section-title">Tabs</h2>
+        <h2 className="section-title">Player Focus</h2>
+        <p className="muted small">Keep StatLine about the players you track. Turn the Games tab off to hide every other game.</p>
         <p className="small">
           <strong>Games tab</strong> <span className="muted">· every game by day, with scores, schedules and standings.</span>
         </p>
