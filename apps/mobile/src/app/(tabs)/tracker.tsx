@@ -10,6 +10,7 @@ import { TrendingButton } from '@/components/trending-button';
 import { LeagueGroups, matchesPlayerFilter, PlayerFilterBar, shouldGroupByLeague, sortPlayers, usePlayerFilter } from '@/components/player-filter';
 import { Button, Empty, ErrorState, T, s } from '@/components/ui';
 import { LogoLoader } from '@/components/logo-loader';
+import { RefreshNote } from '@/components/refresh-note';
 import { ViewToggle } from '@/components/view-toggle';
 import { useViewMode } from '@/lib/prefs';
 import { useRefresh } from '@/lib/use-refresh';
@@ -19,23 +20,27 @@ export default function Tracker() {
   const { entries, revision, ready, mode, loadFeed, isFollowing } = useWatchlist();
   const feed = useAsync(() => loadFeed(), [revision], { keepPrevious: true });
   const compact = useViewMode() === 'list';
-  useRefresh(feed.reload, 120_000);
   const { filter, update, clear } = usePlayerFilter('tracker');
   const order = new Map(entries.map((e, i) => [playerKey(e), i]));
   const tracked = (feed.data ?? [])
     .filter((x) => isFollowing(x.player))
     .sort((a, b) => (order.get(playerKey(a.player)) ?? 0) - (order.get(playerKey(b.player)) ?? 0));
+  // Players in a game right now go to the top (the chosen sort still applies within each part).
+  const isLive = (x: { game?: { state?: string } }) => x.game?.state === 'in';
   const cards = sortPlayers(
     tracked.filter((x) => matchesPlayerFilter(filter, x.player)),
     filter.sort,
-  );
+  ).sort((a, b) => Number(isLive(b)) - Number(isLive(a)));
+  const anyLive = tracked.some(isLive);
+  const every = anyLive ? 30_000 : 120_000;
+  useRefresh(feed.reload, every);
 
   return (
     <Screen
       title={ready && entries.length === 0 ? 'Add Player' : 'Tracker'}
       subtitle={entries.length ? `Tracking ${entries.length} player${entries.length === 1 ? '' : 's'}` : 'Search for athletes to start tracking them.'}
       right={<TrendingButton />}
-      onRefresh={async () => feed.reload()}
+      onRefresh={feed.refresh}
     >
       <PlayerSearch />
 
@@ -62,6 +67,8 @@ export default function Tracker() {
       ) : (
         tracked.length === 1 && <View style={{ alignSelf: 'flex-end' }}><ViewToggle /></View>
       )}
+
+      {tracked.length > 0 && <RefreshNote interval={every} updatedAt={feed.updatedAt} loading={feed.loading && !!feed.data} />}
 
       {feed.error && !feed.data ? (
         <ErrorState error={feed.error} onRetry={feed.reload} />

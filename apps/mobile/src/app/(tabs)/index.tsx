@@ -10,6 +10,7 @@ import { TodayCard } from '@/components/today-card';
 import { TopGames } from '@/components/top-games';
 import { Button, Empty, ErrorState, LiveDot, Row, SectionTitle, T } from '@/components/ui';
 import { LogoLoader } from '@/components/logo-loader';
+import { RefreshNote } from '@/components/refresh-note';
 import { useRefresh } from '@/lib/use-refresh';
 import { c } from '@/lib/theme';
 
@@ -60,7 +61,8 @@ export default function PlayerWatch() {
 
   // Live box scores and fantasy points refresh every 20 s while someone is playing (2 min otherwise),
   // and right away when the app comes back to the foreground.
-  useRefresh(today.reload, anyLive ? 20_000 : 120_000);
+  const every = anyLive ? 20_000 : 120_000;
+  useRefresh(today.reload, every);
   useRefresh(timeline.reload, 120_000);
 
   const allGroups = useMemo(() => groupByPlayer(entries, timeline.data ?? []), [entries, timeline.data]);
@@ -90,10 +92,9 @@ export default function PlayerWatch() {
     <LeagueGroups items={list} league={(g) => g.player.league} group={grouped} order={filter.leagues} render={(g) => <TodayCard key={g.id} g={g} compact={compact} />} />
   );
 
-  const refresh = async () => {
-    today.reload();
-    timeline.reload();
-  };
+  // Pull to refresh keeps the spinner up until both requests are back.
+  const refresh = () => Promise.all([today.refresh(), timeline.refresh()]);
+  const note = <RefreshNote interval={every} updatedAt={today.updatedAt} loading={today.loading && !!today.data} />;
 
   return (
     <Screen
@@ -122,13 +123,14 @@ export default function PlayerWatch() {
           {entries.length > 1 && (
             <PlayerFilterBar screen="watch" players={allGroups.map((g) => g.player)} filter={filter} update={update} clear={clear} shown={groups.length} sort={false} />
           )}
+          {live.length === 0 && note}
           {groups.length === 0 && (
             <Empty title="No players match">
               <Button title="Clear filters" size="sm" kind="ghost" onPress={clear} />
             </Empty>
           )}
           {live.length > 0 && (
-            <Section title="Live now" live>
+            <Section title="Live now" live right={note}>
               {cardsOf(live)}
             </Section>
           )}
@@ -162,10 +164,17 @@ export default function PlayerWatch() {
   );
 }
 
-function Section({ title, live, children }: { title: string; live?: boolean; children: React.ReactNode }) {
+function Section({ title, live, right, children }: { title: string; live?: boolean; right?: React.ReactNode; children: React.ReactNode }) {
   return (
     <View style={{ gap: 8 }}>
-      <SectionTitle live={live}>{title}</SectionTitle>
+      {right ? (
+        <View style={{ gap: 2 }}>
+          <SectionTitle live={live}>{title}</SectionTitle>
+          {right}
+        </View>
+      ) : (
+        <SectionTitle live={live}>{title}</SectionTitle>
+      )}
       {children}
     </View>
   );

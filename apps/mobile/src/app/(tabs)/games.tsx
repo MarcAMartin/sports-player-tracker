@@ -7,6 +7,7 @@ import { ScoreCard, sortGames, trackedByTeam, trackedIn } from '@/components/sco
 import { Screen } from '@/components/screen';
 import { Button, Chip, Empty, ErrorState, LiveDot, Row, SectionTitle, T } from '@/components/ui';
 import { LogoLoader } from '@/components/logo-loader';
+import { RefreshNote } from '@/components/refresh-note';
 import { api } from '@/lib/api';
 import { ymd } from '@/lib/links';
 import { setPref, usePref } from '@/lib/prefs';
@@ -41,7 +42,8 @@ export default function Games() {
   const games = useMemo(() => board.data ?? [], [board.data]);
   const isToday = day.getTime() === today.getTime();
   const anyLive = games.some((g) => g.state === 'in');
-  useRefresh(board.reload, isToday ? (anyLive ? 30_000 : 120_000) : null);
+  const every = isToday ? (anyLive ? 30_000 : 120_000) : null;
+  useRefresh(board.reload, every);
 
   const counts = useMemo(() => {
     const m: Record<string, number> = {};
@@ -98,8 +100,9 @@ export default function Games() {
           Games <T tone="muted" size="lg" bold>– Find Players To Track</T>
         </T>
       }
-      onRefresh={async () => board.reload()}
+      onRefresh={board.refresh}
     >
+      {isToday && <RefreshNote interval={every} updatedAt={board.updatedAt} loading={board.loading && !!board.data} />}
       <DateStrip day={day} today={today} onPick={setDay} playDays={playDays} />
 
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6 }}>

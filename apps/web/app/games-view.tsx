@@ -28,6 +28,7 @@ import { FilterBar, LeagueGroups, shouldGroupByLeague } from "@/components/Filte
 import { gameHref, playerHref } from "@/lib/links";
 import { matchesFilter, useFilter } from "@/lib/use-filter";
 import { ViewToggle } from "@/components/ViewToggle";
+import { RefreshNote } from "@/components/RefreshNote";
 import { useViewMode } from "@/lib/use-view-mode";
 
 export function GamesView() {
@@ -61,10 +62,11 @@ export function GamesView() {
 
   // Live box scores (and fantasy points) refresh every 20 seconds while a tracked player is
   // playing, and right away when you come back to the tab or app.
+  const every = anyLive ? 20_000 : 120_000;
   useEffect(() => {
     const id = setInterval(() => {
       if (document.visibilityState === "visible") reloadToday();
-    }, anyLive ? 20_000 : 120_000);
+    }, every);
     const onVisible = () => {
       if (document.visibilityState === "visible") reloadToday();
     };
@@ -73,7 +75,7 @@ export function GamesView() {
       clearInterval(id);
       document.removeEventListener("visibilitychange", onVisible);
     };
-  }, [reloadToday, anyLive]);
+  }, [reloadToday, every]);
   // The next games across all tracked players (the "Up next" rail), refreshed every 10 minutes.
   const schedule = useAsync(() => loadSchedule(), [revision], {
     keepPrevious: true,
@@ -190,8 +192,9 @@ export function GamesView() {
           </Empty>
         ) : (
           <>
+            {live.length === 0 && <RefreshNote interval={every} updatedAt={today.updatedAt} loading={today.loading && !!today.data} onRefresh={reloadToday} />}
             {live.length > 0 && (
-              <TodaySection title="Live now" live>
+              <TodaySection title="Live now" live note={<RefreshNote interval={every} updatedAt={today.updatedAt} loading={today.loading && !!today.data} onRefresh={reloadToday} />}>
                 <LeagueGroups items={live} league={(g) => g.player.league} group={shouldGroupByLeague(filter, false)} order={filter.leagues} render={(g) => <TodayCard key={g.id} g={g} />} />
               </TodaySection>
             )}
@@ -302,10 +305,12 @@ function groupByPlayer(
 function TodaySection({
   title,
   live = false,
+  note,
   children,
 }: {
   title: string;
   live?: boolean;
+  note?: React.ReactNode;
   children: React.ReactNode;
 }) {
   return (
@@ -314,6 +319,7 @@ function TodaySection({
         {live && <span className="live-dot" aria-hidden />}
         {title}
       </h2>
+      {note}
       <div className="today-grid">{children}</div>
     </section>
   );

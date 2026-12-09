@@ -7,6 +7,7 @@ import { ScoreCard, sortGames, trackedByTeam, trackedIn, ymd } from "@/component
 import { Empty, ErrorState, LogoLoader } from "@/components/States";
 import { InjuryStrip } from "@/components/InjuryStrip";
 import { api } from "@/lib/api";
+import { RefreshNote } from "@/components/RefreshNote";
 
 const LEAGUE_KEY = "statline.games.league";
 /** League order on the Games page: the big four first, soccer last. */
@@ -53,11 +54,12 @@ export function ScoresView() {
   const isToday = day.getTime() === today.getTime();
   const anyLive = games.some((g) => g.state === "in");
   const { reload } = board;
+  const every = isToday ? (anyLive ? 30_000 : 120_000) : null;
   useEffect(() => {
-    if (!isToday) return;
-    const id = setInterval(reload, anyLive ? 30_000 : 120_000);
+    if (!every) return;
+    const id = setInterval(() => document.visibilityState === "visible" && reload(), every);
     return () => clearInterval(id);
-  }, [isToday, anyLive, reload]);
+  }, [every, reload]);
 
   const counts = useMemo(() => {
     const c: Record<string, number> = {};
@@ -120,6 +122,7 @@ export function ScoresView() {
         </div>
       </section>
 
+      {isToday && <RefreshNote interval={every} updatedAt={board.updatedAt} loading={board.loading && !!board.data} onRefresh={reload} />}
       <DateStrip day={day} today={today} onPick={setDay} playDays={playDays} />
 
       <div className="chip-row scores-sports" ref={chipRow} role="group" aria-label="League">

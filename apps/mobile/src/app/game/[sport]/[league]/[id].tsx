@@ -33,6 +33,7 @@ import { api } from '@/lib/api';
 import { playerHref } from '@/lib/links';
 import { c } from '@/lib/theme';
 import { useRefresh } from '@/lib/use-refresh';
+import { RefreshNote } from '@/components/refresh-note';
 
 /** Periods in a regulation game: 4 quarters, 3 periods, 2 halves (soccer, college basketball), 9 innings. */
 function regulationPeriods(sport: string, league: string): number {
@@ -73,10 +74,11 @@ export default function GameScreen() {
       ) : !game.data ? (
         <Spinner label="Loading box score" />
       ) : (
-        <Screen stacked onRefresh={async () => game.reload()}>
+        <Screen stacked onRefresh={game.refresh}>
           {focused && <PlayerFocus g={game.data} id={player!} detail={who.data ?? undefined} />}
           {/* Opened from Player Watch (for one player) the page stays as it was; otherwise the tracked players in this game fold up here. */}
           {!focused && <YourPlayers g={game.data} />}
+          {live && <RefreshNote interval={20_000} updatedAt={game.updatedAt} loading={game.loading} />}
           <Scoreboard g={game.data} />
           {/* Sponsored card between the score and the field / court / preview. */}
           <AdCard contentUrl={`https://www.mystatline.com/game/${sport}/${league}/${id}`} />

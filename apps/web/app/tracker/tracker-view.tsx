@@ -13,6 +13,7 @@ import { useViewMode } from "@/lib/use-view-mode";
 import { Empty, ErrorState, LogoLoader } from "@/components/States";
 import { matchesFilter, useFilter } from "@/lib/use-filter";
 import { leagueLabel, playerKey } from "@player-radar/shared";
+import { RefreshNote } from "@/components/RefreshNote";
 
 export function TrackerView() {
   const { entries, revision, ready, mode, loadFeed, isFollowing } = useWatchlist();
@@ -32,12 +33,21 @@ export function TrackerView() {
         : filter.sort === "league"
           ? leagueLabel(a.player.league).localeCompare(leagueLabel(b.player.league)) || a.player.name.localeCompare(b.player.name)
           : (order.get(playerKey(a.player)) ?? 0) - (order.get(playerKey(b.player)) ?? 0),
-    );
+    )
+    // Players in a game right now go to the top (the chosen sort still applies within each part).
+    .sort((a, b) => Number(b.game?.state === "in") - Number(a.game?.state === "in"));
+  const anyLive = (feed.data ?? []).some((c) => c.game?.state === "in" && isFollowing(c.player));
+  const every = anyLive ? 30_000 : 120_000;
 
   useEffect(() => {
-    const id = setInterval(reload, 120_000);
-    return () => clearInterval(id);
-  }, [reload]);
+    const id = setInterval(() => document.visibilityState === "visible" && reload(), every);
+    const onVisible = () => document.visibilityState === "visible" && reload();
+    document.addEventListener("visibilitychange", onVisible);
+    return () => {
+      clearInterval(id);
+      document.removeEventListener("visibilitychange", onVisible);
+    };
+  }, [reload, every]);
 
   return (
     <>
@@ -72,6 +82,8 @@ export function TrackerView() {
           </div>
         )
       )}
+
+      {(feed.data?.length ?? 0) > 0 && <RefreshNote interval={every} updatedAt={feed.updatedAt} loading={feed.loading && !!feed.data} onRefresh={reload} />}
 
       {feed.error && !feed.data ? (
         <ErrorState error={feed.error} onRetry={reload} />

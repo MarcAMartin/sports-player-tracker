@@ -28,6 +28,7 @@ import { FantasyLine } from "../../../../games-view";
 import { ErrorState, Spinner } from "@/components/States";
 import { api } from "@/lib/api";
 import { playerHref } from "@/lib/links";
+import { RefreshNote } from "@/components/RefreshNote";
 
 /** Periods in a regulation game: 4 quarters, 3 periods, 2 halves (soccer, college basketball), 9 innings. */
 function regulationPeriods(sport: string, league: string): number {
@@ -109,6 +110,7 @@ export function GameView() {
       {focused && <PlayerFocus g={game.data} id={highlight!} detail={who.data ?? undefined} />}
       {/* Opened for one player (Player Watch, alerts) the page stays as it was; otherwise your tracked players in this game fold up here. */}
       {!focused && <YourPlayers g={game.data} />}
+      {live && <RefreshNote interval={20_000} updatedAt={game.updatedAt} loading={game.loading} onRefresh={reload} />}
       <Scoreboard g={game.data} />
       {/* Sponsored slot between the score and the field / court / preview, as in the app. */}
       <AdSlot />

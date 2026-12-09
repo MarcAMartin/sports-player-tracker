@@ -1,16 +1,21 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 export interface AsyncState<T> {
   data: T | undefined;
   error: Error | undefined;
   loading: boolean;
   reload: () => void;
+  /** Like `reload`, but resolves once the new response (or error) is in: for pull to refresh. */
+  refresh: () => Promise<void>;
+  /** When the last response arrived (ms since epoch). */
+  updatedAt: number | undefined;
 }
 
 interface Settled<T> {
   key: string;
   data?: T;
   error?: Error;
+  at?: number;
 }
 
 /**
@@ -26,13 +31,24 @@ export function useAsync<T>(
   const [tick, setTick] = useState(0);
   const [settled, setSettled] = useState<Settled<T>>({ key: "" });
   const key = `${base}#${tick}`;
+  const waiters = useRef<(() => void)[]>([]);
 
   useEffect(() => {
     let live = true;
+    const done = () => {
+      for (const w of waiters.current.splice(0)) w();
+    };
     fn().then(
-      (data) => live && setSettled({ key, data }),
-      (error: Error) =>
-        live && setSettled((s) => ({ key, error, data: keepPrevious || s.key.startsWith(`${base}#`) ? s.data : undefined })),
+      (data) => {
+        if (!live) return;
+        setSettled({ key, data, at: Date.now() });
+        done();
+      },
+      (error: Error) => {
+        if (!live) return;
+        setSettled((s) => ({ key, error, at: s.at, data: keepPrevious || s.key.startsWith(`${base}#`) ? s.data : undefined }));
+        done();
+      },
     );
     return () => {
       live = false;
@@ -42,11 +58,21 @@ export function useAsync<T>(
   }, [key]);
 
   const reload = useCallback(() => setTick((t) => t + 1), []);
+  const refresh = useCallback(
+    () =>
+      new Promise<void>((resolve) => {
+        waiters.current.push(resolve);
+        setTick((t) => t + 1);
+      }),
+    [],
+  );
   const sameQuery = keepPrevious || settled.key.startsWith(`${base}#`);
   return {
     data: sameQuery ? settled.data : undefined,
     error: settled.key === key ? settled.error : undefined,
     loading: settled.key !== key,
     reload,
+    refresh,
+    updatedAt: sameQuery ? settled.at : undefined,
   };
 }
