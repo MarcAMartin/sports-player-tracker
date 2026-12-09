@@ -30,6 +30,12 @@ export class TtlCache {
     return p;
   }
 
+  /** A live (unexpired) entry exists for this key. */
+  has(key: string): boolean {
+    const hit = this.store.get(key);
+    return !!hit && hit.expires > Date.now();
+  }
+
   clear() {
     this.store.clear();
   }

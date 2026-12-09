@@ -8,8 +8,7 @@ import { PlayerTimeline, type PlayerGroup } from '@/components/player-timeline';
 import { Screen } from '@/components/screen';
 import { TodayCard } from '@/components/today-card';
 import { TopGames } from '@/components/top-games';
-import { Button, Empty, ErrorState, LiveDot, Row, SectionTitle, T } from '@/components/ui';
-import { LogoLoader } from '@/components/logo-loader';
+import { Button, Empty, ErrorState, LiveDot, Row, SectionTitle, Spinner, T } from '@/components/ui';
 import { RefreshNote } from '@/components/refresh-note';
 import { useRefresh } from '@/lib/use-refresh';
 import { c } from '@/lib/theme';
@@ -106,7 +105,7 @@ export default function PlayerWatch() {
       {timeline.error && !timeline.data ? (
         <ErrorState error={timeline.error} onRetry={timeline.reload} />
       ) : !ready || (timeline.loading && !timeline.data) ? (
-        <LogoLoader />
+        <Spinner label="Loading your players" />
       ) : entries.length === 0 ? (
         <>
           <Empty title="Track a few players to fill this page">

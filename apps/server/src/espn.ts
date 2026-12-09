@@ -292,11 +292,15 @@ export async function getPlayer(sport: string, league: string, id: string): Prom
 }
 
 /** Flags the stat tiles that open a league leaderboard (`getLeaders`). */
-export async function withLeaders(detail: PlayerDetail): Promise<PlayerDetail> {
+export async function withLeaders(detail: PlayerDetail, waitMs = 800): Promise<PlayerDetail> {
+  // Each tile's check can take several ESPN calls the first time: don't hold the page for them. Past `waitMs`
+  // a tile goes out without its leaderboard link, and the check carries on so the link is there next visit.
   const highlights = await Promise.all(
     detail.highlights.map(async (h) => {
       if (!h.rank) return h;
-      return (await hasBoard(detail.sport, detail.league, h.name, detail.id, h).catch(() => false)) ? { ...h, leaders: true } : h;
+      const check = hasBoard(detail.sport, detail.league, h.name, detail.id, h).catch(() => false);
+      const ok = await Promise.race([check, new Promise<false>((r) => setTimeout(() => r(false), waitMs))]);
+      return ok ? { ...h, leaders: true } : h;
     }),
   );
   return { ...detail, highlights };

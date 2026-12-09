@@ -8,8 +8,7 @@ import { Screen } from '@/components/screen';
 import { TopGames } from '@/components/top-games';
 import { TrendingButton } from '@/components/trending-button';
 import { LeagueGroups, matchesPlayerFilter, PlayerFilterBar, shouldGroupByLeague, sortPlayers, usePlayerFilter } from '@/components/player-filter';
-import { Button, Empty, ErrorState, LiveDot, Row, T, s } from '@/components/ui';
-import { LogoLoader } from '@/components/logo-loader';
+import { Button, Empty, ErrorState, LiveDot, Row, s, Spinner, T } from '@/components/ui';
 import { ViewToggle } from '@/components/view-toggle';
 import { useViewMode } from '@/lib/prefs';
 import { useRefresh } from '@/lib/use-refresh';
@@ -98,7 +97,7 @@ export default function Tracker() {
       {feed.error && !feed.data ? (
         <ErrorState error={feed.error} onRetry={feed.reload} />
       ) : !ready || (feed.loading && !feed.data && entries.length > 0) ? (
-        <LogoLoader />
+        <Spinner label="Loading your players" />
       ) : cards.length > 0 ? (
         <LeagueGroups
           items={cards}

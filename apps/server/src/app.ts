@@ -1,3 +1,4 @@
+import { touchActivity } from './activity';
 import cors from 'cors';
 import express, { type NextFunction, type Request, type Response } from 'express';
 import { DEFAULT_NOTIFICATION_PREFS, LEAGUES, NOTIFICATION_TYPES, findLeague, type FeedCard, type PlayerSummary, type ScheduleGame, type TimelineEvent, type TodayGame } from '@player-radar/shared';
@@ -217,6 +218,11 @@ export function createApp({ dataDir, storage = createFileStorage(dataDir), corsO
       next();
     });
   }
+  // App traffic pauses the background Trending warm-up (health checks don't count).
+  app.use((req, _res, next) => {
+    if (req.path !== '/api/health') touchActivity();
+    next();
+  });
   app.use(cors(corsOrigins?.length ? { origin: corsOrigins } : undefined));
   app.use(express.json({ limit: '100kb' }));
 

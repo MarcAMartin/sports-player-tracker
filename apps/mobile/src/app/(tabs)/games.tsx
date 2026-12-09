@@ -5,9 +5,8 @@ import { useAsync, useWatchlist } from '@player-radar/shared/react';
 import { InjuryStrip } from '@/components/injury-strip';
 import { ScoreCard, sortGames, trackedByTeam, trackedIn } from '@/components/score-card';
 import { Screen } from '@/components/screen';
-import { Button, Chip, Empty, ErrorState, LiveDot, Row, s, SectionTitle, T } from '@/components/ui';
+import { Button, Chip, Empty, ErrorState, LiveDot, Row, s, SectionTitle, Spinner, T } from '@/components/ui';
 import { FilterIcon } from '@/components/icons';
-import { LogoLoader } from '@/components/logo-loader';
 import { RefreshNote } from '@/components/refresh-note';
 import { api } from '@/lib/api';
 import { leagueHref, ymd } from '@/lib/links';
@@ -191,7 +190,7 @@ export default function Games() {
       {board.error && !board.data ? (
         <ErrorState error={board.error} onRetry={board.reload} />
       ) : board.loading && !board.data ? (
-        <LogoLoader />
+        <Spinner label="Loading games" />
       ) : groups.length === 0 ? (
         <Empty title={`No ${league ? `${LEAGUES.find((l) => l.key === league)?.short ?? ''} ` : ''}games ${isToday ? 'today' : 'this day'}`}>
           <T tone="muted" size="sm">

@@ -11,6 +11,7 @@
  * Finished games never change, so summaries are cached for a day; each league's board is rebuilt at most
  * every 20 minutes and served stale while it rebuilds, so a request never waits on the fan-out after the first.
  */
+import { whenQuiet } from './activity';
 import {
   LEAGUES,
   fantasyPoints,
@@ -190,8 +191,11 @@ async function buildLeague(l: League, now = new Date()): Promise<LeagueWeek> {
     .flatMap((b) => b?.events ?? [])
     .filter((ev: Json) => (ev.status?.type?.state ?? ev.competitions?.[0]?.status?.type?.state) === 'post' && ev.id);
   const ids = [...new Set<string>(finished.map((ev: Json) => String(ev.id)))];
-  const games = await mapLimit(ids, 6, async (id) => {
+  // A few hundred box-score downloads slow the connection the app's requests come in on: two at a time, and only
+  // while nobody is loading a page (see activity.ts).
+  const games = await mapLimit(ids, 2, async (id) => {
     const url = `${SITE}/${seg(l.sport)}/${seg(l.key)}/summary?event=${seg(id)}`;
+    if (!summaries.has(url)) await whenQuiet();
     const summary = await summaries.get(url, 24 * 60 * MINUTE, () => getJson(url)).catch(() => null);
     return summary ? toBoxScore(summary, l.sport, l.key, id) : null;
   });
@@ -235,7 +239,7 @@ function leagueWeek(l: League): Promise<LeagueWeek> {
 export async function getTrending(league?: string): Promise<TrendingBoard> {
   const one = league ? findLeague(league) : undefined;
   const leagues = one ? [one] : LEAGUES;
-  const weeks = await mapLimit(leagues, 3, (l) =>
+  const weeks = await mapLimit(leagues, 1, (l) =>
     leagueWeek(l).catch((err) => {
       if (one) throw err;
       console.error(`Trending failed for ${l.key}:`, (err as Error).message);
@@ -273,7 +277,8 @@ export async function getTeamTrending(league: string, teamIds: string[]): Promis
 /** Build every league's board now and keep them fresh, so requests never wait on ESPN. */
 export function warmTrending(everyMs = FRESH_MS): () => void {
   const run = () => void getTrending().catch((err) => console.error('Trending warm-up failed:', (err as Error).message));
-  const first = setTimeout(run, 5_000);
+  // Give the first app requests after a restart a head start: this build parses hundreds of box scores.
+  const first = setTimeout(run, 20_000);
   const timer = setInterval(run, everyMs + 1_000);
   first.unref?.();
   timer.unref?.();
