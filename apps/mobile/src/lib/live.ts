@@ -56,7 +56,14 @@ export function useLiveSurfaces() {
       const games = entries.length ? await loadToday({ from: start.toISOString(), to: end.toISOString() }).catch(() => null) : [];
       if (stopped || !games) return;
       const state = toState(games);
-      PlayersWidget.updateSnapshot(state);
+      // Nobody plays today: the widget shows the last day's finals and the next three days' games instead of sitting empty.
+      let widget = state;
+      if (!games.length && entries.length) {
+        const around = await loadToday({ from: new Date(Date.now() - 24 * 3600_000).toISOString(), to: new Date(Date.now() + 3 * 24 * 3600_000 - 60_000).toISOString() }).catch(() => null);
+        if (stopped) return;
+        if (around?.length) widget = toState(around);
+      }
+      PlayersWidget.updateSnapshot(widget);
 
       // The Live Activity: live games (plus finals while something is still on).
       const liveState = { ...state, rows: state.rows.filter((r) => r.state !== 'pre') };

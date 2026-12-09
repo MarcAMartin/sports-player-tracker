@@ -102,7 +102,14 @@ export function toLiveRow(g: LiveRowInput): LiveRow {
   const lead = g.state === 'pre' || s(mine) == null || s(opp) == null ? undefined : s(mine)! > s(opp)! ? 'up' : s(mine)! < s(opp)! ? 'down' : 'tied';
   const pts = player.sport === 'football' ? fantasyPoints(g.stats) : undefined;
   const status =
-    g.state === 'pre' ? new Date(g.date).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }) : g.statusText || (g.state === 'post' ? 'Final' : '');
+    g.state === 'pre'
+      ? // A game on another day (the widget shows the next few days when nobody plays today) gets its weekday too.
+        new Date(g.date).toLocaleString('en-US', {
+          ...(new Date(g.date).toDateString() === new Date().toDateString() ? {} : { weekday: 'short' }),
+          hour: 'numeric',
+          minute: '2-digit',
+        })
+      : g.statusText || (g.state === 'post' ? 'Final' : '');
   return {
     key: `${player.league}:${player.id}:${g.eventId}`,
     name: player.name,
