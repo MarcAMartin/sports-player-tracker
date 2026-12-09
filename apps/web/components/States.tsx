@@ -5,8 +5,9 @@
 export function Spinner({ label = "Loading" }: { label?: string }) {
   return (
     <div className="page-loading" role="status" aria-label={label}>
-      <LogoLoader inline />
-      <SkeletonCards count={4} />
+      <SkeletonCards count={6} />
+      {/* Centred in the window, over the faint skeleton cards. */}
+      <LogoLoader />
     </div>
   );
 }

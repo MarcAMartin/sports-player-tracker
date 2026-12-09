@@ -185,9 +185,14 @@ export function LiveBadge() {
 /** A page loading: the logo animation with skeleton cards under it. `label` is read out by VoiceOver. */
 export function Spinner({ label = 'Loading' }: { label?: string }) {
   return (
-    <View style={{ flex: 1, backgroundColor: c.bg, paddingHorizontal: 14, paddingTop: 12, gap: 6 }} accessibilityRole="progressbar" accessibilityLabel={label}>
-      <LogoLoader inline size={64} />
-      <Skeleton count={4} height={110} />
+    <View style={{ flex: 1, backgroundColor: c.bg, paddingHorizontal: 14, paddingTop: 12 }} accessibilityRole="progressbar" accessibilityLabel={label}>
+      <View style={{ opacity: 0.6 }}>
+        <Skeleton count={5} height={110} faint />
+      </View>
+      {/* The logo sits centred on the page, over the faint skeleton cards. */}
+      <View pointerEvents="none" style={[StyleSheet.absoluteFill, { alignItems: 'center', justifyContent: 'center' }]}>
+        <LogoLoader inline />
+      </View>
     </View>
   );
 }
@@ -215,7 +220,8 @@ export function Empty({ title, children }: { title: string; children?: ReactNode
   );
 }
 
-export function Skeleton({ count = 3, height = 76 }: { count?: number; height?: number }) {
+/** Placeholder cards; `faint` makes them light grey and see-through (under the page loader). */
+export function Skeleton({ count = 3, height = 76, faint = false }: { count?: number; height?: number; faint?: boolean }) {
   const v = useState(() => new Animated.Value(0.5))[0];
   useEffect(() => {
     const loop = Animated.loop(
@@ -230,7 +236,10 @@ export function Skeleton({ count = 3, height = 76 }: { count?: number; height?: 
   return (
     <View style={{ gap: 10 }}>
       {Array.from({ length: count }, (_, i) => (
-        <Animated.View key={i} style={[s.card, { height, opacity: v }]} />
+        <Animated.View
+          key={i}
+          style={[s.card, { height, opacity: v }, faint && { backgroundColor: 'rgba(203, 213, 225, 0.10)', borderWidth: 0, shadowOpacity: 0 }]}
+        />
       ))}
     </View>
   );

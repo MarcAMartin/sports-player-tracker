@@ -1096,6 +1096,7 @@ body { -webkit-tap-highlight-color: transparent; }
 .refresh-note-btn { background: none; border: 0; padding: 0; font: inherit; color: var(--accent); cursor: pointer; }
 .refresh-note-btn:hover { text-decoration: underline; }
 
-/* Page loading (box score, player, leaders): the logo loader in the flow, skeleton cards under it. */
+/* Page loading (box score, player, leaders): faint light-grey skeleton cards, the logo loader centred over them. */
 .logo-loader.inline { position: static; inset: auto; padding: 18px 0 14px; z-index: auto; }
-.logo-loader.inline svg { width: 93px; height: 64px; }
+.page-loading .grid { opacity: 0.6; }
+.page-loading .card.skeleton { background: rgba(203, 213, 225, 0.10); border-color: transparent; box-shadow: none; }
