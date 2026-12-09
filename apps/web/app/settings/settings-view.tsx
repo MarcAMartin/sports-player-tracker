@@ -97,18 +97,6 @@ export function SettingsView() {
       )}
 
       <section className="card settings">
-        <h2 className="section-title">Appearance</h2>
-        <div className="seg theme-picker" role="group" aria-label="Theme">
-          {(["dark", "light"] as const).map((t) => (
-            <button key={t} type="button" className={theme === t ? "active" : ""} aria-pressed={theme === t} onClick={() => setTheme(t)}>
-              {t === "dark" ? "Dark" : "Light"}
-            </button>
-          ))}
-        </div>
-        <p className="muted small">Saved in this browser. Dark is the default.</p>
-      </section>
-
-      <section className="card settings">
         <h2 className="section-title">Tabs</h2>
         <p className="small">
           <strong>Games tab</strong> <span className="muted">· every game by day, with scores, schedules and standings.</span>
@@ -123,6 +111,19 @@ export function SettingsView() {
         </div>
         <p className="muted small">Saved in this browser.</p>
       </section>
+
+      <section className="card settings">
+        <h2 className="section-title">Appearance</h2>
+        <div className="seg theme-picker" role="group" aria-label="Theme">
+          {(["dark", "light"] as const).map((t) => (
+            <button key={t} type="button" className={theme === t ? "active" : ""} aria-pressed={theme === t} onClick={() => setTheme(t)}>
+              {t === "dark" ? "Dark" : "Light"}
+            </button>
+          ))}
+        </div>
+        <p className="muted small">Saved in this browser. Dark is the default.</p>
+      </section>
+
 
       <AlertsSettings />
 

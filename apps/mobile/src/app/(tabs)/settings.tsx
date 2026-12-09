@@ -77,9 +77,9 @@ export default function Settings() {
         </Section>
       )}
 
-      <AppearanceSettings />
-
       <TabSettings />
+
+      <AppearanceSettings />
 
       {Platform.OS === 'ios' && <NotificationSettings />}
 
