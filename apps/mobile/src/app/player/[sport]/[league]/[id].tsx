@@ -7,6 +7,7 @@ import { buildRadar, describeGame, experienceLabel, formatGameDate, rookieSeason
 import { useAsync } from '@player-radar/shared/react';
 import { Avatar, TeamLogo } from '@/components/avatar';
 import { BetLine } from '@/components/bet-line';
+import { CareerStats } from '@/components/career-stats';
 import { FollowButton } from '@/components/follow-button';
 import { FieldSituation, ScoringPlays } from '@/components/game-flow';
 import { PlayerInsight } from '@/components/player-insight';
@@ -200,6 +201,8 @@ export default function PlayerScreen() {
             />
           </View>
         )}
+
+        <CareerStats player={p} />
       </Screen>
     </>
   );

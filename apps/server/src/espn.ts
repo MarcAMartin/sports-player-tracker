@@ -36,6 +36,8 @@ import type {
   LeaderRow,
   TeamSchedule,
   TeamScheduleGame,
+  CareerCategory,
+  CareerStats,
 } from '@player-radar/shared';
 import { HttpError } from './errors';
 import { TtlCache } from './cache';
@@ -293,6 +295,41 @@ export async function getPlayer(sport: string, league: string, id: string): Prom
   const athlete = athleteRes?.athlete;
   if (!athlete) throw new UpstreamError('Player not found', 404);
   return toPlayerDetail(sport, league, athlete, overview);
+}
+
+/** ESPN's season-by-season stats → one table per category: seasons newest first, then the career line. */
+export function toCareer(data: Json): CareerStats {
+  const teams: Record<string, string> = {};
+  for (const [slug, t] of Object.entries((data?.teams ?? {}) as Record<string, Json>)) teams[slug] = t?.abbreviation ?? '';
+  const categories: CareerCategory[] = [];
+  for (const c of (data?.categories ?? []) as Json[]) {
+    const seasons: Json[] = c?.statistics ?? [];
+    const labels: string[] = c?.labels ?? [];
+    if (!seasons.length || !labels.length) continue;
+    const rows = [...seasons]
+      .sort((a, b) => Number(b.season?.year ?? 0) - Number(a.season?.year ?? 0))
+      .map((s) => ({
+        name: String(s.season?.displayName ?? s.season?.year ?? ''),
+        values: [teams[s.teamSlug] || '—', ...((s.stats ?? []) as unknown[]).map(String)],
+      }));
+    if (Array.isArray(c.totals) && c.totals.length) rows.push({ name: 'Career', values: ['', ...c.totals.map(String)] });
+    categories.push({
+      name: String(c.name ?? categories.length),
+      // "Regular Season Averages" → "Averages", "Career Batting" → "Batting" (NHL's is just "Regular Season").
+      title: String(c.displayName ?? c.name ?? 'Stats').trim().replace(/^(Regular Season|Career)\s*/i, '') || 'Regular Season',
+      table: { labels: ['Team', ...labels], names: ['team', ...(c.names ?? labels)], displayNames: ['Team', ...(c.displayNames ?? labels)], rows },
+    });
+  }
+  return { categories };
+}
+
+export async function getCareer(sport: string, league: string, id: string): Promise<CareerStats> {
+  const url = `${COMMON}/sports/${seg(sport)}/${seg(league)}/athletes/${seg(id)}/stats`;
+  const data = await cached(url, 30 * MINUTE).catch((err) => {
+    if (err instanceof UpstreamError && err.status === 404) return null;
+    throw err;
+  });
+  return toCareer(data);
 }
 
 /** Flags the stat tiles that open a league leaderboard (`getLeaders`). */

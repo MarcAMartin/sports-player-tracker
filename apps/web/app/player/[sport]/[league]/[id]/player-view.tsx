@@ -6,6 +6,7 @@ import { buildRadar, describeGame, leagueLabel, teamColor, type PlayerDetail, ty
 import { Avatar, TeamLogo } from "@/components/Avatar";
 import { FollowButton } from "@/components/FollowButton";
 import { FieldSituation, ScoringPlays } from "@/components/GameFlow";
+import { CareerStats } from "@/components/CareerStats";
 import { PlayerGames } from "@/components/PlayerGames";
 import { PlayerInsight } from "@/components/PlayerInsight";
 import { InjuryBanner } from "@/components/InjuryBanner";
@@ -159,6 +160,8 @@ export function PlayerView() {
           <StatTable table={p.stats} />
         </section>
       )}
+
+      <CareerStats player={p} />
     </article>
   );
 }

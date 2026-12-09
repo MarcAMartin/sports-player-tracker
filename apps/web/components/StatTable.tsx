@@ -1,6 +1,7 @@
 import type { StatTable as Table } from "@player-radar/shared";
 
-export function StatTable({ table }: { table: Table }) {
+/** `total` names a summary row (e.g. "Career") to set apart. */
+export function StatTable({ table, total }: { table: Table; total?: string }) {
   return (
     <div className="table-wrap">
       <table className="stat-table">
@@ -16,7 +17,7 @@ export function StatTable({ table }: { table: Table }) {
         </thead>
         <tbody>
           {table.rows.map((r) => (
-            <tr key={r.name}>
+            <tr key={r.name} className={total && r.name === total ? "total" : undefined}>
               <th scope="row">{r.name}</th>
               {r.values.map((v, i) => (
                 <td key={i}>{v}</td>

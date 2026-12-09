@@ -15,6 +15,7 @@ import type {
   Leaderboard,
   TrendingBoard,
   PlayerInsight,
+  CareerStats,
   TeamTrending,
   TeamSchedule,
   Standings,
@@ -104,6 +105,8 @@ export function createApiClient({ baseUrl, getToken, onUnauthorized, timeoutMs =
     gamelog: (ref: PlayerRef) => request<GameLog>(`${p(ref)}/gamelog`),
     /** A short read on the player's form, profile and buzz (StatLine Player Insight). */
     insight: (ref: PlayerRef) => request<PlayerInsight>(`${p(ref)}/insight`),
+    /** Season-by-season career stats, one table per stat category. */
+    career: (ref: PlayerRef) => request<CareerStats>(`${p(ref)}/career`),
     /** The top 25 in the league for one of a player's season stat tiles, plus that player when they rank lower. */
     leaders: (ref: PlayerRef, stat: string) =>
       request<Leaderboard>(

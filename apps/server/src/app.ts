@@ -5,7 +5,7 @@ import { DEFAULT_NOTIFICATION_PREFS, LEAGUES, NOTIFICATION_TYPES, findLeague, ty
 import { createLiveActivityStore, type LiveActivityStore } from './live-activity';
 import { createAuth, reviewAccountFromEnv, type ReviewAccount } from './auth';
 import { HttpError } from './errors';
-import { UpstreamError, getBoxScore, getGameLog, getPlayer, getRoster, getGameLines, getGamesInWindow, getGameDays, getLeaders, withLeaders, getInjuries, getScoreboard, getTeams, getTeamSchedule, getUpcomingGames, searchPlayers } from './espn';
+import { UpstreamError, getBoxScore, getCareer, getGameLog, getPlayer, getRoster, getGameLines, getGamesInWindow, getGameDays, getLeaders, withLeaders, getInjuries, getScoreboard, getTeams, getTeamSchedule, getUpcomingGames, searchPlayers } from './espn';
 import { createMailer, type Mailer } from './mailer';
 import { getInsight } from './insight';
 import { getTeamTrending, getTrending } from './trending';
@@ -267,6 +267,13 @@ export function createApp({ dataDir, storage = createFileStorage(dataDir), corsO
     const { sport, league, id } = req.params;
     res.set('Cache-Control', 'public, max-age=600');
     res.json(await getInsight(sport, league, id));
+  });
+
+  // Season-by-season career stats, one table per stat category.
+  app.get('/api/players/:sport/:league/:id/career', async (req, res) => {
+    const { sport, league, id } = req.params;
+    res.set('Cache-Control', 'public, max-age=1800');
+    res.json(await getCareer(sport, league, id));
   });
 
   // The league's top 25 for one stat tile on a player card, plus that player when they rank lower.

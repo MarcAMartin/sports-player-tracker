@@ -643,6 +643,21 @@ export interface TrendingBoard {
   players: TrendingPlayer[];
 }
 
+/** One career stat category (Averages, Passing, Batting…): a row per season, newest first, then "Career". */
+export interface CareerCategory {
+  /** ESPN category name, e.g. "averages" */
+  name: string;
+  /** "Regular Season Averages", "Passing" */
+  title: string;
+  /** First column is the team; row names are the seasons ("2025-26") and "Career". */
+  table: StatTable;
+}
+
+/** Season-by-season career stats (`api.career`). Empty when ESPN has none (e.g. soccer). */
+export interface CareerStats {
+  categories: CareerCategory[];
+}
+
 /** "StatLine Player Insight": a short read on where a player is headed (`api.insight`). */
 export interface PlayerInsight {
   trend: 'up' | 'down' | 'steady';
