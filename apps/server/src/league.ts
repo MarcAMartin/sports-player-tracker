@@ -61,16 +61,86 @@ const COLUMNS: Record<string, StandingsColumn[]> = {
   ],
 };
 
-/** Every table under a standings node (conferences hold divisions in some leagues). */
-function tables(node: Json, name?: string): { name: string; entries: Json[] }[] {
-  if (node?.standings?.entries) return [{ name: node.name ?? name ?? '', entries: node.standings.entries }];
-  return (node?.children ?? []).flatMap((c: Json) => tables(c, c.name));
+/** College tables lead with the conference record, then the overall one. */
+const COLLEGE_COLUMNS: Record<string, StandingsColumn[]> = {
+  basketball: [
+    { key: 'vs. Conf.', label: 'CONF' },
+    { key: 'overall', label: 'OVR' },
+    { key: 'winPercent', label: 'PCT' },
+    { key: 'Home', label: 'HOME' },
+    { key: 'Road', label: 'AWAY' },
+    { key: 'streak', label: 'STRK' },
+  ],
+  football: [
+    { key: 'vs. Conf.', label: 'CONF' },
+    { key: 'overall', label: 'OVR' },
+    { key: 'pointsFor', label: 'PF' },
+    { key: 'pointsAgainst', label: 'PA' },
+    { key: 'streak', label: 'STRK' },
+  ],
+};
+
+/** Every table under a standings node (conferences hold divisions in some leagues), with its top-level group's id. */
+function tables(node: Json, name?: string, conf?: string): { name: string; conferenceId?: string; entries: Json[] }[] {
+  if (node?.standings?.entries) return [{ name: node.name ?? name ?? '', conferenceId: conf, entries: node.standings.entries }];
+  return (node?.children ?? []).flatMap((c: Json) => tables(c, c.name, conf ?? (c.id != null ? String(c.id) : undefined)));
 }
+
+/** Chip labels for college conferences. */
+const CONF_SHORT: Record<string, string> = {
+  'Atlantic Coast': 'ACC',
+  Southeastern: 'SEC',
+  'Mid-American': 'MAC',
+  'Mid-Eastern Athletic': 'MEAC',
+  'Southwestern Athletic': 'SWAC',
+  'Coastal Athletic Association': 'CAA',
+  'Conference USA': 'C-USA',
+  'Atlantic Sun': 'ASUN',
+  'Atlantic 10': 'A-10',
+  'Missouri Valley': 'MVC',
+  'West Coast': 'WCC',
+  'Ohio Valley': 'OVC',
+  'United Athletic': 'UAC',
+  'Mountain West': 'MWC',
+  'FBS Independents': 'Independents',
+};
+const confShort = (name: string) => {
+  const base = name.replace(/ Conference$/, '');
+  return CONF_SHORT[base] ?? base;
+};
+
+const isCollege = (l: League) => l.key.includes('college');
+
+/** The first poll ESPN lists (AP Top 25). */
+async function getPoll(l: League): Promise<Standings['poll']> {
+  const data = await cached(`https://site.api.espn.com/apis/site/v2/sports/${seg(l.sport)}/${seg(l.key)}/rankings`, 60 * MINUTE);
+  const r = data?.rankings?.[0];
+  if (!r?.ranks?.length) return undefined;
+  return {
+    name: r.name ?? 'Top 25',
+    rows: r.ranks.map((x: Json) => ({
+      rank: Number(x.current),
+      previous: Number(x.previous) || undefined,
+      team: {
+        id: String(x.team?.id),
+        name: [x.team?.location, x.team?.name].filter(Boolean).join(' '),
+        abbreviation: x.team?.abbreviation,
+        logo: x.team?.logos?.[0]?.href ?? x.team?.logo,
+        color: x.team?.color,
+      },
+      record: x.recordSummary,
+      points: x.points != null ? Number(x.points) : undefined,
+      firstPlaceVotes: Number(x.firstPlaceVotes) || undefined,
+    })),
+  };
+}
+
 
 export async function getStandings(l: League): Promise<Standings> {
   const data = await cached(`https://site.api.espn.com/apis/v2/sports/${seg(l.sport)}/${seg(l.key)}/standings`, 15 * MINUTE);
-  const columns = COLUMNS[l.sport] ?? COLUMNS.basketball;
-  const groups = tables(data).map(({ name, entries }) => {
+  const college = isCollege(l);
+  const columns = (college && COLLEGE_COLUMNS[l.sport]) || COLUMNS[l.sport] || COLUMNS.basketball;
+  const groups = tables(data).map(({ name, conferenceId, entries }) => {
     const rows: StandingsRow[] = entries.map((e: Json) => {
       // College standings repeat each stat for home / road / conference splits: the first is the season's.
       const stat = new Map<string, string>();
@@ -98,10 +168,14 @@ export async function getStandings(l: League): Promise<Standings> {
       if (x.seed && y.seed) return x.seed - y.seed;
       return y._pct - x._pct;
     });
-    return { name, rows: rows.map(({ _pct, ...r }: StandingsRow & { _pct?: number }) => r) };
+    return { name, conferenceId: college ? conferenceId : undefined, rows: rows.map(({ _pct, ...r }: StandingsRow & { _pct?: number }) => r) };
   });
   if (!groups.length) throw new HttpError(404, 'No standings for this league');
-  return { league: l.key, season: data?.season?.displayName ?? data?.children?.[0]?.standings?.seasonDisplayName, columns, groups };
+  const conferences = college
+    ? (data?.children ?? []).map((c: Json) => ({ id: String(c.id), name: c.name ?? '', short: confShort(c.name ?? '') }))
+    : undefined;
+  const poll = college ? await getPoll(l).catch(() => undefined) : undefined;
+  return { league: l.key, season: data?.season?.displayName ?? data?.children?.[0]?.standings?.seasonDisplayName, columns, groups, conferences, poll };
 }
 
 // ---------------------------------------------------------------- schedule
@@ -150,12 +224,29 @@ export function parseNote(note: string | undefined, postseason: boolean, short: 
   return last ? { tournament: last[1], round: last[2] } : null;
 }
 
+/**
+ * College football's postseason: the Playoff (rounds played at bowls), the other bowls, and conference title games.
+ * "College Football Playoff Quarterfinal at the Goodyear Cotton Bowl Classic" → Playoff / Quarterfinal / "Cotton Bowl Classic".
+ */
+export function cfbNote(note: string | undefined, postseason: boolean): { tournament: string; round: string; label?: string } | null {
+  if (!note) return null;
+  const cfp = note.match(/College Football Playoff\s+(First Round|Quarterfinal|Semifinal|National Championship)(?:\s+Game)?(?:\s+at the\s+(.*?))?(?:\s+Presented by.*)?$/i);
+  if (cfp) {
+    const bowl = cfp[2]?.replace(/\s+Presented by.*$/i, '').replace(/^(Goodyear|Chick-fil-A|Capital One|Allstate|Vrbo|Playstation|Prudential)\s+/i, '');
+    return { tournament: 'College Football Playoff', round: cfp[1].replace(/^National /i, ''), label: bowl };
+  }
+  if (postseason && /bowl|classic/i.test(note)) return { tournament: 'Bowl Games', round: 'Bowls', label: note };
+  const conf = note.match(/^(.*\S)\s+Championship(?: Game)?$/i);
+  if (conf && !postseason) return { tournament: 'Conference Championships', round: 'Championship Games', label: conf[1].replace(/^Edward Jones\s+/i, '') };
+  return null;
+}
+
 /** Knockouts with a game in the last 6 weeks or still to come. */
 export async function getBrackets(l: League & { short?: string }): Promise<Bracket[]> {
   const now = new Date();
   const cur = etMonth(now);
   const months = [shiftMonth(cur, -2), shiftMonth(cur, -1), cur, shiftMonth(cur, 1)];
-  const extra = l.key === 'mens-college-basketball' || l.key === 'womens-college-basketball' ? '&groups=100' : '';
+  const extra = l.key === 'mens-college-basketball' || l.key === 'womens-college-basketball' ? '&groups=100' : l.key === 'college-football' ? '&groups=80' : '';
   const lists = await Promise.all(
     months.map((m) => getScoreboard(l.sport, l.key, m, m === cur ? 10 * MINUTE : 60 * MINUTE, extra).catch(() => [] as ScoreboardGame[])),
   );
@@ -163,22 +254,29 @@ export async function getBrackets(l: League & { short?: string }): Promise<Brack
   const games = lists.flat().filter((g) => (seen.has(g.eventId) ? false : (seen.add(g.eventId), true)));
   const short = l.short ?? l.key.toUpperCase();
 
-  type Acc = { name: string; last: number; real: boolean; groups: Map<string, Map<string, { first: number; matchups: Map<string, BracketMatchup> }>> };
+  type Acc = { name: string; last: number; real: boolean; confs: Set<string>; ranked: boolean; groups: Map<string, Map<string, { first: number; matchups: Map<string, BracketMatchup> }>> };
   const tours = new Map<string, Acc>();
   for (const g of games.sort((a, b) => a.date.localeCompare(b.date))) {
-    const p = parseNote(g.note, !!g.postseason, short);
+    const p: { tournament: string; group?: string; round: string; label?: string } | null =
+      l.key === 'college-football' ? cfbNote(g.note, !!g.postseason) : parseNote(g.note, !!g.postseason, short);
     if (!p) continue;
-    const t = tours.get(p.tournament) ?? { name: p.tournament, last: 0, real: false, groups: new Map() };
+    const t = tours.get(p.tournament) ?? { name: p.tournament, last: 0, real: false, confs: new Set<string>(), ranked: false, groups: new Map() };
     // ESPN posts placeholder games (TBD vs TBD, negative ids) weeks ahead; a knockout counts once a real team is in it.
     if (g.competitors.some((c) => c.id && !c.id.startsWith('-') && c.abbreviation !== 'TBD')) t.real = true;
     tours.set(p.tournament, t);
+    for (const c of g.competitors) {
+      if (c.conferenceId) t.confs.add(c.conferenceId);
+      if (c.rank) t.ranked = true;
+    }
     t.last = Math.max(t.last, new Date(g.date).getTime());
     const group = t.groups.get(p.group ?? '') ?? new Map();
     t.groups.set(p.group ?? '', group);
     const round = group.get(p.round) ?? { first: new Date(g.date).getTime(), matchups: new Map() };
     group.set(p.round, round);
-    const key = g.competitors.map((c) => c.id).sort().join('-') || g.eventId;
-    const m: BracketMatchup = round.matchups.get(key) ?? { id: key, teams: g.competitors, games: [] };
+    // Games still waiting on a team (TBD) are their own matchup, or two semifinals would merge.
+    const tbd = g.competitors.some((c) => !c.id || c.id.startsWith('-'));
+    const key = (!tbd && g.competitors.map((c) => c.id).sort().join('-')) || g.eventId;
+    const m: BracketMatchup = round.matchups.get(key) ?? { id: key, label: p.label, teams: g.competitors, games: [] };
     m.games.push(g);
     // The latest game carries the latest record, score and series count.
     m.teams = g.competitors;
@@ -200,6 +298,8 @@ export async function getBrackets(l: League & { short?: string }): Promise<Brack
     .sort((a, b) => b.last - a.last)
     .map((t) => ({
       name: t.name,
+      conferenceIds: t.confs.size ? [...t.confs] : undefined,
+      ranked: t.ranked || undefined,
       // Named groups (conferences, regions) first, then the rounds that bring them together.
       groups: [...t.groups.entries()]
         .sort(([a], [b]) => (a === '' ? 1 : 0) - (b === '' ? 1 : 0) || a.localeCompare(b))

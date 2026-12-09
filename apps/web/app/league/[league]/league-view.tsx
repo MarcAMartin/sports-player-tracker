@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
-import { findLeague, groupByDay, type Bracket, type BracketMatchup, type ScoreboardGame, type Standings } from "@player-radar/shared";
+import { findLeague, groupByDay, type Bracket, type BracketMatchup, type ScoreboardGame, type ScoreboardTeam, type Standings } from "@player-radar/shared";
 import { useAsync } from "@player-radar/shared/react";
 import { TeamLogo } from "@/components/Avatar";
 import { BetLine } from "@/components/BetLine";
@@ -11,19 +11,47 @@ import { ErrorState, Spinner } from "@/components/States";
 import { api } from "@/lib/api";
 import { gameHref, leagueHref, teamHref } from "@/lib/links";
 
-type Tab = "standings" | "schedule";
+type Tab = "standings" | "schedule" | "brackets";
 
-/** A league: standings (with any knockout bracket on top) or the month's schedule. */
+/** College filter: everything, the Top 25, or one conference (by ESPN group id). */
+type Filter = "all" | "top25" | string;
+
+const teamMatches = (f: Filter, t: ScoreboardTeam) => (f === "top25" ? !!t.rank && t.rank <= 25 : t.conferenceId === f);
+const gameMatches = (f: Filter, g: { competitors: ScoreboardTeam[] }) => f === "all" || g.competitors.some((t) => teamMatches(f, t));
+
+/** Brackets under the filter: a knockout stays whole if any of its teams match; a list of one-off games (bowls) keeps the games that match. */
+function filterBrackets(list: Bracket[], f: Filter): Bracket[] {
+  if (f === "all") return list;
+  return list.flatMap((b) => {
+    const oneRound = b.groups.length === 1 && b.groups[0].rounds.length === 1;
+    if (!oneRound) return (f === "top25" ? b.ranked : b.conferenceIds?.includes(f)) ? [b] : [];
+    const r = b.groups[0].rounds[0];
+    const matchups = r.matchups.filter((m) => m.teams.some((t) => teamMatches(f, t)));
+    return matchups.length ? [{ ...b, groups: [{ ...b.groups[0], rounds: [{ ...r, matchups }] }] }] : [];
+  });
+}
+
+const TAB_LABEL: Record<Tab, string> = { standings: "Standings", schedule: "Schedule", brackets: "Brackets" };
+
+/** A league: standings, the month's schedule, and any knockout (NBA Cup, playoffs, March Madness, bowls) in its own tab. */
 export function LeagueView() {
   const { league: key } = useParams<{ league: string }>();
   const search = useSearchParams();
   const router = useRouter();
   const league = findLeague(key);
-  const tab: Tab = search.get("tab") === "schedule" ? "schedule" : "standings";
+  const asked = search.get("tab");
+  const tab: Tab = asked === "schedule" || asked === "brackets" ? asked : "standings";
+  const [filter, setFilter] = useState<Filter>("all");
+  const table = useAsync(() => api.standings(league?.key ?? ""), [league?.key]);
+  const brackets = useAsync(() => api.brackets(league?.key ?? ""), [league?.key]);
+  const hasBrackets = !!brackets.data?.length;
+  const current: Tab = tab === "brackets" && brackets.data && !hasBrackets ? "standings" : tab;
   useEffect(() => {
-    if (league) document.title = `${league.short} ${tab === "schedule" ? "schedule" : "standings"} · StatLine`;
-  }, [league, tab]);
+    if (league) document.title = `${league.short} ${TAB_LABEL[current].toLowerCase()} · StatLine`;
+  }, [league, current]);
   if (!league) return <ErrorState error="Unknown league" />;
+  const confs = table.data?.conferences;
+  const tabs: Tab[] = hasBrackets ? ["standings", "schedule", "brackets"] : ["standings", "schedule"];
   return (
     <article className="league-page">
       <button className="link back-link" onClick={() => (window.history.length > 1 ? router.back() : router.push("/games"))}>
@@ -31,28 +59,86 @@ export function LeagueView() {
       </button>
       <h1>{league.short}</h1>
       <div className="seg" role="tablist" aria-label="View">
-        {(["standings", "schedule"] as Tab[]).map((t) => (
-          <button key={t} role="tab" aria-selected={tab === t} className={tab === t ? "active" : ""} onClick={() => router.replace(leagueHref(league.key, t))}>
-            {t === "standings" ? "Standings" : "Schedule"}
+        {tabs.map((t) => (
+          <button key={t} role="tab" aria-selected={current === t} className={current === t ? "active" : ""} onClick={() => router.replace(leagueHref(league.key, t))}>
+            {TAB_LABEL[t]}
           </button>
         ))}
       </div>
-      {tab === "standings" ? <StandingsTab league={league.key} /> : <ScheduleTab league={league.key} sport={league.sport} />}
+      {confs?.length ? (
+        <div className="lg-filters" role="toolbar" aria-label="Filter">
+          <button className={`chip ${filter === "all" ? "active" : ""}`} onClick={() => setFilter("all")}>
+            All
+          </button>
+          {table.data?.poll && (
+            <button className={`chip ${filter === "top25" ? "active" : ""}`} onClick={() => setFilter("top25")}>
+              Top 25
+            </button>
+          )}
+          {confs.map((cf) => (
+            <button key={cf.id} className={`chip ${filter === cf.id ? "active" : ""}`} title={cf.name} onClick={() => setFilter(cf.id)}>
+              {cf.short}
+            </button>
+          ))}
+        </div>
+      ) : null}
+      {current === "standings" ? (
+        table.error ? (
+          <ErrorState error={table.error} onRetry={table.reload} />
+        ) : !table.data ? (
+          <Spinner label="Loading standings" />
+        ) : filter === "top25" && table.data.poll ? (
+          <PollTable poll={table.data.poll} league={league.key} />
+        ) : (
+          <StandingsTables d={filter === "all" ? table.data : { ...table.data, groups: table.data.groups.filter((g) => g.conferenceId === filter) }} />
+        )
+      ) : current === "schedule" ? (
+        <ScheduleTab league={league.key} sport={league.sport} filter={filter} />
+      ) : (
+        <BracketsTab list={filterBrackets(brackets.data ?? [], filter)} league={league.key} />
+      )}
     </article>
   );
 }
 
-// ---------------------------------------------------------------- standings + brackets
+// ---------------------------------------------------------------- standings
 
-function StandingsTab({ league }: { league: string }) {
-  const table = useAsync(() => api.standings(league), [league]);
-  const brackets = useAsync(() => api.brackets(league), [league]);
+function PollTable({ poll, league }: { poll: NonNullable<Standings["poll"]>; league: string }) {
+  return (
+    <section className="card">
+      <h3 className="st-group">{poll.name}</h3>
+      <ol className="poll-list">
+        {poll.rows.map((r) => {
+          const move = r.previous ? r.previous - r.rank : 0;
+          return (
+            <li key={r.team.id}>
+              <Link href={teamHref(league, r.team.id ?? "")} className="poll-row">
+                <b className="poll-rank">{r.rank}</b>
+                <TeamLogo src={r.team.logo} alt="" size={22} />
+                <strong className="poll-name">{r.team.name}</strong>
+                <small className="dim">{r.record}</small>
+                <small className={`poll-move ${move > 0 ? "win" : move < 0 ? "loss" : "dim"}`}>{move > 0 ? `▲${move}` : move < 0 ? `▼${-move}` : "–"}</small>
+              </Link>
+            </li>
+          );
+        })}
+      </ol>
+    </section>
+  );
+}
+
+function BracketsTab({ list, league }: { list: Bracket[]; league: string }) {
+  if (!list.length)
+    return (
+      <p className="muted" style={{ textAlign: "center" }}>
+        Nothing for this filter.
+      </p>
+    );
   return (
     <>
-      {(brackets.data ?? []).map((b) => (
+      {list.map((b) => (
         <BracketCard key={b.name} b={b} league={league} />
       ))}
-      {table.error ? <ErrorState error={table.error} onRetry={table.reload} /> : !table.data ? <Spinner label="Loading standings" /> : <StandingsTables d={table.data} />}
     </>
   );
 }
@@ -111,6 +197,18 @@ function StandingsTables({ d }: { d: Standings }) {
 }
 
 function BracketCard({ b, league }: { b: Bracket; league: string }) {
+  const one = b.groups.length === 1 && b.groups[0].rounds.length === 1 ? b.groups[0].rounds[0] : null;
+  if (one)
+    return (
+      <section className="card">
+        <h2 className="fold-title">{b.name}</h2>
+        <div className="matchup-grid">
+          {one.matchups.map((m) => (
+            <Matchup key={m.id} m={m} league={league} />
+          ))}
+        </div>
+      </section>
+    );
   return (
     <section className="card">
       <h2 className="fold-title">{b.name}</h2>
@@ -141,10 +239,14 @@ function Matchup({ m, league }: { m: BracketMatchup; league: string }) {
   const live = m.games.some((g) => g.state === "in");
   return (
     <Link href={gameHref({ sport, league, eventId: last.eventId })} className={`matchup ${live ? "live" : ""}`}>
+      {m.label && <small className="muted matchup-label">{m.label}</small>}
       {m.teams.map((t) => (
         <span key={t.id ?? t.abbreviation} className={`matchup-team ${m.winnerId === t.id ? "won" : m.winnerId ? "lost" : ""}`}>
           <TeamLogo src={t.logo} alt="" size={18} />
-          <span>{t.abbreviation ?? t.shortName ?? "TBD"}</span>
+          <span>
+            {t.rank && t.rank <= 25 ? <small className="dim">{t.rank} </small> : null}
+            {t.abbreviation ?? t.shortName ?? "TBD"}
+          </span>
           <b>{m.wins ? (m.wins[t.id ?? ""] ?? 0) : (t.score ?? "")}</b>
         </span>
       ))}
@@ -162,7 +264,7 @@ function monthKey(d: Date) {
   return `${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, "0")}`;
 }
 
-function ScheduleTab({ league, sport }: { league: string; sport: string }) {
+function ScheduleTab({ league, sport, filter }: { league: string; sport: string; filter: Filter }) {
   const [month, setMonth] = useState(() => monthKey(new Date()));
   const [earlier, setEarlier] = useState(false);
   const games = useAsync(() => api.leagueMonth(league, month), [league, month], { keepPrevious: true });
@@ -174,13 +276,13 @@ function ScheduleTab({ league, sport }: { league: string; sport: string }) {
   const isNow = month === monthKey(new Date());
   // This month opens on today; earlier days fold behind a button.
   const { days, hidden } = useMemo(() => {
-    const all = groupByDay(games.data ?? []);
+    const all = groupByDay((games.data ?? []).filter((g) => gameMatches(filter, g)));
     if (!isNow || earlier) return { days: all, hidden: 0 };
     const today = new Date();
     today.setHours(0, 0, 0, 0);
     const from = all.findIndex((d) => new Date(d.items[0].date).getTime() >= today.getTime());
     return from <= 0 ? { days: all, hidden: 0 } : { days: all.slice(from), hidden: from };
-  }, [games.data, isNow, earlier]);
+  }, [games.data, isNow, earlier, filter]);
 
   return (
     <>
@@ -197,9 +299,9 @@ function ScheduleTab({ league, sport }: { league: string; sport: string }) {
         <ErrorState error={games.error} onRetry={games.reload} />
       ) : !games.data ? (
         <Spinner label="Loading schedule" />
-      ) : !games.data.length ? (
+      ) : !days.length && !hidden ? (
         <p className="muted" style={{ textAlign: "center" }}>
-          No games this month.
+          {filter === "all" ? "No games this month." : "No games this month for this filter."}
         </p>
       ) : (
         <>
@@ -229,7 +331,10 @@ function ScheduleRow({ g, sport }: { g: ScoreboardGame; sport: string }) {
     t && (
       <span className={`lg-team ${g.state === "post" && t.winner === false ? "lost" : ""}`}>
         <TeamLogo src={t.logo} alt="" size={20} />
-        <strong>{t.name ?? t.abbreviation}</strong>
+        <strong>
+          {t.rank && t.rank <= 25 ? <small className="dim">{t.rank} </small> : null}
+          {t.name ?? t.abbreviation}
+        </strong>
         {/* Final games: the record that game left them with. */}
         {t.record && <small className="dim">{t.record}</small>}
         <span className="lg-fill" />

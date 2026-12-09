@@ -1214,3 +1214,13 @@ body { -webkit-tap-highlight-color: transparent; }
 .lg-rec { min-width: 44px; text-align: right; }
 .lg-tv { color: var(--text); }
 .lg-teams .bet-line { margin: 2px 0; }
+.lg-filters { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 2px; scrollbar-width: none; }
+.lg-filters .chip { flex-shrink: 0; cursor: pointer; }
+.poll-list { list-style: none; margin: 0; padding: 0; }
+.poll-list li + li { border-top: 1px solid var(--border); }
+.poll-row { display: flex; align-items: center; gap: 10px; padding: 8px 2px; color: inherit; }
+.poll-rank { width: 24px; text-align: right; }
+.poll-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.poll-move { width: 34px; text-align: right; font-weight: 700; }
+.matchup-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 8px; }
+.matchup-label { font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

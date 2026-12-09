@@ -275,6 +275,8 @@ export interface ScoreboardTeam extends GameCompetitor {
   /** Poll rank (college), 1-25. */
   rank?: number;
   color?: string;
+  /** College: the team's conference (ESPN group id), for the league page's conference filter. */
+  conferenceId?: string;
 }
 
 /** Any game on a league's scoreboard for a day (the Games page), tracked players or not. */
@@ -541,12 +543,28 @@ export interface Standings {
   league: string;
   season?: string;
   columns: StandingsColumn[];
-  groups: { name: string; rows: StandingsRow[] }[];
+  /** conferenceId: the top-level conference a table belongs to (college), for the conference filter. */
+  groups: { name: string; conferenceId?: string; rows: StandingsRow[] }[];
+  /** College: every conference, for the filter chips (short = "SEC", "Big Ten"). */
+  conferences?: { id: string; name: string; short: string }[];
+  /** College: the AP Top 25 (or the first poll ESPN lists). */
+  poll?: { name: string; rows: PollRow[] };
+}
+
+export interface PollRow {
+  rank: number;
+  previous?: number;
+  team: ScoreboardTeam;
+  record?: string;
+  points?: number;
+  firstPlaceVotes?: number;
 }
 
 /** Two teams in a bracket: one game, or a playoff series. */
 export interface BracketMatchup {
   id: string;
+  /** What the game is, when the round alone doesn't say: a bowl, a conference title game. */
+  label?: string;
   teams: ScoreboardTeam[];
   /** Series wins by team id (playoffs). */
   wins?: Record<string, number>;
@@ -563,6 +581,9 @@ export interface BracketRound {
 /** A knockout: NBA Cup, playoffs, March Madness … grouped by conference / region where there is one. */
 export interface Bracket {
   name: string;
+  /** College: conferences of the teams in it, and whether any is ranked (for the filters). */
+  conferenceIds?: string[];
+  ranked?: boolean;
   groups: { name?: string; rounds: BracketRound[] }[];
 }
 

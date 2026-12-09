@@ -1,25 +1,53 @@
 import { Stack, useLocalSearchParams } from 'expo-router';
 import { useMemo, useRef, useState } from 'react';
 import { ScrollView, useWindowDimensions, View, type HostInstance } from 'react-native';
-import { findLeague, groupByDay, type Bracket, type BracketMatchup, type ScoreboardGame, type Standings } from '@player-radar/shared';
+import { findLeague, groupByDay, type Bracket, type BracketMatchup, type ScoreboardGame, type ScoreboardTeam, type Standings } from '@player-radar/shared';
 import { useAsync } from '@player-radar/shared/react';
 import { TeamLogo } from '@/components/avatar';
 import { BetLine } from '@/components/bet-line';
 import { PressLink } from '@/components/press-link';
 import { Screen } from '@/components/screen';
-import { Button, ErrorState, LiveDot, Row, s, Seg, SectionTitle, Spinner, T } from '@/components/ui';
+import { Button, Chip, ErrorState, LiveDot, Row, s, Seg, SectionTitle, Spinner, T } from '@/components/ui';
 import { api } from '@/lib/api';
 import { gameHref, teamHref } from '@/lib/links';
 import { c } from '@/lib/theme';
 
-type Tab = 'standings' | 'schedule';
+type Tab = 'standings' | 'schedule' | 'brackets';
 
-/** A league: standings (with any knockout bracket on top) or the month's schedule. */
+/** College filter: everything, the Top 25, or one conference (by ESPN group id). */
+type Filter = 'all' | 'top25' | string;
+
+const ROW = 38;
+const colWidth = (label: string) => (label.length > 3 ? 46 : 36);
+
+const teamMatches = (f: Filter, t: ScoreboardTeam) => (f === 'top25' ? !!t.rank && t.rank <= 25 : t.conferenceId === f);
+const gameMatches = (f: Filter, g: { competitors: ScoreboardTeam[] }) => f === 'all' || g.competitors.some((t) => teamMatches(f, t));
+
+/** Brackets under the filter: a knockout stays whole if any of its teams match; a list of one-off games (bowls) keeps the games that match. */
+function filterBrackets(list: Bracket[], f: Filter): Bracket[] {
+  if (f === 'all') return list;
+  return list.flatMap((b) => {
+    const oneRound = b.groups.length === 1 && b.groups[0].rounds.length === 1;
+    if (!oneRound) return (f === 'top25' ? b.ranked : b.conferenceIds?.includes(f)) ? [b] : [];
+    const r = b.groups[0].rounds[0];
+    const matchups = r.matchups.filter((m) => m.teams.some((t) => teamMatches(f, t)));
+    return matchups.length ? [{ ...b, groups: [{ ...b.groups[0], rounds: [{ ...r, matchups }] }] }] : [];
+  });
+}
+
+/** A league: standings, the month's schedule, and any knockout (NBA Cup, playoffs, March Madness, bowls) in its own tab. */
 export default function LeagueScreen() {
   const params = useLocalSearchParams<{ league: string; tab?: Tab }>();
   const league = findLeague(params.league);
-  const [tab, setTab] = useState<Tab>(params.tab === 'schedule' ? 'schedule' : 'standings');
+  const [tab, setTab] = useState<Tab>(params.tab === 'schedule' || params.tab === 'brackets' ? params.tab : 'standings');
+  const [filter, setFilter] = useState<Filter>('all');
+  const key = league?.key ?? '';
+  const table = useAsync(() => api.standings(key), [key]);
+  const brackets = useAsync(() => api.brackets(key), [key]);
   if (!league) return <ErrorState error="Unknown league" />;
+  const confs = table.data?.conferences;
+  const hasBrackets = !!brackets.data?.length;
+  const current = tab === 'brackets' && brackets.data && !hasBrackets ? 'standings' : tab;
   return (
     <>
       <Stack.Screen options={{ title: league.short }} />
@@ -28,41 +56,92 @@ export default function LeagueScreen() {
           options={[
             { key: 'standings', label: 'Standings' },
             { key: 'schedule', label: 'Schedule' },
+            ...(hasBrackets ? [{ key: 'brackets' as const, label: 'Brackets' }] : []),
           ]}
-          value={tab}
+          value={current}
           onChange={setTab}
         />
-        {tab === 'standings' ? <StandingsTab league={league.key} /> : <ScheduleTab league={league.key} sport={league.sport} />}
+        {confs?.length ? (
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -14 }} contentContainerStyle={{ gap: 6, paddingHorizontal: 14 }}>
+            <Chip label="All" active={filter === 'all'} onPress={() => setFilter('all')} />
+            {table.data?.poll ? <Chip label="Top 25" active={filter === 'top25'} onPress={() => setFilter('top25')} /> : null}
+            {confs.map((cf) => (
+              <Chip key={cf.id} label={cf.short} active={filter === cf.id} onPress={() => setFilter(cf.id)} />
+            ))}
+          </ScrollView>
+        ) : null}
+        {current === 'standings' ? (
+          table.error ? (
+            <ErrorState error={table.error} onRetry={table.reload} />
+          ) : !table.data ? (
+            <LoadingFill label="Loading standings" />
+          ) : filter === 'top25' && table.data.poll ? (
+            <PollTable poll={table.data.poll} league={league.key} />
+          ) : (
+            <StandingsTables d={filter === 'all' ? table.data : { ...table.data, groups: table.data.groups.filter((g) => g.conferenceId === filter) }} />
+          )
+        ) : current === 'schedule' ? (
+          <ScheduleTab league={league.key} sport={league.sport} filter={filter} />
+        ) : (
+          <BracketsTab list={filterBrackets(brackets.data ?? [], filter)} league={league.key} />
+        )}
       </Screen>
     </>
   );
 }
 
-// ---------------------------------------------------------------- standings + brackets
+// ---------------------------------------------------------------- standings
 
-function StandingsTab({ league }: { league: string }) {
-  const table = useAsync(() => api.standings(league), [league]);
-  const brackets = useAsync(() => api.brackets(league), [league]);
+function PollTable({ poll, league }: { poll: NonNullable<Standings['poll']>; league: string }) {
+  return (
+    <View style={s.card}>
+      <T bold>{poll.name}</T>
+      <View>
+        {poll.rows.map((r, i) => {
+          const move = r.previous ? r.previous - r.rank : 0;
+          return (
+            <PressLink
+              key={r.team.id}
+              href={teamHref(league, r.team.id ?? '')}
+              style={({ pressed }) => ({ height: ROW, flexDirection: 'row', alignItems: 'center', gap: 8, borderTopWidth: i ? 1 : 0, borderTopColor: c.border, opacity: pressed ? 0.6 : 1 })}
+            >
+              <T size="sm" bold style={{ width: 22, textAlign: 'right' }}>
+                {r.rank}
+              </T>
+              <TeamLogo src={r.team.logo} size={20} />
+              <T size="sm" bold numberOfLines={1} style={{ flex: 1 }}>
+                {r.team.name}
+              </T>
+              <T size="xs" tone="dim">
+                {r.record}
+              </T>
+              <T size="xs" bold tone={move > 0 ? 'win' : move < 0 ? 'loss' : 'dim'} style={{ width: 30, textAlign: 'right' }}>
+                {move > 0 ? `▲${move}` : move < 0 ? `▼${-move}` : '–'}
+              </T>
+            </PressLink>
+          );
+        })}
+      </View>
+    </View>
+  );
+}
+
+function BracketsTab({ list, league }: { list: Bracket[]; league: string }) {
+  if (!list.length)
+    return (
+      <T tone="muted" style={{ textAlign: 'center', paddingVertical: 24 }}>
+        Nothing for this filter.
+      </T>
+    );
   return (
     <>
-      {(brackets.data ?? []).map((b) => (
+      {list.map((b) => (
         <BracketCard key={b.name} b={b} league={league} />
       ))}
-      {table.error ? (
-        <ErrorState error={table.error} onRetry={table.reload} />
-      ) : !table.data ? (
-        <LoadingFill label="Loading standings" />
-      ) : (
-        <StandingsTables d={table.data} />
-      )}
     </>
   );
 }
 
-const ROW = 38;
-const colWidth = (label: string) => (label.length > 3 ? 46 : 36);
-
-/** Team column fixed on the left, stats scroll sideways, the last column (STRK / PTS) pinned on the right. */
 function StandingsTables({ d }: { d: Standings }) {
   const pinned = d.columns[d.columns.length - 1];
   const middle = d.columns.slice(0, -1);
@@ -149,6 +228,22 @@ function StandingsTables({ d }: { d: Standings }) {
 }
 
 function BracketCard({ b, league }: { b: Bracket; league: string }) {
+  const one = b.groups.length === 1 && b.groups[0].rounds.length === 1 ? b.groups[0].rounds[0] : null;
+  if (one)
+    return (
+      <View style={s.card}>
+        <T bold size="lg">
+          {b.name}
+        </T>
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+          {one.matchups.map((m) => (
+            <View key={m.id} style={{ width: '48.5%' }}>
+              <Matchup m={m} league={league} />
+            </View>
+          ))}
+        </View>
+      </View>
+    );
   return (
     <View style={s.card}>
       <T bold size="lg">
@@ -186,6 +281,11 @@ function Matchup({ m, league }: { m: BracketMatchup; league: string }) {
       href={gameHref({ sport, league, eventId: last.eventId })}
       style={({ pressed }) => ({ borderWidth: 1, borderColor: live ? 'rgba(255,92,122,0.45)' : c.border, borderRadius: 10, padding: 8, gap: 4, opacity: pressed ? 0.6 : 1 })}
     >
+      {m.label ? (
+        <T size="xs" tone="muted" bold numberOfLines={1}>
+          {m.label}
+        </T>
+      ) : null}
       {m.teams.map((t) => {
         const lost = !!m.winnerId && m.winnerId !== t.id;
         const value = m.wins ? String(m.wins[t.id ?? ''] ?? 0) : (t.score ?? '');
@@ -193,6 +293,11 @@ function Matchup({ m, league }: { m: BracketMatchup; league: string }) {
           <Row key={t.id ?? t.abbreviation} gap={6} style={{ opacity: lost ? 0.5 : 1 }}>
             <TeamLogo src={t.logo} size={18} />
             <T size="sm" bold={m.winnerId === t.id} numberOfLines={1} style={{ flex: 1 }}>
+              {t.rank && t.rank <= 25 ? (
+                <T size="xs" tone="dim">
+                  {t.rank}{' '}
+                </T>
+              ) : null}
               {t.abbreviation ?? t.shortName ?? 'TBD'}
             </T>
             <T size="sm" bold={m.winnerId === t.id}>
@@ -217,7 +322,7 @@ function monthKey(d: Date) {
   return `${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, '0')}`;
 }
 
-function ScheduleTab({ league, sport }: { league: string; sport: string }) {
+function ScheduleTab({ league, sport, filter }: { league: string; sport: string; filter: Filter }) {
   const [month, setMonth] = useState(() => monthKey(new Date()));
   const [earlier, setEarlier] = useState(false);
   const games = useAsync(() => api.leagueMonth(league, month), [league, month], { keepPrevious: true });
@@ -230,13 +335,13 @@ function ScheduleTab({ league, sport }: { league: string; sport: string }) {
   const isNow = month === monthKey(new Date());
   // This month opens on today; earlier days fold behind a button.
   const { days, hidden } = useMemo(() => {
-    const all = groupByDay(games.data ?? []);
+    const all = groupByDay((games.data ?? []).filter((g) => gameMatches(filter, g)));
     if (!isNow || earlier) return { days: all, hidden: 0 };
     const today = new Date();
     today.setHours(0, 0, 0, 0);
     const from = all.findIndex((d) => new Date(d.items[0].date).getTime() >= today.getTime());
     return from <= 0 ? { days: all, hidden: 0 } : { days: all.slice(from), hidden: from };
-  }, [games.data, isNow, earlier]);
+  }, [games.data, isNow, earlier, filter]);
 
   return (
     <>
@@ -249,9 +354,9 @@ function ScheduleTab({ league, sport }: { league: string; sport: string }) {
         <ErrorState error={games.error} onRetry={games.reload} />
       ) : !games.data ? (
         <LoadingFill label="Loading schedule" />
-      ) : !games.data.length ? (
+      ) : !days.length && !hidden ? (
         <T tone="muted" style={{ textAlign: 'center', paddingVertical: 24 }}>
-          No games this month.
+          {filter === 'all' ? 'No games this month.' : 'No games this month for this filter.'}
         </T>
       ) : (
         <>
@@ -278,6 +383,11 @@ function ScheduleRow({ g, sport, first }: { g: ScoreboardGame; sport: string; fi
       <Row gap={6} style={{ opacity: g.state === 'post' && t.winner === false ? 0.55 : 1 }}>
         <TeamLogo src={t.logo} size={20} />
         <T size="sm" bold numberOfLines={1}>
+          {t.rank && t.rank <= 25 ? (
+            <T size="xs" tone="dim">
+              {t.rank}{' '}
+            </T>
+          ) : null}
           {t.abbreviation ?? t.shortName}
         </T>
         {/* Final games: the record that game left them with. */}
