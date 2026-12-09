@@ -36,7 +36,8 @@ export function TrackerView() {
     )
     // Players in a game right now go to the top (the chosen sort still applies within each part).
     .sort((a, b) => Number(b.game?.state === "in") - Number(a.game?.state === "in"));
-  const anyLive = (feed.data ?? []).some((c) => c.game?.state === "in" && isFollowing(c.player));
+  const liveCount = (feed.data ?? []).filter((c) => c.game?.state === "in" && isFollowing(c.player)).length;
+  const anyLive = liveCount > 0;
   const every = anyLive ? 30_000 : 120_000;
 
   useEffect(() => {
@@ -56,6 +57,12 @@ export function TrackerView() {
           <h1>{ready && entries.length === 0 ? "Add Player" : "Tracker"}</h1>
           <p className="muted">
             {entries.length ? `Tracking ${entries.length} player${entries.length === 1 ? "" : "s"}` : "Search for athletes to start tracking them."}
+            {/* How many are in a game right now; the link opens Player Watch, where their live stat lines are. */}
+            {liveCount > 0 && (
+              <Link href="/" className="live-now-pill" aria-label={`${liveCount} playing now. Open Player Watch`}>
+                <span className="live-dot" aria-hidden /> {liveCount} live now ›
+              </Link>
+            )}
           </p>
         </div>
         <div className="page-head-actions">

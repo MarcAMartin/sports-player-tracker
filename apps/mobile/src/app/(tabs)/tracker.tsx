@@ -1,5 +1,5 @@
 import { router } from 'expo-router';
-import { View } from 'react-native';
+import { Pressable, View } from 'react-native';
 import { playerKey } from '@player-radar/shared';
 import { useAsync, useWatchlist } from '@player-radar/shared/react';
 import { FeedCard } from '@/components/feed-card';
@@ -8,7 +8,7 @@ import { Screen } from '@/components/screen';
 import { TopGames } from '@/components/top-games';
 import { TrendingButton } from '@/components/trending-button';
 import { LeagueGroups, matchesPlayerFilter, PlayerFilterBar, shouldGroupByLeague, sortPlayers, usePlayerFilter } from '@/components/player-filter';
-import { Button, Empty, ErrorState, T, s } from '@/components/ui';
+import { Button, Empty, ErrorState, LiveDot, Row, T, s } from '@/components/ui';
 import { LogoLoader } from '@/components/logo-loader';
 import { RefreshNote } from '@/components/refresh-note';
 import { ViewToggle } from '@/components/view-toggle';
@@ -31,14 +31,39 @@ export default function Tracker() {
     tracked.filter((x) => matchesPlayerFilter(filter, x.player)),
     filter.sort,
   ).sort((a, b) => Number(isLive(b)) - Number(isLive(a)));
-  const anyLive = tracked.some(isLive);
+  const liveCount = tracked.filter(isLive).length;
+  const anyLive = liveCount > 0;
   const every = anyLive ? 30_000 : 120_000;
   useRefresh(feed.reload, every);
 
   return (
     <Screen
       title={ready && entries.length === 0 ? 'Add Player' : 'Tracker'}
-      subtitle={entries.length ? `Tracking ${entries.length} player${entries.length === 1 ? '' : 's'}` : 'Search for athletes to start tracking them.'}
+      subtitle={
+        entries.length ? (
+          <Row gap={8} style={{ flexWrap: 'wrap' }}>
+            <T tone="muted" size="sm">
+              Tracking {entries.length} player{entries.length === 1 ? '' : 's'}
+            </T>
+            {/* How many are in a game right now; tapping opens Player Watch, where their live stat lines are. */}
+            {liveCount > 0 && (
+              <Pressable
+                onPress={() => router.navigate('/')}
+                accessibilityRole="link"
+                accessibilityLabel={`${liveCount} playing now. Open Player Watch`}
+                style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 10, paddingVertical: 4, borderRadius: 999, borderWidth: 1, borderColor: 'rgba(255,92,122,0.45)', opacity: pressed ? 0.6 : 1 })}
+              >
+                <LiveDot />
+                <T size="sm" bold tone="loss">
+                  {liveCount} live now ›
+                </T>
+              </Pressable>
+            )}
+          </Row>
+        ) : (
+          'Search for athletes to start tracking them.'
+        )
+      }
       right={<TrendingButton />}
       onRefresh={feed.refresh}
     >
