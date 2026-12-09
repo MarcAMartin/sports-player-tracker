@@ -1087,9 +1087,6 @@ body { -webkit-tap-highlight-color: transparent; }
 /* First-load logo animation (components/States.tsx LogoLoader). */
 /* Centred in the window (the page header stays visible above it). */
 .logo-loader { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; pointer-events: none; z-index: 1; }
-.logo-loader svg { width: 122px; height: 84px; overflow: visible; }
-.logo-loader path { fill: none; stroke: var(--text); stroke-width: 170; stroke-linecap: round; stroke-linejoin: round; }
-.logo-loader .logo-loader-track { opacity: 0.18; }
 
 /* "Auto-refreshing every 20s · Updated 8s ago" under Live now, on Tracker, Games and live box scores. */
 .refresh-note { display: flex; align-items: center; gap: 7px; margin: 2px 0 8px; font-size: 12px; color: var(--muted); }

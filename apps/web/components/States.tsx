@@ -1,7 +1,7 @@
 "use client";
 
+import { HeroMark } from "@/components/Logo";
 import { PageSkeleton, type SkeletonShape } from "./PageSkeleton";
-
 
 /** A page loading: the logo animation with skeleton cards under it. `label` is for screen readers. */
 export function Spinner({ label = "Loading", shape = "list" }: { label?: string; shape?: SkeletonShape }) {
@@ -50,26 +50,15 @@ export function SkeletonCards({ count = 3 }: { count?: number }) {
 }
 
 /** The logo's stat line (same points as Logo.tsx), walked by the loader's dot. */
-const LOADER_LINE = "M391 1366L752 1009L1026 1201L1563 655";
 
 /**
  * First-load animation: the StatLine logo's line, with its dot climbing from the bottom to the top,
- * red turning green on the way, and the line filling in behind it (same as the app's LogoLoader).
+ * red turning green, then the stadium lights blinking on (same as the app's LogoLoader and the brand page).
  */
 export function LogoLoader({ inline = false }: { inline?: boolean }) {
-  const ease = "0.65 0 0.35 1;0 0 1 1";
   return (
     <div className={`logo-loader${inline ? " inline" : ""}`} role="progressbar" aria-label="Loading">
-      <svg viewBox="196 358 1663 1203" aria-hidden>
-        <path d={LOADER_LINE} className="logo-loader-track" />
-        <path d={LOADER_LINE} className="logo-loader-line" pathLength={100} strokeDasharray="100 100">
-          <animate attributeName="stroke-dashoffset" values="100;0;0" keyTimes="0;0.8;1" calcMode="spline" keySplines={ease} dur="1.75s" repeatCount="indefinite" />
-        </path>
-        <circle r="187">
-          <animateMotion path={LOADER_LINE} keyPoints="0;1;1" keyTimes="0;0.8;1" calcMode="spline" keySplines={ease} dur="1.75s" repeatCount="indefinite" />
-          <animate attributeName="fill" values="#FF4D4D;#F5B93B;#34D399;#34D399" keyTimes="0;0.4;0.8;1" dur="1.75s" repeatCount="indefinite" />
-        </circle>
-      </svg>
+      <HeroMark height={92} cycle={3} climb={1.4} />
     </div>
   );
 }

@@ -1,11 +1,17 @@
 import { useEffect, useRef, useState } from 'react';
 import { useWindowDimensions, View, type HostInstance } from 'react-native';
 import Animated, { Easing, interpolateColor, useAnimatedProps, useSharedValue, withRepeat, withSequence, withTiming } from 'react-native-reanimated';
-import Svg, { Circle, Path } from 'react-native-svg';
+import Svg, { Circle, ClipPath, Defs, G, LinearGradient, Path, Rect, Stop } from 'react-native-svg';
 import { c } from '@/lib/theme';
 
 const AnimatedCircle = Animated.createAnimatedComponent(Circle);
 const AnimatedPath = Animated.createAnimatedComponent(Path);
+const AnimatedG = Animated.createAnimatedComponent(G);
+
+// Frame that fits the stadium lights above the line (same drawing as the brand page's logo).
+const VB = { x: 196, y: 210, w: 1663, h: 1351 };
+const BULBS = [414, 484, 555, 1446, 1516, 1586];
+const CLIMB_MS = 1400;
 
 // The logo's stat line (same points as Logo in icons.tsx), walked by the dot.
 const POINTS = [
@@ -34,11 +40,14 @@ function along(t: number) {
 
 /**
  * First-load animation: the StatLine logo's line, with its dot climbing from the bottom to the top,
- * red turning green on the way, and the line filling in behind it. Loops until the data arrives.
+ * red turning green on the way, and the line filling in behind it. When the dot lands, the two stadium
+ * lights blink on and light up the line, hold, then fade (3 s a loop, same as the website). Loops until
+ * the data arrives. `size` is the height.
  * It measures where it starts on screen and pads itself down so it sits in the middle of the screen.
  */
-export function LogoLoader({ size = 84, inline = false }: { size?: number; inline?: boolean }) {
+export function LogoLoader({ size = 96, inline = false }: { size?: number; inline?: boolean }) {
   const t = useSharedValue(0);
+  const lit = useSharedValue(0);
   const { height } = useWindowDimensions();
   const box = useRef<HostInstance>(null);
   const [top, setTop] = useState<number | null>(null);
@@ -46,12 +55,29 @@ export function LogoLoader({ size = 84, inline = false }: { size?: number; inlin
     t.value = withRepeat(
       withSequence(
         withTiming(0, { duration: 0 }),
-        withTiming(1, { duration: 1400, easing: Easing.inOut(Easing.cubic) }),
-        withTiming(1, { duration: 350 }),
+        withTiming(1, { duration: CLIMB_MS, easing: Easing.inOut(Easing.cubic) }),
+        withTiming(1, { duration: 3000 - CLIMB_MS }),
       ),
       -1,
     );
-  }, [t]);
+    // Same 3 s: off while climbing, a flicker as the dot lands, on, then fade out.
+    lit.value = withRepeat(
+      withSequence(
+        withTiming(0, { duration: 0 }),
+        withTiming(0, { duration: CLIMB_MS }),
+        withTiming(1, { duration: 60 }),
+        withTiming(0.15, { duration: 100 }),
+        withTiming(1, { duration: 100 }),
+        withTiming(0.35, { duration: 100 }),
+        withTiming(1, { duration: 140 }),
+        withTiming(1, { duration: 800 }),
+        withTiming(0, { duration: 300 }),
+        withTiming(0, { duration: 100 }),
+      ),
+      -1,
+    );
+  }, [t, lit]);
+  const lights = useAnimatedProps(() => ({ opacity: lit.value }));
 
   const dot = useAnimatedProps(() => {
     const p = along(t.value);
@@ -72,7 +98,30 @@ export function LogoLoader({ size = 84, inline = false }: { size?: number; inlin
       accessibilityRole="progressbar"
       accessibilityLabel="Loading"
     >
-      <Svg width={size * 1.45} height={size} viewBox="196 358 1663 1203">
+      <Svg width={(size * VB.w) / VB.h} height={size} viewBox={`${VB.x} ${VB.y} ${VB.w} ${VB.h}`}>
+        <Defs>
+          <LinearGradient id="loader-beam" x1="0" y1="0" x2="0" y2="1">
+            <Stop offset="0" stopColor={c.text} stopOpacity={0.28} />
+            <Stop offset="0.85" stopColor={c.text} stopOpacity={0} />
+          </LinearGradient>
+          <ClipPath id="loader-clip">
+            <Rect x={VB.x} y={VB.y} width={VB.w} height={VB.h} />
+          </ClipPath>
+        </Defs>
+        <AnimatedG animatedProps={lights} clipPath="url(#loader-clip)">
+          <Path d="M383 402H587L1364 2000H21Z" fill="url(#loader-beam)" />
+          <Path d="M1413 402H1617L1988 2000H632Z" fill="url(#loader-beam)" opacity={0.7} />
+        </AnimatedG>
+        <Rect x="367" y="250" width="234" height="152" rx="26" fill={c.text} fillOpacity={0.22} />
+        <Rect x="1398" y="250" width="234" height="152" rx="26" fill={c.text} fillOpacity={0.22} />
+        <AnimatedG animatedProps={lights}>
+          {BULBS.map((cx) => (
+            <G key={cx} fill="#FFF6DF">
+              <Circle cx={cx} cy="293" r="22" />
+              <Circle cx={cx} cy="359" r="22" />
+            </G>
+          ))}
+        </AnimatedG>
         <Path d={LINE} fill="none" stroke={c.text} strokeOpacity={0.18} strokeWidth="170" strokeLinecap="round" strokeLinejoin="round" />
         <AnimatedPath
           d={LINE}

@@ -16,7 +16,7 @@ import {
 import { c, font, themed } from '@/lib/theme';
 import { LogoLoader } from './logo-loader';
 
-const LOADER_SIZE = 84;
+const LOADER_SIZE = 94;
 import { PageSkeleton, type SkeletonShape } from './page-skeleton';
 
 type Tone = 'default' | 'muted' | 'dim' | 'accent' | 'blue' | 'win' | 'loss' | 'warn';

@@ -70,18 +70,31 @@ export function LogoMark({ size = 18 }: { size?: number }) {
 const HERO_LINE = "M391 1366L752 1009L1026 1201L1563 655";
 
 /**
- * The brand page's logo: the bare stat line and dot (no app-icon tile), drawn like the loading
- * indicator: the dot climbs the line, red turning green, the line filling in behind it. When the dot
- * reaches the top the two stadium lights blink on and light up the line, hold, then fade before the
- * next climb.
+ * The animated StatLine mark (brand page and loading indicator): the bare stat line and dot. The dot
+ * climbs the line, red turning green, the line filling in behind it. When it reaches the top the two
+ * stadium lights blink on and light up the line, hold, then fade before the next climb.
+ * `cycle` and `climb` are in seconds.
  */
-export function HeroMark({ height = 76 }: { height?: number }) {
+export function HeroMark({ height = 76, cycle = 5, climb = 1.6 }: { height?: number; cycle?: number; climb?: number }) {
   const ease = "0.65 0 0.35 1;0 0 1 1";
-  const dur = "5s";
-  const keys = "0;0.32;1"; // climb in the first 1.6 s, then hold
-  // Off while climbing, a quick flicker as the dot lands, on until near the end, then off for the next climb.
-  const lights = { values: "0;0;1;0.15;1;0.35;1;1;0;0", keyTimes: "0;0.32;0.34;0.37;0.4;0.43;0.47;0.92;0.98;1" };
+  const dur = `${cycle}s`;
+  const at = (sec: number) => +(sec / cycle).toFixed(4);
+  const keys = `0;${at(climb)};1`;
+  // Off while climbing, a quick flicker as the dot lands, on, then off for the next climb.
+  const lightTimes = [0, climb, climb + 0.06, climb + 0.16, climb + 0.26, climb + 0.36, climb + 0.5, cycle - 0.4, cycle - 0.1, cycle].map(at);
+  const lights = { values: "0;0;1;0.15;1;0.35;1;1;0;0", keyTimes: lightTimes.join(";") };
   const vb = { x: 196, y: 210, w: 1663, h: 1351 };
+  const bulbs = (
+    <g fill="#FFF6DF">
+      {[414, 484, 555, 1446, 1516, 1586].map((cx) => (
+        <g key={cx}>
+          <circle cx={cx} cy="293" r="22" />
+          <circle cx={cx} cy="359" r="22" />
+        </g>
+      ))}
+    </g>
+  );
+  const blink = <animate attributeName="opacity" values={lights.values} keyTimes={lights.keyTimes} dur={dur} repeatCount="indefinite" />;
   return (
     <svg className="hero-mark" height={height} width={(height * vb.w) / vb.h} viewBox={`${vb.x} ${vb.y} ${vb.w} ${vb.h}`} role="img" aria-label="StatLine">
       <defs>
@@ -94,7 +107,7 @@ export function HeroMark({ height = 76 }: { height?: number }) {
         </clipPath>
       </defs>
       <g className="hero-mark-lights" clipPath="url(#hero-clip)" opacity="0">
-        <animate attributeName="opacity" values={lights.values} keyTimes={lights.keyTimes} dur={dur} repeatCount="indefinite" />
+        {blink}
         <path d="M383 402H587L1364 2000H21Z" fill="url(#hero-beam)" />
         <path d="M1413 402H1617L1988 2000H632Z" fill="url(#hero-beam)" opacity="0.7" />
       </g>
@@ -103,15 +116,8 @@ export function HeroMark({ height = 76 }: { height?: number }) {
         <rect x="1398" y="250" width="234" height="152" rx="26" />
       </g>
       <g className="hero-mark-lights" opacity="0">
-        <animate attributeName="opacity" values={lights.values} keyTimes={lights.keyTimes} dur={dur} repeatCount="indefinite" />
-        <g fill="#FFF6DF">
-          {[414, 484, 555, 1446, 1516, 1586].map((cx) => (
-            <g key={cx}>
-              <circle cx={cx} cy="293" r="22" />
-              <circle cx={cx} cy="359" r="22" />
-            </g>
-          ))}
-        </g>
+        {blink}
+        {bulbs}
       </g>
       <path d={HERO_LINE} className="hero-mark-track" />
       <path d={HERO_LINE} className="hero-mark-line" pathLength={100} strokeDasharray="100 100">
@@ -119,7 +125,7 @@ export function HeroMark({ height = 76 }: { height?: number }) {
       </path>
       <circle r="187">
         <animateMotion path={HERO_LINE} keyPoints="0;1;1" keyTimes={keys} calcMode="spline" keySplines={ease} dur={dur} repeatCount="indefinite" />
-        <animate attributeName="fill" values="#FF4D4D;#F5B93B;#34D399;#34D399" keyTimes="0;0.16;0.32;1" dur={dur} repeatCount="indefinite" />
+        <animate attributeName="fill" values="#FF4D4D;#F5B93B;#34D399;#34D399" keyTimes={`0;${at(climb / 2)};${at(climb)};1`} dur={dur} repeatCount="indefinite" />
       </circle>
     </svg>
   );
