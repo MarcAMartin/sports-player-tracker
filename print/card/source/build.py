@@ -320,7 +320,7 @@ def shield(cx, top, w):
     return "".join(out)
 
 
-def back(one_of_one=False):
+def back():
     body = [f'<rect width="{W}" height="{H}" fill="{STOCK}"/>']
     x0, x1 = SAFE, W - SAFE
     pw = x1 - x0
@@ -332,12 +332,7 @@ def back(one_of_one=False):
     k = 0.0085
     body.append(logo_line(x0 + 9 - LINE[0][0] * k, SAFE + 18 - LINE[0][1] * k, k, line=CREAM, width=200))
     body.append(W900.text("STATLINE", 6.4, x0 + 23, SAFE + 17.6, CREAM, tracking=0.04))
-    foil = ""
-    if one_of_one:
-        body.append(gold_text(W800, "1/1", 12, x1 - 6, SAFE + 18, anchor="end", outline=INK))
-        foil = gold_text(W800, "1/1", 12, x1 - 6, SAFE + 18, anchor="end", foil_layer=True)
-    else:
-        body.append(W900.text("No. 1", 11, x1 - 6, SAFE + 18, INK, anchor="end"))
+    body.append(W900.text("No. 1", 11, x1 - 6, SAFE + 18, INK, anchor="end"))
     body.append(shield(W / 2, SAFE + 8, 66))
 
     # Name and bio.
@@ -395,8 +390,7 @@ def back(one_of_one=False):
     body.append(f'<circle cx="{x1 - 7}" cy="{fy - 3.5}" r="6.5" fill="none" stroke="{INK}" stroke-width="0.8"/>')
     k = 0.0065
     body.append(logo_line(x1 - 12.2 - LINE[0][0] * k, fy - 0.8 - LINE[0][1] * k, k, line=INK, width=220))
-    title = "My StatLine promo card back (1/1)" if one_of_one else "My StatLine promo card back"
-    return svg_doc("\n".join(body), title, FOIL), version, module, foil
+    return svg_doc("\n".join(body), "My StatLine promo card back"), version, module
 
 
 # ---------------------------------------------------------------- export
@@ -444,24 +438,20 @@ def main():
     for name in PARALLELS:
         svg, _ = front(name)
         fronts[name] = export(svg, OUT / "front" / f"statline-card-front-{name}")
-    back_svg, version, module, _ = back()
+    back_svg, version, module = back()
     back_im = export(back_svg, OUT / "back" / "statline-card-back")
 
-    # The 1/1: the base front with a gold-foil serial, matching back, and the foil plates for the printer.
+    # The 1/1: the base front with a gold-foil serial and its foil plate; it uses the regular back.
     one_svg, one_foil = front("base", one_of_one=True)
     one_front = export(one_svg, OUT / "one-of-one" / "statline-card-1of1-front")
-    one_back_svg, _, _, one_back_foil = back(one_of_one=True)
-    one_back = export(one_back_svg, OUT / "one-of-one" / "statline-card-1of1-back")
     export(svg_doc(f'<rect width="{W}" height="{H}" fill="#FFFFFF"/>' + one_foil, "Foil plate: 1/1 front"), OUT / "one-of-one" / "statline-card-1of1-front-FOIL")
-    export(svg_doc(f'<rect width="{W}" height="{H}" fill="#FFFFFF"/>' + one_back_foil, "Foil plate: 1/1 back"), OUT / "one-of-one" / "statline-card-1of1-back-FOIL")
 
-    for im in (back_im, one_back):
-        texts = [r.text for r in zxingcpp.read_barcodes(im)]
-        assert URL in texts, f"QR did not decode: {texts}"
+    texts = [r.text for r in zxingcpp.read_barcodes(back_im)]
+    assert URL in texts, f"QR did not decode: {texts}"
     print(f"QR v{version}, module {module / 100 * 25.4:.2f} mm, decodes to {URL}")
 
     preview([trimmed(fronts["base"]), trimmed(back_im)], OUT / "preview" / "statline-card-preview.png")
-    preview([trimmed(one_front), trimmed(one_back)], OUT / "preview" / "statline-card-1of1-preview.png")
+    preview([trimmed(one_front), trimmed(back_im)], OUT / "preview" / "statline-card-1of1-preview.png")
     print("ok")
 
 if __name__ == "__main__":

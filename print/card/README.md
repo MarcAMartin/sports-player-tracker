@@ -17,15 +17,15 @@ Send the printer the **PDFs**: one front plus the back. The regular back is numb
 
 ### The 1/1 (one of one)
 
-A single giveaway card: the same red/white/blue front with a big **1/1** stamped in gold lettering over the crowd,
-and a back with **1/1** in gold where the card number goes.
+A single giveaway card: the same red/white/blue front with a small **1/1** serial stamped in gold in the bottom-right corner,
+and the regular back. The 1/1 appears only on the front.
 
 ![1/1 preview](preview/statline-card-1of1-preview.png)
 
 | Side | Print file | Foil plate |
 |---|---|---|
 | Front | `one-of-one/statline-card-1of1-front.pdf` | `one-of-one/statline-card-1of1-front-FOIL.pdf` |
-| Back | `one-of-one/statline-card-1of1-back.pdf` | `one-of-one/statline-card-1of1-back-FOIL.pdf` |
+| Back | `back/statline-card-back.pdf` (the regular back) | none |
 
 - **Real gold foil (best):** send the print file plus its **FOIL** file. The foil file is black
   where the foil goes and white everywhere else, in the same position and size. Ask for gold hot

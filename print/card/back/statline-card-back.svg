@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <svg xmlns="http://www.w3.org/2000/svg" width="2.750in" height="3.750in" viewBox="0 0 275.0 375.0">
 <title>My StatLine promo card back</title>
-<defs><linearGradient id="foil" x1="0" y1="0" x2="0.35" y2="1"><stop offset="0" stop-color="#FFF4C4"/><stop offset="0.22" stop-color="#E9C463"/><stop offset="0.46" stop-color="#A9761F"/><stop offset="0.54" stop-color="#7A5214"/><stop offset="0.66" stop-color="#C8973A"/><stop offset="0.84" stop-color="#F6DC86"/><stop offset="1" stop-color="#B8862B"/></linearGradient></defs>
+<defs></defs>
 <rect width="275.0" height="375.0" fill="#EFE6D2"/>
 <rect x="25.0" y="25.0" width="225.0" height="82" fill="#D9573F"/>
 <rect x="31.00" y="32.00" width="54.00" height="15.00" rx="3" fill="#1D2A5E"/>
