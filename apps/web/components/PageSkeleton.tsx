@@ -1,5 +1,5 @@
 /** Which page is loading: the placeholders follow that page's real layout. */
-export type SkeletonShape = "game" | "player" | "list";
+export type SkeletonShape = "game" | "player" | "list" | "blocks";
 
 // Heights are the real elements' heights on the site, so nothing jumps when the page fills in.
 const Bone = ({ w = "100%", h = 12, r = 6, style }: { w?: number | string; h?: number; r?: number; style?: React.CSSProperties }) => (
@@ -125,11 +125,22 @@ function ListSkeleton() {
   );
 }
 
+/** When the page's cards vary (Player Watch, Games, Tracker): plain full-width blocks down the page. */
+function BlocksSkeleton() {
+  return (
+    <>
+      {Array.from({ length: 8 }, (_, i) => (
+        <div key={i} className="sk-card sk-block" />
+      ))}
+    </>
+  );
+}
+
 /** Faint, see-through placeholders in the loading page's own layout, pulsing gently. */
 export function PageSkeleton({ shape }: { shape: SkeletonShape }) {
   return (
     <div className="page-skeleton" aria-hidden>
-      {shape === "game" ? <GameSkeleton /> : shape === "player" ? <PlayerSkeleton /> : <ListSkeleton />}
+      {shape === "game" ? <GameSkeleton /> : shape === "player" ? <PlayerSkeleton /> : shape === "blocks" ? <BlocksSkeleton /> : <ListSkeleton />}
     </div>
   );
 }

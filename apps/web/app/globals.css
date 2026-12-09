@@ -1228,3 +1228,4 @@ body { -webkit-tap-highlight-color: transparent; }
 .conf-chips { display: flex; flex-wrap: wrap; gap: 6px; max-height: 300px; overflow-y: auto; }
 .conf-chips .chip { cursor: pointer; }
 .player-exp { font-weight: 500; font-size: 0.9rem; white-space: nowrap; }
+.sk-block { height: 120px; padding: 0; }

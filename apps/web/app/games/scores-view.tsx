@@ -4,7 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { LEAGUES, SPORT_EMOJI, type ScoreboardGame } from "@player-radar/shared";
 import { useAsync, useWatchlist } from "@player-radar/shared/react";
 import { ScoreCard, sortGames, trackedByTeam, trackedIn, ymd } from "@/components/ScoreCard";
-import { Empty, ErrorState, LogoLoader } from "@/components/States";
+import { Empty, ErrorState, Spinner } from "@/components/States";
 import { InjuryStrip } from "@/components/InjuryStrip";
 import { api } from "@/lib/api";
 import { RefreshNote } from "@/components/RefreshNote";
@@ -206,7 +206,7 @@ export function ScoresView() {
       {board.error && !board.data ? (
         <ErrorState error={board.error} onRetry={reload} />
       ) : board.loading && !board.data ? (
-        <LogoLoader />
+        <Spinner label="Loading games" shape="blocks" />
       ) : groups.length === 0 ? (
         <Empty title={`No ${league ? `${LEAGUES.find((l) => l.key === league)?.short ?? ""} ` : ""}games ${isToday ? "today" : "this day"}`}>
           <p className="muted">Try another day{league ? " or another league" : ""}.</p>

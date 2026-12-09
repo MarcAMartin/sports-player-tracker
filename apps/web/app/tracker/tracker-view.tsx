@@ -10,7 +10,7 @@ import { PlayerAutocomplete } from "@/components/PlayerAutocomplete";
 import { ViewToggle } from "@/components/ViewToggle";
 import { TopGames } from "@/components/TopGames";
 import { useViewMode } from "@/lib/use-view-mode";
-import { Empty, ErrorState, LogoLoader } from "@/components/States";
+import { Empty, ErrorState, Spinner } from "@/components/States";
 import { matchesFilter, useFilter } from "@/lib/use-filter";
 import { leagueLabel, playerKey } from "@player-radar/shared";
 
@@ -99,7 +99,7 @@ export function TrackerView() {
       {feed.error && !feed.data ? (
         <ErrorState error={feed.error} onRetry={reload} />
       ) : !ready || (feed.loading && !feed.data) ? (
-        <LogoLoader />
+        <Spinner label="Loading your players" shape="blocks" />
       ) : feed.data && feed.data.length > 0 && cards.length === 0 ? (
         <Empty title="No tracked players match">
           <button className="btn" onClick={clear}>
