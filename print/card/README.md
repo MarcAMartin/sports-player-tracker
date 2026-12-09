@@ -39,7 +39,7 @@ and a back with **1/1** in gold where the card number goes.
 
 | | Inches | mm | Pixels at 600 DPI |
 |---|---|---|---|
-| **Trim (finished card)** | **2.5 × 3.5** | 63.5 × 88.9 | 750 × 1050 |
+| **Trim (finished card)** | **2.5 × 3.5** | 63.5 × 88.9 | 1500 × 2100 |
 | File with bleed (1/8 in each side) | 2.75 × 3.75 | 69.85 × 95.25 | 1650 × 2250 |
 | Safe area (keep text inside) | 2.25 × 3.25 | | |
 
