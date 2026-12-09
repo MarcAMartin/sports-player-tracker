@@ -7,6 +7,7 @@ import { HttpError } from './errors';
 import { UpstreamError, getBoxScore, getGameLog, getPlayer, getRoster, getGameLines, getGamesInWindow, getGameDays, getLeaders, withLeaders, getInjuries, getScoreboard, getTeams, getTeamSchedule, getUpcomingGames, searchPlayers } from './espn';
 import { createMailer, type Mailer } from './mailer';
 import { getTeamTrending, getTrending } from './trending';
+import { getBrackets, getLeagueMonth, getStandings } from './league';
 import { createFileStorage, type Storage } from './storage';
 
 export interface AppOptions {
@@ -364,6 +365,23 @@ export function createApp({ dataDir, storage = createFileStorage(dataDir), corsO
     const league = leagueOr404(req.params.league);
     res.set('Cache-Control', 'public, max-age=120');
     res.json(await getTeamSchedule(league.sport, league.key, req.params.teamId));
+  });
+
+  // League pages: standings, knockout brackets, the month's games.
+  app.get('/api/leagues/:league/standings', async (req, res) => {
+    const league = leagueOr404(req.params.league);
+    res.set('Cache-Control', 'public, max-age=300');
+    res.json(await getStandings(league));
+  });
+  app.get('/api/leagues/:league/brackets', async (req, res) => {
+    const league = leagueOr404(req.params.league);
+    res.set('Cache-Control', 'public, max-age=120');
+    res.json(await getBrackets(league));
+  });
+  app.get('/api/leagues/:league/schedule', async (req, res) => {
+    const league = leagueOr404(req.params.league);
+    res.set('Cache-Control', 'public, max-age=120');
+    res.json(await getLeagueMonth(league, String(req.query.month ?? '')));
   });
 
   // Guests keep their tracked list in the browser and send it here.

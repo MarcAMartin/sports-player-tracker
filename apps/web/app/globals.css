@@ -1163,3 +1163,44 @@ body { -webkit-tap-highlight-color: transparent; }
 .sched-result .win { color: var(--win); }
 .sched-result .loss { color: var(--loss); }
 .team-schedule .btn.ghost { width: 100%; margin-top: 8px; }
+
+/* ---------------------------------------------------------------- league page */
+.lg-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+.league-links { font-size: 0.85rem; font-weight: 600; color: var(--text); white-space: nowrap; }
+.league-links a { color: inherit; }
+.league-links a:hover { color: var(--accent); }
+.league-page { display: flex; flex-direction: column; gap: 14px; }
+.league-page h1 { margin: 0; }
+.st-table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; font-size: 0.9rem; }
+.st-table th { font-size: 0.72rem; color: var(--muted); font-weight: 700; text-align: right; padding: 0 6px 8px; }
+.st-table th:first-child { text-align: left; color: var(--text); font-size: 0.95rem; }
+.st-table td { text-align: right; padding: 7px 6px; border-top: 1px solid var(--border); }
+.st-table td.st-team { text-align: left; }
+.st-team a { display: inline-flex; align-items: center; gap: 8px; color: inherit; font-weight: 700; }
+.st-team a:hover { color: var(--accent); }
+.st-seed { display: inline-block; width: 20px; text-align: right; color: var(--muted); font-weight: 400; font-size: 0.8rem; }
+.st-table .win { color: var(--win); }
+.st-table .loss { color: var(--loss); }
+.bracket-scroll { display: flex; gap: 12px; overflow-x: auto; padding-bottom: 4px; }
+.bracket-round { flex: 0 0 190px; display: flex; flex-direction: column; gap: 8px; }
+.bracket-round > h4 { margin: 0; font-size: 0.72rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.06em; }
+.bracket-col { flex: 1; display: flex; flex-direction: column; justify-content: space-around; gap: 8px; }
+.matchup { display: flex; flex-direction: column; gap: 4px; padding: 8px 10px; border: 1px solid var(--border); border-radius: 10px; color: inherit; }
+.matchup:hover { border-color: var(--accent); }
+.matchup.live { border-color: color-mix(in srgb, var(--loss) 50%, transparent); }
+.matchup-team { display: flex; align-items: center; gap: 6px; font-size: 0.9rem; }
+.matchup-team span { flex: 1; }
+.matchup-team.won { font-weight: 700; }
+.matchup-team.lost { opacity: 0.5; }
+.matchup small { font-size: 0.72rem; }
+.month-nav { display: flex; align-items: center; justify-content: space-between; }
+.sched-day h3 { margin: 0 0 6px; }
+.lg-row { display: flex; align-items: center; gap: 12px; padding: 8px 2px; border-top: 1px solid var(--border); color: inherit; }
+.lg-row:first-of-type { border-top: 0; }
+.lg-row:hover .lg-teams strong { color: var(--accent); }
+.lg-teams { flex: 1; display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.lg-team { display: flex; align-items: center; gap: 8px; }
+.lg-team strong { flex: 1; }
+.lg-team.lost { opacity: 0.55; }
+.lg-when { width: 140px; text-align: right; display: flex; flex-direction: column; gap: 2px; font-size: 0.8rem; }
+.lg-note { font-size: 0.75rem; }

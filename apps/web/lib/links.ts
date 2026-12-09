@@ -14,3 +14,8 @@ export function gameHref(g: { sport: string; league: string; eventId: string }, 
 export function teamHref(league: string, teamId: string): string {
   return `/team/${encodeURIComponent(league)}/${encodeURIComponent(teamId)}`;
 }
+
+/** A league's standings (with any knockout bracket) or month-by-month schedule. */
+export function leagueHref(league: string, tab: "standings" | "schedule" = "standings"): string {
+  return `/league/${encodeURIComponent(league)}${tab === "schedule" ? "?tab=schedule" : ""}`;
+}

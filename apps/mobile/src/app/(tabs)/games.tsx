@@ -9,7 +9,8 @@ import { Button, Chip, Empty, ErrorState, LiveDot, Row, SectionTitle, T } from '
 import { LogoLoader } from '@/components/logo-loader';
 import { RefreshNote } from '@/components/refresh-note';
 import { api } from '@/lib/api';
-import { ymd } from '@/lib/links';
+import { leagueHref, ymd } from '@/lib/links';
+import { PressLink } from '@/components/press-link';
 import { setPref, usePref } from '@/lib/prefs';
 import { c } from '@/lib/theme';
 import { useRefresh } from '@/lib/use-refresh';
@@ -147,9 +148,27 @@ export default function Games() {
           {isToday && <RefreshNote interval={every} updatedAt={board.updatedAt} loading={board.loading && !!board.data} />}
           {groups.map(({ league: l, games: list }) => (
             <View key={l.key} style={{ gap: 8 }}>
-              <SectionTitle>
-                {l.short} · {list.length}
-              </SectionTitle>
+              <Row style={{ justifyContent: 'space-between' }}>
+                <SectionTitle>
+                  {l.short} · {list.length}
+                </SectionTitle>
+                {/* Links to the league page. */}
+                <Row gap={4} style={{ marginTop: 8 }}>
+                  <PressLink href={leagueHref(l.key, 'schedule')} hitSlop={8}>
+                    <T size="sm" style={{ color: c.text, fontWeight: '600' }}>
+                      Schedule
+                    </T>
+                  </PressLink>
+                  <T size="sm" style={{ color: c.text, fontWeight: '600' }}>
+                    ·
+                  </T>
+                  <PressLink href={leagueHref(l.key, 'standings')} hitSlop={8}>
+                    <T size="sm" style={{ color: c.text, fontWeight: '600' }}>
+                      Standings
+                    </T>
+                  </PressLink>
+                </Row>
+              </Row>
               <InjuryStrip items={(injuries.data ?? []).filter((n) => n.league === l.key)} />
               {list.map((g) => (
                 <ScoreCard key={g.id} g={g} tracked={trackedIn(g, byTeam)} />

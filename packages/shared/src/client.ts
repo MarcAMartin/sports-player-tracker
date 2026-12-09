@@ -16,6 +16,8 @@ import type {
   TrendingBoard,
   TeamTrending,
   TeamSchedule,
+  Standings,
+  Bracket,
   League,
   PlayerDetail,
   PlayerRef,
@@ -114,6 +116,13 @@ export function createApiClient({ baseUrl, getToken, onUnauthorized, timeoutMs =
     /** A team's season schedule with results and record. */
     teamSchedule: (league: string, teamId: string) =>
       request<TeamSchedule>(`/api/leagues/${encodeURIComponent(league)}/teams/${encodeURIComponent(teamId)}/schedule`),
+    /** Conference / division / league tables. */
+    standings: (league: string) => request<Standings>(`/api/leagues/${encodeURIComponent(league)}/standings`),
+    /** Knockouts in play or just finished (NBA Cup, playoffs, March Madness …). */
+    brackets: (league: string) => request<Bracket[]>(`/api/leagues/${encodeURIComponent(league)}/brackets`),
+    /** Every game in a month (YYYYMM). */
+    leagueMonth: (league: string, month: string) =>
+      request<ScoreboardGame[]>(`/api/leagues/${encodeURIComponent(league)}/schedule?month=${encodeURIComponent(month)}`),
     roster: (league: string, teamId: string) =>
       request<Roster>(`/api/leagues/${encodeURIComponent(league)}/teams/${encodeURIComponent(teamId)}/roster`),
     upcoming: (ref: PlayerRef) => request<UpcomingGame[]>(`${p(ref)}/upcoming`),

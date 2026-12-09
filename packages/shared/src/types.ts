@@ -297,6 +297,10 @@ export interface ScoreboardGame {
   /** Event note such as a tournament or bowl name. */
   note?: string;
   odds?: GameOdds;
+  /** A postseason game. */
+  postseason?: boolean;
+  /** Playoff series standing: "BOS leads series 2-1", with each team's wins. */
+  series?: { summary?: string; completed?: boolean; wins: Record<string, number> };
 }
 
 /** One player's injury report, for the strip above each league on the Games page. */
@@ -514,6 +518,52 @@ export interface TrendingPlayer {
   stats: TrendingStat[];
   /** ESPN news stories about the player in the window. */
   news: number;
+}
+
+// ---------------------------------------------------------------- league: standings, brackets, schedule
+
+export interface StandingsColumn {
+  key: string;
+  label: string;
+}
+
+export interface StandingsRow {
+  team: TeamRef;
+  seed?: number;
+  /** ESPN clinch mark: x, y, z, e … */
+  clinch?: string;
+  /** Column key → display value. */
+  stats: Record<string, string>;
+}
+
+/** League standings: one table per conference / division / table. */
+export interface Standings {
+  league: string;
+  season?: string;
+  columns: StandingsColumn[];
+  groups: { name: string; rows: StandingsRow[] }[];
+}
+
+/** Two teams in a bracket: one game, or a playoff series. */
+export interface BracketMatchup {
+  id: string;
+  teams: ScoreboardTeam[];
+  /** Series wins by team id (playoffs). */
+  wins?: Record<string, number>;
+  summary?: string;
+  winnerId?: string;
+  games: ScoreboardGame[];
+}
+
+export interface BracketRound {
+  name: string;
+  matchups: BracketMatchup[];
+}
+
+/** A knockout: NBA Cup, playoffs, March Madness … grouped by conference / region where there is one. */
+export interface Bracket {
+  name: string;
+  groups: { name?: string; rounds: BracketRound[] }[];
 }
 
 /** One game on a team's season schedule (`api.teamSchedule`). */

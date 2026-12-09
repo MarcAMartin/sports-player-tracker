@@ -1294,8 +1294,10 @@ export function getGameLines(sport: string, league: string, eventId: string): Pr
 const NATIONAL = /\b(ESPN|ESPN2|ABC|TNT|TBS|NBC|CBS|FOX|FS1|Prime Video|NBA TV|NFL Network|MLB Network|NHL Network|truTV|Peacock|Netflix)\b/i;
 
 /** Every game on a league's scoreboard for one ESPN date (YYYYMMDD, US Eastern). */
-export async function getScoreboard(sport: string, league: string, date: string, ttlMs: number): Promise<ScoreboardGame[]> {
-  const board = await cached(`${SITE}/${seg(sport)}/${seg(league)}/scoreboard?dates=${seg(date)}`, ttlMs);
+export async function getScoreboard(sport: string, league: string, date: string, ttlMs: number, extra = ''): Promise<ScoreboardGame[]> {
+  // A month (YYYYMM) can hold hundreds of games; ESPN sends 100 unless asked.
+  const more = date.length === 6 ? '&limit=1000' : '';
+  const board = await cached(`${SITE}/${seg(sport)}/${seg(league)}/scoreboard?dates=${seg(date)}${more}${extra}`, ttlMs);
   return (board?.events ?? []).map((ev: Json): ScoreboardGame => {
     const comp = ev.competitions?.[0] ?? {};
     const st = ev.status?.type?.state ?? comp.status?.type?.state;
@@ -1333,6 +1335,14 @@ export async function getScoreboard(sport: string, league: string, date: string,
       note: comp.notes?.[0]?.headline,
       // ESPN usually drops lines once a game starts; keep them whenever it still sends them.
       odds: toOdds(comp.odds?.[0], comp.competitors),
+      postseason: ev.season?.type === 3 || undefined,
+      series: comp.series?.competitors?.length
+        ? {
+            summary: comp.series.summary,
+            completed: comp.series.completed,
+            wins: Object.fromEntries(comp.series.competitors.map((c: Json) => [String(c.id), Number(c.wins) || 0])),
+          }
+        : undefined,
     };
   });
 }

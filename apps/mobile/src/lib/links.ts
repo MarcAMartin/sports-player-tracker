@@ -30,3 +30,8 @@ export function ymd(d: Date): string {
 export function teamHref(league: string, teamId: string): Href {
   return { pathname: '/team/[league]/[id]', params: { league, id: teamId } };
 }
+
+/** A league's standings (with any knockout bracket) or month-by-month schedule. */
+export function leagueHref(league: string, tab: 'standings' | 'schedule' = 'standings'): Href {
+  return { pathname: '/league/[league]', params: { league, tab } };
+}

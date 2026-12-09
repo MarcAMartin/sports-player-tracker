@@ -8,6 +8,8 @@ import { Empty, ErrorState, LogoLoader } from "@/components/States";
 import { InjuryStrip } from "@/components/InjuryStrip";
 import { api } from "@/lib/api";
 import { RefreshNote } from "@/components/RefreshNote";
+import Link from "next/link";
+import { leagueHref } from "@/lib/links";
 
 const LEAGUE_KEY = "statline.games.league";
 /** League order on the Games page: the big four first, soccer last. */
@@ -170,9 +172,15 @@ export function ScoresView() {
           {isToday && <RefreshNote interval={every} updatedAt={board.updatedAt} loading={board.loading && !!board.data} onRefresh={reload} />}
           {groups.map(({ league, games: list }) => (
             <section key={league.key} className="tl-section">
-              <h2 className="tl-section-title">
-                {league.short} <span className="muted">· {list.length}</span>
-              </h2>
+              <div className="lg-head">
+                <h2 className="tl-section-title">
+                  {league.short} <span className="muted">· {list.length}</span>
+                </h2>
+                {/* Links to the league page. */}
+                <span className="league-links">
+                  <Link href={leagueHref(league.key, "schedule")}>Schedule</Link> · <Link href={leagueHref(league.key, "standings")}>Standings</Link>
+                </span>
+              </div>
               <InjuryStrip items={(injuries.data ?? []).filter((n) => n.league === league.key)} />
               <div className="score-grid">
                 {list.map((g) => (
