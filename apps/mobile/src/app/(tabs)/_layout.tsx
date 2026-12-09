@@ -2,11 +2,13 @@ import { router, Tabs } from 'expo-router';
 import { useEffect } from 'react';
 import { useWatchlist } from '@player-radar/shared/react';
 import { GamesIcon, GearIcon, RadarIcon, WatchIcon } from '@/components/icons';
+import { GAMES_TAB_KEY, usePref } from '@/lib/prefs';
 import { c, takeBackToSettings } from '@/lib/theme';
 import { useRefresh } from '@/lib/use-refresh';
 
 export default function TabsLayout() {
   const { entries, ready, mode, refresh } = useWatchlist();
+  const showGames = usePref(GAMES_TAB_KEY, 'on', ['on', 'off']) === 'on';
   // Signed in, the tracked list lives on the server: pick up players added or removed on the website
   // (or another phone) every 2 minutes and whenever the app comes back to the foreground.
   // Just switched light / dark from Settings (the screens re-mount): go back there.
@@ -29,7 +31,7 @@ export default function TabsLayout() {
       }}
     >
       <Tabs.Screen name="index" options={{ title: 'Player Watch', tabBarIcon: ({ color }) => <WatchIcon color={String(color)} /> }} />
-      <Tabs.Screen name="games" options={{ title: 'Games', tabBarIcon: ({ color }) => <GamesIcon color={String(color)} /> }} />
+      <Tabs.Screen name="games" options={{ title: 'Games', href: showGames ? undefined : null, tabBarIcon: ({ color }) => <GamesIcon color={String(color)} /> }} />
       <Tabs.Screen
         name="tracker"
         options={{ title: ready && entries.length === 0 ? 'Add Player' : 'Tracker', tabBarIcon: ({ color }) => <RadarIcon color={String(color)} /> }}

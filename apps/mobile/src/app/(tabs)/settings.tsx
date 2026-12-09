@@ -9,7 +9,7 @@ import { Screen } from '@/components/screen';
 import { Button, Row, s, Seg, T } from '@/components/ui';
 import { api, clearDeviceData } from '@/lib/api';
 import { askPermission, setNotificationPref, useNotificationPrefs, usePermission } from '@/lib/notifications';
-import { setPref, usePref } from '@/lib/prefs';
+import { GAMES_TAB_KEY, setPref, usePref } from '@/lib/prefs';
 import { APPEARANCE_KEY, APPEARANCES, c, setAppearance, themed, type AppearancePref } from '@/lib/theme';
 
 const SITE = 'https://www.mystatline.com';
@@ -79,6 +79,8 @@ export default function Settings() {
 
       <AppearanceSettings />
 
+      <TabSettings />
+
       {Platform.OS === 'ios' && <NotificationSettings />}
 
       {!guest && <DeleteAccount />}
@@ -96,6 +98,26 @@ export default function Settings() {
         </T>
       </Section>
     </Screen>
+  );
+}
+
+/** Which tabs show at the bottom. Games is on unless turned off. */
+function TabSettings() {
+  const on = usePref(GAMES_TAB_KEY, 'on', ['on', 'off']) === 'on';
+  return (
+    <Section title="Tabs">
+      <Row style={{ justifyContent: 'space-between', gap: 12 }}>
+        <View style={{ flex: 1, gap: 2 }}>
+          <T size="sm" bold>
+            Games tab
+          </T>
+          <T size="xs" tone="muted">
+            Every game by day, with scores, schedules and standings.
+          </T>
+        </View>
+        <Switch value={on} onValueChange={(v) => setPref(GAMES_TAB_KEY, v ? 'on' : 'off')} trackColor={{ true: c.accent, false: c.sunken }} accessibilityLabel="Show the Games tab" />
+      </Row>
+    </Section>
   );
 }
 

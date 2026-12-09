@@ -6,6 +6,10 @@ import type { ReactNode } from "react";
 import { initials } from "@player-radar/shared";
 import { useAuth, useWatchlist } from "@player-radar/shared/react";
 import { Logo } from "./Logo";
+import { useFoldOpen } from "@/lib/use-fold";
+
+/** Settings → Tabs: set when the Games tab is turned off (stored like the folds, in this browser). */
+export const HIDE_GAMES = "tabs.hide-games";
 import { GearIcon, RadarIcon, ScoreboardIcon, TimelineIcon } from "./Icons";
 
 const TABS: { href: string; label: string; icon: ReactNode }[] = [
@@ -41,7 +45,9 @@ export function Nav() {
   const path = usePathname();
   const { entries, ready } = useWatchlist();
   // Until someone is tracked, the Tracker tab is where you add players.
-  const tabs = TABS.map((t) => (t.href === "/tracker" && ready && entries.length === 0 ? { ...t, label: "Add Player" } : t));
+  // Settings → Tabs can hide Games.
+  const hideGames = useFoldOpen(HIDE_GAMES);
+  const tabs = TABS.filter((t) => !(hideGames && t.href === "/games")).map((t) => (t.href === "/tracker" && ready && entries.length === 0 ? { ...t, label: "Add Player" } : t));
   const { user, status } = useAuth();
   const guest = status === "guest";
 

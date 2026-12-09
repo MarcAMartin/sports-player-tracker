@@ -6,12 +6,15 @@ import { useAuth, useWatchlist } from "@player-radar/shared/react";
 import { api } from "@/lib/api";
 import { setTheme } from "@/lib/theme";
 import { clearSiteData } from "@/lib/wipe";
+import { setFoldOpen, useFoldOpen } from "@/lib/use-fold";
+import { HIDE_GAMES } from "@/components/Nav";
 import { useTheme } from "@/lib/use-theme";
 import { installSteps, promptInstall, useInstall } from "@/lib/install";
 import { notificationsSupported, setAlertsEnabled, useAlertsEnabled } from "@/lib/alerts";
 
 export function SettingsView() {
   const { user, status, setUser, signOut } = useAuth();
+  const hideGames = useFoldOpen(HIDE_GAMES);
   const { entries } = useWatchlist();
   const guest = status === "guest";
   const [name, setName] = useState(user?.name ?? "");
@@ -103,6 +106,22 @@ export function SettingsView() {
           ))}
         </div>
         <p className="muted small">Saved in this browser. Dark is the default.</p>
+      </section>
+
+      <section className="card settings">
+        <h2 className="section-title">Tabs</h2>
+        <p className="small">
+          <strong>Games tab</strong> <span className="muted">· every game by day, with scores, schedules and standings.</span>
+        </p>
+        <div className="seg theme-picker" role="group" aria-label="Games tab">
+          <button type="button" className={hideGames ? "active" : ""} aria-pressed={hideGames} onClick={() => setFoldOpen(HIDE_GAMES, true)}>
+            Off
+          </button>
+          <button type="button" className={!hideGames ? "active" : ""} aria-pressed={!hideGames} onClick={() => setFoldOpen(HIDE_GAMES, false)}>
+            On
+          </button>
+        </div>
+        <p className="muted small">Saved in this browser.</p>
       </section>
 
       <AlertsSettings />

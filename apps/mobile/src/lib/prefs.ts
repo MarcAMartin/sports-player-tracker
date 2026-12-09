@@ -34,3 +34,6 @@ export function usePref<T extends string>(key: string, fallback: T, allowed?: re
 export type ViewMode = 'list' | 'cards';
 export const VIEW_KEY = 'statline.view';
 export const useViewMode = () => usePref<ViewMode>(VIEW_KEY, 'list', ['list', 'cards']);
+
+/** Settings → Tabs: 'off' hides the Games tab (on by default). */
+export const GAMES_TAB_KEY = 'statline.tabs.games';
