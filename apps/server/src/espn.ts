@@ -824,6 +824,25 @@ function toBoxAthlete(a: Json, stats: string[]): BoxScoreAthlete {
   };
 }
 
+/**
+ * Soccer leagues name the knockout stage only in the season slug: "eastern-conference-playoffs---round-one" →
+ * "Eastern Conference Playoffs - Round One", "mls-cup" → "MLS Cup". Regular season gives nothing.
+ */
+export function stageNote(slug: unknown): string | undefined {
+  if (typeof slug !== 'string' || !/playoff|cup|final|knockout|round-of/i.test(slug)) return undefined;
+  const word = (w: string) => (/^(mls|nwsl|usl)$/i.test(w) ? w.toUpperCase() : w.charAt(0).toUpperCase() + w.slice(1));
+  return slug
+    .split('---')
+    .map((part) => part.split('-').filter(Boolean).map(word).join(' '))
+    .join(' - ');
+}
+
+/** A poll rank worth showing: 1-25 (ESPN uses 99 for unranked). */
+function pollRank(v: unknown): number | undefined {
+  const n = Number(v);
+  return n >= 1 && n <= 25 ? n : undefined;
+}
+
 /** Normalize an ESPN game summary into a box score (basketball, football, baseball, hockey, soccer). */
 export function toBoxScore(summary: Json, sport: string, league: string, eventId: string): BoxScore {
   const comp = summary?.header?.competitions?.[0] ?? {};
@@ -831,7 +850,7 @@ export function toBoxScore(summary: Json, sport: string, league: string, eventId
   const state: BoxScore['state'] = st.state === 'in' ? 'in' : st.state === 'post' ? 'post' : 'pre';
 
   const teams: BoxScoreTeam[] = (comp.competitors ?? []).map((c: Json) => ({
-    team: toTeam(c.team) ?? { id: String(c.id), name: '' },
+    team: { ...(toTeam(c.team) ?? { id: String(c.id), name: '' }), rank: pollRank(c.rank ?? c.curatedRank?.current) },
     homeAway: c.homeAway,
     score: state === 'pre' ? undefined : (c.score?.displayValue ?? c.score),
     winner: c.winner,
@@ -1188,7 +1207,7 @@ export async function getTeamSchedule(sport: string, league: string, teamId: str
   const t = data.team;
   const events: Json[] = [...(played?.events ?? []), ...(data.events ?? [])];
   const seen = new Set<string>();
-  const games: TeamScheduleGame[] = [];
+  const games: (TeamScheduleGame & { _rank?: number })[] = [];
   for (const ev of events) {
     const id = String(ev.id);
     if (seen.has(id)) continue;
@@ -1220,7 +1239,9 @@ export async function getTeamSchedule(sport: string, league: string, teamId: str
         abbreviation: them.team?.abbreviation,
         logo: them.team?.logo ?? them.team?.logos?.[0]?.href,
         color: them.team?.color,
+        rank: pollRank(them.curatedRank?.current),
       },
+      _rank: pollRank(us.curatedRank?.current),
       teamScore,
       oppScore,
       result,
@@ -1230,6 +1251,10 @@ export async function getTeamSchedule(sport: string, league: string, teamId: str
     });
   }
   games.sort((a, b) => a.date.localeCompare(b.date));
+  // The team's current poll rank: as listed for its next game, or its last one.
+  const near = games.find((g) => g.state !== 'post') ?? games[games.length - 1];
+  const rank = (near as { _rank?: number } | undefined)?._rank;
+  for (const g of games) delete (g as { _rank?: number })._rank;
   return {
     team: {
       id: String(t.id),
@@ -1238,6 +1263,7 @@ export async function getTeamSchedule(sport: string, league: string, teamId: str
       logo: t.logo ?? t.logos?.[0]?.href,
       color: t.color,
       altColor: t.alternateColor,
+      rank,
     },
     record: t.recordSummary,
     standing: t.standingSummary,
@@ -1347,10 +1373,10 @@ export async function getScoreboard(sport: string, league: string, date: string,
       broadcast: networks.length ? [...new Set(networks)].join(', ') : undefined,
       national: national || undefined,
       venue: comp.venue?.fullName,
-      note: comp.notes?.[0]?.headline,
+      note: stageNote(ev.season?.slug) ?? comp.notes?.[0]?.headline,
       // ESPN usually drops lines once a game starts; keep them whenever it still sends them.
       odds: toOdds(comp.odds?.[0], comp.competitors),
-      postseason: ev.season?.type === 3 || undefined,
+      postseason: ev.season?.type === 3 || !!stageNote(ev.season?.slug) || undefined,
       series: comp.series?.competitors?.length
         ? {
             summary: comp.series.summary,

@@ -15,7 +15,8 @@ export function gameStatus(g: ScoreboardGame): string {
 }
 
 /** One game on the Games tab: away over home, scores, status, TV and lines. */
-export function ScoreCard({ g, tracked = [], showLeague = false }: { g: ScoreboardGame; tracked?: PlayerSummary[]; showLeague?: boolean }) {
+/** `tag`: what the game is beyond the league, e.g. the college conference ("SEC", "Big Ten vs ACC"). */
+export function ScoreCard({ g, tracked = [], showLeague = false, tag }: { g: ScoreboardGame; tracked?: PlayerSummary[]; showLeague?: boolean; tag?: string }) {
   const away = g.competitors.find((x) => x.homeAway === 'away') ?? g.competitors[0];
   const home = g.competitors.find((x) => x.homeAway === 'home') ?? g.competitors[1];
   const live = g.state === 'in';
@@ -28,8 +29,14 @@ export function ScoreCard({ g, tracked = [], showLeague = false }: { g: Scoreboa
               {gameStatus(g)}
             </T>
           </Row>
-          {showLeague || g.broadcast ? (
-            <T size="xs" tone="dim" numberOfLines={1} style={{ maxWidth: '55%' }}>
+          {showLeague || g.broadcast || tag ? (
+            <T size="xs" tone="dim" numberOfLines={1} style={{ maxWidth: '62%' }}>
+              {tag ? (
+                <T size="xs" bold tone="muted">
+                  {tag}
+                  {showLeague || g.broadcast ? ' · ' : ''}
+                </T>
+              ) : null}
               {[showLeague ? leagueLabel(g.league) : null, g.broadcast].filter(Boolean).join(' · ')}
             </T>
           ) : null}

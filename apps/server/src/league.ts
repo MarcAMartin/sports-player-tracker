@@ -214,7 +214,11 @@ export function parseNote(note: string | undefined, postseason: boolean, short: 
   const parts = clean.split(/\s+-\s+/);
   if (parts.length >= 3) return { tournament: parts[0], group: parts[1], round: parts.slice(2).join(' - ') };
   if (parts.length === 2 && !postseason) return KNOCKOUT.test(parts[1]) ? { tournament: parts[0], round: parts[1] } : null;
+  // MLS: "Eastern Conference Playoffs - Round One" → one playoff bracket with an Eastern side.
+  const confPlayoffs = parts.length === 2 && postseason ? parts[0].match(/^(Eastern|Western) Conference Playoffs$/) : null;
+  if (confPlayoffs) return { tournament: `${short} Cup Playoffs`, group: `${confPlayoffs[1]} Conference`, round: parts[1] };
   if (parts.length === 2) return { tournament: parts[0], round: parts[1] };
+  if (postseason && /^MLS Cup$/i.test(clean)) return { tournament: `${short} Cup Playoffs`, round: 'MLS Cup' };
   if (postseason) {
     const m = clean.match(CONFERENCE);
     return m && m[2] ? { tournament: `${short} Playoffs`, group: m[1], round: m[2] } : { tournament: `${short} Playoffs`, round: clean };
@@ -280,15 +284,31 @@ export async function getBrackets(l: League & { short?: string }): Promise<Brack
     m.games.push(g);
     // The latest game carries the latest record, score and series count.
     m.teams = g.competitors;
-    if (g.series) {
-      m.wins = g.series.wins;
-      m.summary = g.series.summary;
-      if (g.series.completed) {
-        const [a, b] = Object.entries(g.series.wins).sort((x, y) => y[1] - x[1]);
+    // MLS sends an empty series (no wins, no summary): treat it as none.
+    const series = g.series && (g.series.summary || Object.values(g.series.wins).some((w) => w > 0)) ? g.series : undefined;
+    if (series) {
+      m.wins = series.wins;
+      m.summary = series.summary;
+      if (series.completed) {
+        const [a, b] = Object.entries(series.wins).sort((x, y) => y[1] - x[1]);
         m.winnerId = a && (!b || a[1] > b[1]) ? a[0] : undefined;
       }
     } else if (g.state === 'post') {
       m.winnerId = g.competitors.find((c) => c.winner)?.id;
+    }
+    // Best-of-three without ESPN series data (MLS round one): count the games, first to two wins takes it.
+    if (!series && m.games.length > 1) {
+      const tally = new Map<string, number>();
+      for (const x of m.games) {
+        const w = x.state === 'post' ? x.competitors.find((c) => c.winner)?.id : undefined;
+        if (w) tally.set(w, (tally.get(w) ?? 0) + 1);
+      }
+      const [top, second] = [...tally.entries()].sort((a, b) => b[1] - a[1]);
+      m.wins = Object.fromEntries(m.teams.map((t) => [t.id ?? '', tally.get(t.id ?? '') ?? 0]));
+      const lead = top && top[1] > (second?.[1] ?? 0) ? m.teams.find((t) => t.id === top[0])?.abbreviation : undefined;
+      const score = `${top?.[1] ?? 0}-${second?.[1] ?? 0}`;
+      m.winnerId = top && top[1] >= 2 ? top[0] : undefined;
+      m.summary = m.winnerId ? `${lead} win series ${score}` : lead ? `${lead} leads series ${score}` : `Series tied ${score}`;
     }
     round.matchups.set(key, m);
   }

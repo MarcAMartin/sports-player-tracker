@@ -67,6 +67,7 @@ function TeamHeader({ d }: { d: TeamSchedule }) {
         <TeamLogo src={d.team.logo} size={56} />
         <View style={{ flex: 1, gap: 2 }}>
           <T bold size="lg">
+            {d.team.rank ? <T tone="muted">{d.team.rank} </T> : null}
             {d.team.name}
           </T>
           <T size="sm" tone="muted">
@@ -161,6 +162,7 @@ function Schedule({ league, d }: { league: string; d: TeamSchedule }) {
               </T>
               <TeamLogo src={g.opponent.logo} size={22} />
               <T size="sm" bold numberOfLines={1} style={{ flex: 1 }}>
+                {g.opponent.rank ? <T size="xs" tone="dim">{g.opponent.rank} </T> : null}
                 {g.opponent.abbreviation ?? g.opponent.name}
               </T>
               {g.state === 'post' ? (

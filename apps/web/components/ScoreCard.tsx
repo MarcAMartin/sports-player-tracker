@@ -17,7 +17,8 @@ export function gameStatus(g: ScoreboardGame): string {
  * One game on the Games page: away team over home team, scores, status and TV.
  * `tracked` lists the viewer's players on either team.
  */
-export function ScoreCard({ g, tracked = [], showLeague = false }: { g: ScoreboardGame; tracked?: PlayerSummary[]; showLeague?: boolean }) {
+/** `tag`: what the game is beyond the league, e.g. the college conference ("SEC", "Big Ten vs ACC"). */
+export function ScoreCard({ g, tracked = [], showLeague = false, tag }: { g: ScoreboardGame; tracked?: PlayerSummary[]; showLeague?: boolean; tag?: string }) {
   const away = g.competitors.find((c) => c.homeAway === "away") ?? g.competitors[0];
   const home = g.competitors.find((c) => c.homeAway === "home") ?? g.competitors[1];
   return (
@@ -27,7 +28,11 @@ export function ScoreCard({ g, tracked = [], showLeague = false }: { g: Scoreboa
           {g.state === "in" && <span className="live-dot" aria-hidden />}
           {gameStatus(g)}
         </span>
-        <span className="score-tv">{[showLeague ? leagueLabel(g.league) : null, g.broadcast].filter(Boolean).join(" · ")}</span>
+        <span className="score-tv">
+          {tag && <b className="score-conf">{tag}</b>}
+          {tag && (showLeague || g.broadcast) ? " · " : ""}
+          {[showLeague ? leagueLabel(g.league) : null, g.broadcast].filter(Boolean).join(" · ")}
+        </span>
       </div>
       {[away, home].filter(Boolean).map((t) => (
         <TeamLine key={t!.id} t={t!} g={g} />

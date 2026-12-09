@@ -341,6 +341,7 @@ function TeamSide({ t, league, final, right }: { t?: BoxScoreTeam; league: strin
       <PressLink href={teamHref(league, t.team.id)} accessibilityLabel={`${t.team.name} team page`} style={({ pressed }) => ({ alignItems: 'center', gap: 2, opacity: pressed ? 0.6 : 1 })}>
         <TeamLogo src={t.team.logo} size={40} />
         <T bold size="sm">
+          {t.team.rank ? <T size="xs" tone="dim">{t.team.rank} </T> : null}
           {t.team.abbreviation}
         </T>
         {t.record ? (
@@ -593,7 +594,10 @@ function TeamPanel({ t, pv, color, league }: { t: BoxScoreTeam; pv?: PreviewTeam
       <PressLink href={teamHref(league, t.team.id)} style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 8, opacity: pressed ? 0.6 : 1 })}>
         <TeamLogo src={t.team.logo} size={32} />
         <View style={{ flex: 1 }}>
-          <T bold>{t.team.name || t.team.abbreviation} ›</T>
+          <T bold>
+            {t.team.rank ? <T size="xs" tone="dim">{t.team.rank} </T> : null}
+            {t.team.name || t.team.abbreviation} ›
+          </T>
           <T size="xs" tone="muted">
             {[t.record, pv?.splitRecord && `${pv.splitRecord} ${t.homeAway === 'home' ? 'home' : 'away'}`].filter(Boolean).join(' · ')}
           </T>

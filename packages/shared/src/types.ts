@@ -15,6 +15,8 @@ export interface TeamRef {
   color?: string;
   /** ESPN's alternate team colour (hex, no '#'), used when two teams' colours look alike. */
   altColor?: string;
+  /** College: poll rank (AP Top 25) when ranked. */
+  rank?: number;
 }
 
 /** Enough to uniquely identify a player at ESPN. */

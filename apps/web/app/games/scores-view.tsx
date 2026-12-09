@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { LEAGUES, SPORT_EMOJI } from "@player-radar/shared";
+import { LEAGUES, SPORT_EMOJI, type ScoreboardGame } from "@player-radar/shared";
 import { useAsync, useWatchlist } from "@player-radar/shared/react";
 import { ScoreCard, sortGames, trackedByTeam, trackedIn, ymd } from "@/components/ScoreCard";
 import { Empty, ErrorState, LogoLoader } from "@/components/States";
@@ -106,7 +106,57 @@ export function ScoresView() {
     chipRow.current?.querySelector<HTMLElement>(".chip.active")?.scrollIntoView({ inline: "nearest", block: "nearest" });
   }, [league]);
   const byTeam = useMemo(() => trackedByTeam(entries), [entries]);
-  const shown = games.filter((g) => !league || g.league === league);
+  // College: conference names (from the standings) tag each card, and a picked college league filters by conference or the Top 25.
+  const colleges = useMemo(() => [...new Set(games.filter((g) => g.league.includes("college") && (!league || g.league === league)).map((g) => g.league))].sort().join(","), [games, league]);
+  const confTables = useAsync(
+    () => (colleges ? Promise.all(colleges.split(",").map((k) => api.standings(k).then((d) => [k, d.conferences ?? []] as const).catch(() => [k, []] as const))) : Promise.resolve([])),
+    [colleges],
+    { keepPrevious: true },
+  );
+  const confName = useMemo(() => {
+    const m = new Map<string, string>();
+    for (const [k, list] of confTables.data ?? []) for (const cf of list) m.set(`${k}:${cf.id}`, cf.short);
+    return m;
+  }, [confTables.data]);
+  const tagFor = (g: ScoreboardGame) => {
+    if (!g.league.includes("college")) return undefined;
+    const names = [...new Set(g.competitors.map((t) => (t.conferenceId ? confName.get(`${g.league}:${t.conferenceId}`) : undefined)).filter(Boolean))];
+    return names.length ? names.join(" vs ") : undefined;
+  };
+  const [conf, setConf] = useState<{ league: string; key: string }>({ league: "", key: "" });
+  const confKey = conf.league === league ? conf.key : "";
+  const leagueGames = games.filter((g) => !league || g.league === league);
+  // Every conference, with how many games it has on the picked day (0 = greyed; picking it jumps to its next game day).
+  const confList = (() => {
+    if (!league.includes("college")) return [];
+    const list = (confTables.data ?? []).find(([k]) => k === league)?.[1] ?? [];
+    const count = (id: string) => leagueGames.filter((g) => g.competitors.some((t) => t.conferenceId === id)).length;
+    return list.map((cf) => ({ ...cf, n: count(cf.id) }));
+  })();
+  const rankedCount = leagueGames.filter((g) => g.competitors.some((t) => !!t.rank && t.rank <= 25)).length;
+  const [jumping, setJumping] = useState(false);
+  const pickConf = async (key: string, n: number) => {
+    setConf({ league, key });
+    if (!key || n > 0) return;
+    // Nothing that day: go to the next day this conference (or a ranked team) plays, looking two months ahead.
+    setJumping(true);
+    try {
+      const mk = (d: Date) => `${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, "0")}`;
+      const months = [mk(day), mk(new Date(day.getFullYear(), day.getMonth() + 1, 1))];
+      const lists = await Promise.all(months.map((m) => api.leagueMonth(league, m).catch(() => [] as ScoreboardGame[])));
+      const after = ymd(addDays(day, 1));
+      const next = lists
+        .flat()
+        .filter((g) => g.competitors.some((t) => (key === "top25" ? !!t.rank && t.rank <= 25 : t.conferenceId === key)))
+        .map((g) => ymd(new Date(g.date)))
+        .filter((d) => d >= after)
+        .sort()[0];
+      if (next) setDay(new Date(+next.slice(0, 4), +next.slice(4, 6) - 1, +next.slice(6, 8)));
+    } finally {
+      setJumping(false);
+    }
+  };
+  const shown = leagueGames.filter((g) => !confKey || g.competitors.some((t) => (confKey === "top25" ? !!t.rank && t.rank <= 25 : t.conferenceId === confKey)));
   const groups = ORDERED.map((l) => ({ league: l, games: sortGames(shown.filter((g) => g.league === l.key)) })).filter((x) => x.games.length);
   const liveCount = shown.filter((g) => g.state === "in").length;
   // The day's headlines (injuries first) for each league on screen; today only.
@@ -149,6 +199,10 @@ export function ScoresView() {
         })}
       </div>
 
+      {league.includes("college") && confList.length > 0 && (
+        <ConferenceFilter value={confKey} options={confList} ranked={rankedCount} onPick={pickConf} busy={jumping} />
+      )}
+
       {board.error && !board.data ? (
         <ErrorState error={board.error} onRetry={reload} />
       ) : board.loading && !board.data ? (
@@ -184,7 +238,7 @@ export function ScoresView() {
               <InjuryStrip items={(injuries.data ?? []).filter((n) => n.league === league.key)} />
               <div className="score-grid">
                 {list.map((g) => (
-                  <ScoreCard key={g.id} g={g} tracked={trackedIn(g, byTeam)} />
+                  <ScoreCard key={g.id} g={g} tracked={trackedIn(g, byTeam)} tag={tagFor(g)} />
                 ))}
               </div>
             </section>
@@ -250,6 +304,68 @@ function DateStrip({ day, today, onPick, playDays }: { day: Date; today: Date; o
         <button className="btn small ghost date-today" onClick={() => onPick(today)}>
           Today
         </button>
+      )}
+    </div>
+  );
+}
+
+/** College conference picker (like the Tracker's filter): conferences playing that day look live; the rest are greyed and jump to their next game day. */
+function ConferenceFilter({
+  value,
+  options,
+  ranked,
+  onPick,
+  busy,
+}: {
+  value: string;
+  options: { id: string; short: string; name: string; n: number }[];
+  ranked: number;
+  onPick: (key: string, n: number) => void;
+  busy: boolean;
+}) {
+  const [open, setOpen] = useState(false);
+  const label = !value ? "All conferences" : value === "top25" ? "Top 25" : (options.find((o) => o.id === value)?.short ?? "Conference");
+  const pick = (key: string, n: number) => {
+    setOpen(false);
+    onPick(key, n);
+  };
+  const sorted = [...options].sort((a, b) => Number(b.n > 0) - Number(a.n > 0) || a.short.localeCompare(b.short));
+  return (
+    <div className={`filter-bar ${open ? "open" : ""}`}>
+      <div className="filter-toggle-row">
+        <button className={`filter-toggle ${value || open ? "on" : ""}`} aria-expanded={open} onClick={() => setOpen((v) => !v)}>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden>
+            <path d="M4 6h16M7 12h10M10 18h4" />
+          </svg>
+          {label}
+          <span className="filter-chev" aria-hidden>
+            ›
+          </span>
+        </button>
+        {busy && <span className="muted small">Finding the next game…</span>}
+        {value && (
+          <button className="link small" onClick={() => pick("", 1)}>
+            Clear
+          </button>
+        )}
+      </div>
+      {open && (
+        <div className="filter-panel">
+          <p className="muted small">Greyed out: no games this day. Pick one to jump to its next game day.</p>
+          <div className="conf-chips">
+            <button className={`chip ${!value ? "active" : ""}`} onClick={() => pick("", 1)}>
+              All (games this day)
+            </button>
+            <button className={`chip ${value === "top25" ? "active" : ""} ${ranked ? "" : "idle"}`} onClick={() => pick("top25", ranked)}>
+              Top 25 {ranked > 0 && <span className="chip-count">{ranked}</span>}
+            </button>
+            {sorted.map((o) => (
+              <button key={o.id} title={o.name} className={`chip ${value === o.id ? "active" : ""} ${o.n ? "" : "idle"}`} onClick={() => pick(o.id, o.n)}>
+                {o.short} {o.n > 0 && <span className="chip-count">{o.n}</span>}
+              </button>
+            ))}
+          </div>
+        </div>
       )}
     </div>
   );

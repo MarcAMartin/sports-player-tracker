@@ -66,7 +66,10 @@ function TeamHeader({ d }: { d: TeamSchedule }) {
       <div className="team-head-top">
         <TeamLogo src={d.team.logo} alt="" size={72} />
         <div>
-          <h1>{d.team.name}</h1>
+          <h1>
+            {d.team.rank ? <span className="muted">{d.team.rank} </span> : null}
+            {d.team.name}
+          </h1>
           <p className="muted">{[d.record, d.standing].filter(Boolean).join(" · ")}</p>
           {d.season && <p className="dim small">{d.season} season</p>}
         </div>
@@ -130,7 +133,10 @@ function Schedule({ league, d }: { league: string; d: TeamSchedule }) {
               <span className="dim small sched-date">{formatGameDate(g.date)}</span>
               <span className="muted small sched-ha">{g.home ? "vs" : "@"}</span>
               <TeamLogo src={g.opponent.logo} alt="" size={22} />
-              <strong className="sched-opp">{g.opponent.abbreviation ?? g.opponent.name}</strong>
+              <strong className="sched-opp">
+                {g.opponent.rank ? <small className="dim">{g.opponent.rank} </small> : null}
+                {g.opponent.abbreviation ?? g.opponent.name}
+              </strong>
               {g.state === "post" ? (
                 <span className="sched-result">
                   <b className={g.result === "W" ? "win" : g.result === "L" ? "loss" : "muted"}>

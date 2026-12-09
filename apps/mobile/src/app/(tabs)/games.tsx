@@ -1,11 +1,12 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Pressable, ScrollView, View, type ScrollViewInstance } from "react-native";
-import { LEAGUES, SPORT_EMOJI } from '@player-radar/shared';
+import { ActivityIndicator, Pressable, ScrollView, View, type ScrollViewInstance } from "react-native";
+import { LEAGUES, SPORT_EMOJI, type ScoreboardGame } from '@player-radar/shared';
 import { useAsync, useWatchlist } from '@player-radar/shared/react';
 import { InjuryStrip } from '@/components/injury-strip';
 import { ScoreCard, sortGames, trackedByTeam, trackedIn } from '@/components/score-card';
 import { Screen } from '@/components/screen';
-import { Button, Chip, Empty, ErrorState, LiveDot, Row, SectionTitle, T } from '@/components/ui';
+import { Button, Chip, Empty, ErrorState, LiveDot, Row, s, SectionTitle, T } from '@/components/ui';
+import { FilterIcon } from '@/components/icons';
 import { LogoLoader } from '@/components/logo-loader';
 import { RefreshNote } from '@/components/refresh-note';
 import { api } from '@/lib/api';
@@ -86,7 +87,60 @@ export default function Games() {
   }, [league, board.data, days, date, today, counts, soon]);
 
   const byTeam = useMemo(() => trackedByTeam(entries), [entries]);
-  const shown = games.filter((g) => !league || g.league === league);
+  // College: conference names (from the standings) tag each card, and a picked college league filters by conference or the Top 25.
+  const colleges = useMemo(() => [...new Set(games.filter((g) => g.league.includes('college') && (!league || g.league === league)).map((g) => g.league))].sort().join(','), [games, league]);
+  const confTables = useAsync(
+    () => (colleges ? Promise.all(colleges.split(',').map((k) => api.standings(k).then((d) => [k, d.conferences ?? []] as const).catch(() => [k, []] as const))) : Promise.resolve([])),
+    [colleges],
+    { keepPrevious: true },
+  );
+  const confName = useMemo(() => {
+    const m = new Map<string, string>();
+    for (const [k, list] of confTables.data ?? []) for (const cf of list) m.set(`${k}:${cf.id}`, cf.short);
+    return m;
+  }, [confTables.data]);
+  const tagFor = (g: ScoreboardGame) => {
+    if (!g.league.includes('college')) return undefined;
+    const names = [...new Set(g.competitors.map((t) => (t.conferenceId ? confName.get(`${g.league}:${t.conferenceId}`) : undefined)).filter(Boolean))];
+    return names.length ? names.join(' vs ') : undefined;
+  };
+  const [conf, setConf] = useState<{ league: string; key: string }>({ league: '', key: '' });
+  const confKey = conf.league === league ? conf.key : '';
+  const confMatch = (g: ScoreboardGame) =>
+    !confKey || g.competitors.some((t) => (confKey === 'top25' ? !!t.rank && t.rank <= 25 : t.conferenceId === confKey));
+  const leagueGames = games.filter((g) => !league || g.league === league);
+  // Every conference, with how many games it has on the picked day (0 = greyed; picking it jumps to its next game day).
+  const confList = useMemo(() => {
+    if (!league.includes('college')) return [];
+    const list = (confTables.data ?? []).find(([k]) => k === league)?.[1] ?? [];
+    const count = (id: string) => leagueGames.filter((g) => g.competitors.some((t) => t.conferenceId === id)).length;
+    return list.map((cf) => ({ ...cf, n: count(cf.id) }));
+  }, [league, confTables.data, leagueGames]);
+  const rankedCount = leagueGames.filter((g) => g.competitors.some((t) => !!t.rank && t.rank <= 25)).length;
+  const [jumping, setJumping] = useState(false);
+  const pickConf = async (key: string, n: number) => {
+    setConf({ league, key });
+    if (!key || n > 0) return;
+    // Nothing that day: go to the next day this conference (or a ranked team) plays, looking two months ahead.
+    setJumping(true);
+    try {
+      const m0 = `${day.getFullYear()}${String(day.getMonth() + 1).padStart(2, '0')}`;
+      const n1 = new Date(day.getFullYear(), day.getMonth() + 1, 1);
+      const m1 = `${n1.getFullYear()}${String(n1.getMonth() + 1).padStart(2, '0')}`;
+      const lists = await Promise.all([m0, m1].map((m) => api.leagueMonth(league, m).catch(() => [] as ScoreboardGame[])));
+      const after = ymd(addDays(day, 1));
+      const next = lists
+        .flat()
+        .filter((g) => g.competitors.some((t) => (key === 'top25' ? !!t.rank && t.rank <= 25 : t.conferenceId === key)))
+        .map((g) => ymd(new Date(g.date)))
+        .filter((d) => d >= after)
+        .sort()[0];
+      if (next) setDay(parseYmd(next));
+    } finally {
+      setJumping(false);
+    }
+  };
+  const shown = leagueGames.filter(confMatch);
   const groups = ORDERED.map((l) => ({ league: l, games: sortGames(shown.filter((g) => g.league === l.key)) })).filter((x) => x.games.length);
   const liveCount = shown.filter((g) => g.state === 'in').length;
   const leagueKeys = groups.map((x) => x.league.key).join(',');
@@ -123,6 +177,16 @@ export default function Games() {
           );
         })}
       </ScrollView>
+
+      {league.includes('college') && confList.length ? (
+        <ConferenceFilter
+          value={confKey}
+          options={confList}
+          ranked={rankedCount}
+          onPick={pickConf}
+          busy={jumping}
+        />
+      ) : null}
 
       {board.error && !board.data ? (
         <ErrorState error={board.error} onRetry={board.reload} />
@@ -171,7 +235,7 @@ export default function Games() {
               </Row>
               <InjuryStrip items={(injuries.data ?? []).filter((n) => n.league === l.key)} />
               {list.map((g) => (
-                <ScoreCard key={g.id} g={g} tracked={trackedIn(g, byTeam)} />
+                <ScoreCard key={g.id} g={g} tracked={trackedIn(g, byTeam)} tag={tagFor(g)} />
               ))}
             </View>
           ))}
@@ -229,5 +293,78 @@ function DateStrip({ day, today, onPick, playDays }: { day: Date; today: Date; o
       </ScrollView>
       {!isToday && <Button title="Today" size="sm" kind="ghost" onPress={() => onPick(today)} />}
     </Row>
+  );
+}
+
+/** College conference picker (like the Tracker's filter): conferences playing that day look live; the rest are greyed and jump to their next game day. */
+function ConferenceFilter({
+  value,
+  options,
+  ranked,
+  onPick,
+  busy,
+}: {
+  value: string;
+  options: { id: string; short: string; name: string; n: number }[];
+  ranked: number;
+  onPick: (key: string, n: number) => void;
+  busy: boolean;
+}) {
+  const [open, setOpen] = useState(false);
+  const label = !value ? 'All conferences' : value === 'top25' ? 'Top 25' : (options.find((o) => o.id === value)?.short ?? 'Conference');
+  const active = !!value;
+  const pick = (key: string, n: number) => {
+    setOpen(false);
+    onPick(key, n);
+  };
+  const sorted = [...options].sort((a, b) => Number(b.n > 0) - Number(a.n > 0) || a.short.localeCompare(b.short));
+  return (
+    <View style={{ gap: 10 }}>
+      <Row gap={10}>
+        <Pressable
+          onPress={() => setOpen((v) => !v)}
+          accessibilityRole="button"
+          accessibilityLabel="Filter by conference"
+          accessibilityState={{ expanded: open }}
+          style={({ pressed }) => [
+            { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 14, paddingVertical: 8, borderRadius: 99, borderWidth: 1, borderColor: active || open ? c.accent : c.border, backgroundColor: active ? c.accentSoft : c.surface },
+            pressed && { opacity: 0.7 },
+          ]}
+        >
+          <FilterIcon color={active || open ? c.accent : c.textMuted} />
+          <T size="sm" bold tone={active || open ? 'accent' : 'muted'}>
+            {label}
+          </T>
+          <T size="sm" bold tone="muted" style={{ transform: [{ rotate: open ? '90deg' : '0deg' }] }}>
+            ›
+          </T>
+        </Pressable>
+        {busy ? <ActivityIndicator size="small" color={c.textMuted} /> : null}
+        <View style={{ flex: 1 }} />
+        {active ? (
+          <Pressable onPress={() => pick('', 1)} hitSlop={8} accessibilityRole="button">
+            <T size="sm" bold tone="accent">
+              Clear
+            </T>
+          </Pressable>
+        ) : null}
+      </Row>
+      {open ? (
+        <View style={[s.card, { gap: 8 }]}>
+          <T size="xs" tone="muted">
+            Greyed out: no games this day. Pick one to jump to its next game day.
+          </T>
+          <ScrollView style={{ maxHeight: 300 }} nestedScrollEnabled showsVerticalScrollIndicator>
+          <Row gap={6} style={{ flexWrap: 'wrap' }}>
+            <Chip label="All (games this day)" active={!value} onPress={() => pick('', 1)} />
+            <Chip label="Top 25" count={ranked} active={value === 'top25'} dim={!ranked} onPress={() => pick('top25', ranked)} />
+            {sorted.map((o) => (
+              <Chip key={o.id} label={o.short} count={o.n} active={value === o.id} dim={!o.n} onPress={() => pick(o.id, o.n)} />
+            ))}
+          </Row>
+          </ScrollView>
+        </View>
+      ) : null}
+    </View>
   );
 }

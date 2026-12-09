@@ -353,7 +353,10 @@ function TeamSide({
       <Link href={teamHref(league, t.team.id)} className="sb-team-link" title={`${t.team.name} team page`}>
         <TeamLogo src={t.team.logo} alt="" size={52} />
         <div className="sb-team-text">
-          <strong>{t.team.abbreviation}</strong>
+          <strong>
+            {t.team.rank ? <small className="dim">{t.team.rank} </small> : null}
+            {t.team.abbreviation}
+          </strong>
           <span className="muted small">{t.record ?? t.team.name}</span>
         </div>
       </Link>
