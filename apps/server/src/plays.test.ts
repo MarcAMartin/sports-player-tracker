@@ -19,7 +19,15 @@ const summary = (state: string) => ({
     },
   ],
   drives: {
-    previous: [{ plays: [{ id: '387', participants: [{ athlete: { id: '44' } }, { athlete: { id: '44' } }] }] }],
+    previous: [
+      {
+        description: '2 plays, 63 yards, 0:51',
+        plays: [
+          { id: '386', period: { number: 1 }, clock: { displayValue: '10:04' }, text: 'J.Goff pass short right to A.St. Brown for 25 yards.' },
+          { id: '387', period: { number: 1 }, clock: { displayValue: '9:13' }, text: ' J.Goff pass deep left to I.TeSlaa for 38 yards, TOUCHDOWN.', participants: [{ athlete: { id: '44' } }, { athlete: { id: '44' } }] },
+        ],
+      },
+    ],
     current: {
       description: '3 plays, 5 yards, 1:34',
       team: { id: '1' },
@@ -31,7 +39,24 @@ const summary = (state: string) => ({
 test('scoring plays and the live football situation come out of a summary', () => {
   const g = toBoxScore(summary('in'), 'football', 'nfl', '1');
   assert.deepEqual(g.scoringPlays, [
-    { id: '387', period: 1, clock: '9:13', teamId: '8', type: 'TD', text: 'Isaac TeSlaa 38 Yd pass from Jared Goff (Jake Bates Kick)', awayScore: 7, homeScore: 0, athleteIds: ['44'] },
+    {
+      id: '387',
+      period: 1,
+      clock: '9:13',
+      teamId: '8',
+      type: 'TD',
+      text: 'Isaac TeSlaa 38 Yd pass from Jared Goff (Jake Bates Kick)',
+      awayScore: 7,
+      homeScore: 0,
+      athleteIds: ['44'],
+      drive: {
+        summary: '2 plays, 63 yards, 0:51',
+        plays: [
+          { id: '386', period: 1, clock: '10:04', text: 'J.Goff pass short right to A.St. Brown for 25 yards.' },
+          { id: '387', period: 1, clock: '9:13', text: 'J.Goff pass deep left to I.TeSlaa for 38 yards, TOUCHDOWN.' },
+        ],
+      },
+    },
   ]);
   assert.equal(g.situation?.downDistanceText, '1st & 10 at DET 10');
   assert.equal(g.situation?.possession, '8');
@@ -50,4 +75,12 @@ test('a player matches a score by id or by name in the text', () => {
 test('no situation once the game is over, and no plays before it starts', () => {
   assert.equal(toBoxScore(summary('post'), 'football', 'nfl', '1').situation, undefined);
   assert.equal(toBoxScore(summary('pre'), 'football', 'nfl', '1').scoringPlays, undefined);
+});
+
+test('a score whose drive has no play text or summary gets no drive', () => {
+  const sm = summary('post');
+  sm.drives.previous = [{ plays: [{ id: '387', participants: [{ athlete: { id: '44' } }] }] }] as never;
+  const play = toBoxScore(sm, 'football', 'nfl', '1').scoringPlays![0];
+  assert.equal(play.drive, undefined);
+  assert.deepEqual(play.athleteIds, ['44']);
 });

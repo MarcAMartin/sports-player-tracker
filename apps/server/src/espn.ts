@@ -996,6 +996,8 @@ export function toScoringPlays(summary: Json): ScoringPlay[] | undefined {
         .filter((pl) => clean(pl.text))
         .map((pl) => ({ id: String(pl.id), period: Number(pl.period?.number) || 0, clock: pl.clock?.displayValue || undefined, text: clean(pl.text) })),
     };
+    // Nothing to show (no play text, no summary): leave the score without a drive.
+    if (!drive.plays.length && !drive.summary) continue;
     for (const pl of dp) if (pl.id != null) driveOf.set(String(pl.id), drive);
   }
   return list.map((x) => ({
