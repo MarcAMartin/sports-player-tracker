@@ -280,8 +280,8 @@ function ScheduleRow({ g, sport, first }: { g: ScoreboardGame; sport: string; fi
         <T size="sm" bold numberOfLines={1}>
           {t.abbreviation ?? t.shortName}
         </T>
-        {/* Upcoming / live: today's record. Final: the record that game left them with, after the score. */}
-        {t.record && g.state !== 'post' ? (
+        {/* Final games: the record that game left them with. */}
+        {t.record ? (
           <T size="xs" tone="dim">
             {t.record}
           </T>
@@ -290,11 +290,6 @@ function ScheduleRow({ g, sport, first }: { g: ScoreboardGame; sport: string; fi
         {g.state !== 'pre' ? (
           <T size="sm" bold>
             {t.score}
-          </T>
-        ) : null}
-        {g.state === 'post' && t.record ? (
-          <T size="xs" tone="dim" style={{ minWidth: 40, textAlign: 'right' }}>
-            {t.record}
           </T>
         ) : null}
       </Row>
@@ -309,7 +304,7 @@ function ScheduleRow({ g, sport, first }: { g: ScoreboardGame; sport: string; fi
           {side(away)}
           {side(home)}
         </View>
-        <View style={{ width: 92, alignItems: 'flex-end' }}>
+        <View style={{ minWidth: 48, maxWidth: 96, alignItems: 'flex-end' }}>
           <Row gap={4}>
             {g.state === 'in' && <LiveDot size={6} />}
             <T size="xs" tone={g.state === 'in' ? 'loss' : 'muted'} numberOfLines={1}>

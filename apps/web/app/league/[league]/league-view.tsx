@@ -230,11 +230,10 @@ function ScheduleRow({ g, sport }: { g: ScoreboardGame; sport: string }) {
       <span className={`lg-team ${g.state === "post" && t.winner === false ? "lost" : ""}`}>
         <TeamLogo src={t.logo} alt="" size={20} />
         <strong>{t.name ?? t.abbreviation}</strong>
-        {/* Upcoming / live: today's record. Final: the record that game left them with, after the score. */}
-        {t.record && g.state !== "post" && <small className="dim">{t.record}</small>}
+        {/* Final games: the record that game left them with. */}
+        {t.record && <small className="dim">{t.record}</small>}
         <span className="lg-fill" />
         {g.state !== "pre" && <b>{t.score}</b>}
-        {t.record && g.state === "post" && <small className="dim lg-rec">{t.record}</small>}
       </span>
     );
   return (

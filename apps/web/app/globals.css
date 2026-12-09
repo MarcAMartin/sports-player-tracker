@@ -1201,7 +1201,7 @@ body { -webkit-tap-highlight-color: transparent; }
 .lg-team { display: flex; align-items: center; gap: 8px; }
 .lg-team strong { flex: 1; }
 .lg-team.lost { opacity: 0.55; }
-.lg-when { width: 140px; text-align: right; display: flex; flex-direction: column; gap: 2px; font-size: 0.8rem; }
+.lg-when { min-width: 56px; max-width: 140px; text-align: right; display: flex; flex-direction: column; gap: 2px; font-size: 0.8rem; }
 .lg-note { font-size: 0.75rem; }
 .st-group { margin: 0 0 8px; font-size: 1rem; }
 .st-scroll { overflow-x: auto; }
