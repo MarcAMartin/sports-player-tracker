@@ -249,7 +249,7 @@ function HeroCopy({ compact }: { compact?: boolean }) {
     <div className={`hero-copy ${compact ? "compact" : ""}`}>
       {!compact && (
         <div className="hero-brand">
-          <HeroMark height={64} />
+          <HeroMark />
           <span>
             <strong>My StatLine</strong>
             <em>Modern Sports Player Tracker</em>

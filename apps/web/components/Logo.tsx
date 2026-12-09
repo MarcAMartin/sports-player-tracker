@@ -71,15 +71,48 @@ const HERO_LINE = "M391 1366L752 1009L1026 1201L1563 655";
 
 /**
  * The brand page's logo: the bare stat line and dot (no app-icon tile), drawn like the loading
- * indicator: the dot climbs the line, red turning green, the line filling in behind it, then it
- * holds for a few seconds before playing again.
+ * indicator: the dot climbs the line, red turning green, the line filling in behind it. When the dot
+ * reaches the top the two stadium lights blink on and light up the line, hold, then fade before the
+ * next climb.
  */
-export function HeroMark({ height = 64 }: { height?: number }) {
+export function HeroMark({ height = 76 }: { height?: number }) {
   const ease = "0.65 0 0.35 1;0 0 1 1";
   const dur = "5s";
   const keys = "0;0.32;1"; // climb in the first 1.6 s, then hold
+  // Off while climbing, a quick flicker as the dot lands, on until near the end, then off for the next climb.
+  const lights = { values: "0;0;1;0.15;1;0.35;1;1;0;0", keyTimes: "0;0.32;0.34;0.37;0.4;0.43;0.47;0.92;0.98;1" };
+  const vb = { x: 196, y: 210, w: 1663, h: 1351 };
   return (
-    <svg className="hero-mark" height={height} width={(height * 1663) / 1203} viewBox="196 358 1663 1203" role="img" aria-label="StatLine">
+    <svg className="hero-mark" height={height} width={(height * vb.w) / vb.h} viewBox={`${vb.x} ${vb.y} ${vb.w} ${vb.h}`} role="img" aria-label="StatLine">
+      <defs>
+        <linearGradient id="hero-beam" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stopColor="currentColor" stopOpacity="0.28" />
+          <stop offset="0.85" stopColor="currentColor" stopOpacity="0" />
+        </linearGradient>
+        <clipPath id="hero-clip">
+          <rect x={vb.x} y={vb.y} width={vb.w} height={vb.h} />
+        </clipPath>
+      </defs>
+      <g className="hero-mark-lights" clipPath="url(#hero-clip)" opacity="0">
+        <animate attributeName="opacity" values={lights.values} keyTimes={lights.keyTimes} dur={dur} repeatCount="indefinite" />
+        <path d="M383 402H587L1364 2000H21Z" fill="url(#hero-beam)" />
+        <path d="M1413 402H1617L1988 2000H632Z" fill="url(#hero-beam)" opacity="0.7" />
+      </g>
+      <g className="hero-mark-housings">
+        <rect x="367" y="250" width="234" height="152" rx="26" />
+        <rect x="1398" y="250" width="234" height="152" rx="26" />
+      </g>
+      <g className="hero-mark-lights" opacity="0">
+        <animate attributeName="opacity" values={lights.values} keyTimes={lights.keyTimes} dur={dur} repeatCount="indefinite" />
+        <g fill="#FFF6DF">
+          {[414, 484, 555, 1446, 1516, 1586].map((cx) => (
+            <g key={cx}>
+              <circle cx={cx} cy="293" r="22" />
+              <circle cx={cx} cy="359" r="22" />
+            </g>
+          ))}
+        </g>
+      </g>
       <path d={HERO_LINE} className="hero-mark-track" />
       <path d={HERO_LINE} className="hero-mark-line" pathLength={100} strokeDasharray="100 100">
         <animate attributeName="stroke-dashoffset" values="100;0;0" keyTimes={keys} calcMode="spline" keySplines={ease} dur={dur} repeatCount="indefinite" />
