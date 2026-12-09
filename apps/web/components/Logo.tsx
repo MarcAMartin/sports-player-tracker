@@ -66,3 +66,28 @@ export function LogoMark({ size = 18 }: { size?: number }) {
     </svg>
   );
 }
+
+const HERO_LINE = "M391 1366L752 1009L1026 1201L1563 655";
+
+/**
+ * The brand page's logo: the bare stat line and dot (no app-icon tile), drawn like the loading
+ * indicator: the dot climbs the line, red turning green, the line filling in behind it, then it
+ * holds for a few seconds before playing again.
+ */
+export function HeroMark({ height = 64 }: { height?: number }) {
+  const ease = "0.65 0 0.35 1;0 0 1 1";
+  const dur = "5s";
+  const keys = "0;0.32;1"; // climb in the first 1.6 s, then hold
+  return (
+    <svg className="hero-mark" height={height} width={(height * 1663) / 1203} viewBox="196 358 1663 1203" role="img" aria-label="StatLine">
+      <path d={HERO_LINE} className="hero-mark-track" />
+      <path d={HERO_LINE} className="hero-mark-line" pathLength={100} strokeDasharray="100 100">
+        <animate attributeName="stroke-dashoffset" values="100;0;0" keyTimes={keys} calcMode="spline" keySplines={ease} dur={dur} repeatCount="indefinite" />
+      </path>
+      <circle r="187">
+        <animateMotion path={HERO_LINE} keyPoints="0;1;1" keyTimes={keys} calcMode="spline" keySplines={ease} dur={dur} repeatCount="indefinite" />
+        <animate attributeName="fill" values="#FF4D4D;#F5B93B;#34D399;#34D399" keyTimes="0;0.16;0.32;1" dur={dur} repeatCount="indefinite" />
+      </circle>
+    </svg>
+  );
+}

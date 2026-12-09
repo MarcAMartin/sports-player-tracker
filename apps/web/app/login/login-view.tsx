@@ -5,7 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import type { AuthChallenge } from "@player-radar/shared";
 import { useAuth } from "@player-radar/shared/react";
 import { DemoReel } from "@/components/DemoReel";
-import { Logo } from "@/components/Logo";
+import { HeroMark, Logo } from "@/components/Logo";
 import { api } from "@/lib/api";
 
 type Mode = "signin" | "signup" | "forgot";
@@ -249,9 +249,7 @@ function HeroCopy({ compact }: { compact?: boolean }) {
     <div className={`hero-copy ${compact ? "compact" : ""}`}>
       {!compact && (
         <div className="hero-brand">
-          <span className="hero-logo">
-            <Logo size={64} />
-          </span>
+          <HeroMark height={64} />
           <span>
             <strong>My StatLine</strong>
             <em>Modern Sports Player Tracker</em>

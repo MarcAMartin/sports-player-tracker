@@ -683,6 +683,9 @@ body { -webkit-tap-highlight-color: transparent; }
 .hero-brand { display: flex; align-items: center; gap: 16px; }
 .hero-logo { display: flex; border-radius: 16px; border: 1px solid color-mix(in srgb, var(--accent) 35%, transparent); }
 .hero-logo svg { display: block; }
+.hero-mark { display: block; flex-shrink: 0; overflow: visible; }
+.hero-mark path { fill: none; stroke: var(--text); stroke-width: 170; stroke-linecap: round; stroke-linejoin: round; }
+.hero-mark .hero-mark-track { opacity: 0.18; }
 .hero-brand strong { display: block; font-size: 1.9rem; font-weight: 700; letter-spacing: -0.03em; line-height: 1.05; }
 .hero-brand em { display: block; font-style: normal; color: var(--accent); font-weight: 600; font-size: 1rem; margin-top: 4px; }
 /* Sized from the column width so "Your players. Every stat." spans exactly the text below it. */
