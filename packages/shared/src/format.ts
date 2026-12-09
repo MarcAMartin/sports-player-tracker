@@ -172,7 +172,7 @@ export function bettingLine(
 }
 
 /**
- * Years in the league from ESPN's "4th Season" / "Rookie" (the current season counts): "4 years", "Rookie".
+ * Years in the league from ESPN's "4th Season" / "Rookie" (the current season counts): "4th year", "Rookie".
  * College class years ("Senior") come back as-is.
  */
 export function experienceLabel(experience?: string): string | undefined {
@@ -180,5 +180,7 @@ export function experienceLabel(experience?: string): string | undefined {
   if (/rookie/i.test(experience)) return 'Rookie';
   const n = Number(experience.match(/^(\d+)/)?.[1]);
   if (!n) return experience;
-  return n === 1 ? 'Rookie' : `${n} years`;
+  if (n === 1) return 'Rookie';
+  const suffix = n % 100 >= 11 && n % 100 <= 13 ? 'th' : ({ 1: 'st', 2: 'nd', 3: 'rd' } as Record<number, string>)[n % 10] ?? 'th';
+  return `${n}${suffix} year`;
 }
