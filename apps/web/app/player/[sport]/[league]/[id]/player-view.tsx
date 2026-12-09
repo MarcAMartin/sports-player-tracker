@@ -7,6 +7,7 @@ import { Avatar, TeamLogo } from "@/components/Avatar";
 import { FollowButton } from "@/components/FollowButton";
 import { FieldSituation, ScoringPlays } from "@/components/GameFlow";
 import { PlayerGames } from "@/components/PlayerGames";
+import { PlayerInsight } from "@/components/PlayerInsight";
 import { InjuryBanner } from "@/components/InjuryBanner";
 import { LeaderboardDialog } from "@/components/Leaderboard";
 import { RadarChart } from "@/components/RadarChart";
@@ -104,6 +105,8 @@ export function PlayerView() {
           </div>
         </section>
       )}
+
+      <PlayerInsight player={p} />
 
       {board?.key === pageKey && <LeaderboardDialog player={p} stat={board.stat} onClose={() => setBoard(null)} />}
 

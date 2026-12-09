@@ -287,3 +287,13 @@ export function warmTrending(everyMs = FRESH_MS): () => void {
     clearInterval(timer);
   };
 }
+
+/**
+ * A player's place on their league's Trending list this week, only if that list is already built
+ * (never starts the ESPN fan-out, so callers like the player insight stay fast).
+ */
+export function trendingRankIfBuilt(league: string, playerId: string): { rank: number; score: number } | undefined {
+  const players = built.get(league)?.value.players;
+  const i = players?.findIndex((p) => p.player.id === playerId) ?? -1;
+  return players && i >= 0 && i < 25 ? { rank: i + 1, score: players[i].score } : undefined;
+}

@@ -1229,3 +1229,14 @@ body { -webkit-tap-highlight-color: transparent; }
 .conf-chips .chip { cursor: pointer; }
 .player-exp { font-weight: 500; font-size: 0.9rem; white-space: nowrap; }
 .sk-block { height: 120px; padding: 0; }
+
+/* ---------- StatLine Player Insight */
+.insight summary { display: flex; align-items: center; gap: 10px; cursor: pointer; list-style: none; }
+.insight summary::-webkit-details-marker { display: none; }
+.insight summary .section-title { margin: 0; flex: 1; }
+.insight-trend { display: inline-flex; align-items: center; gap: 5px; padding: 3px 10px; border-radius: 999px; font-size: 0.78rem; font-weight: 700; color: var(--muted); background: var(--tint); border: 1px solid var(--border); }
+.insight-trend.up { color: var(--win); background: color-mix(in srgb, var(--win) 14%, transparent); border-color: color-mix(in srgb, var(--win) 35%, transparent); }
+.insight-trend.down { color: var(--loss); background: color-mix(in srgb, var(--loss) 14%, transparent); border-color: color-mix(in srgb, var(--loss) 35%, transparent); }
+.insight-chevron { color: var(--muted); font-size: 1.2rem; transition: transform 0.15s; }
+.insight[open] .insight-chevron { transform: rotate(90deg); }
+.insight-text { margin: 12px 0 0; line-height: 1.55; }

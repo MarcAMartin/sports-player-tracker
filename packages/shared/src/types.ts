@@ -642,3 +642,13 @@ export interface TrendingBoard {
   updated: string;
   players: TrendingPlayer[];
 }
+
+/** "StatLine Player Insight": a short read on where a player is headed (`api.insight`). */
+export interface PlayerInsight {
+  trend: 'up' | 'down' | 'steady';
+  /** "Trending up", "Cooling off", "Holding steady" */
+  label: string;
+  /** A few plain sentences: form, profile, buzz (and draft outlook for college players). */
+  text: string;
+  updated: string;
+}

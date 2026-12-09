@@ -9,6 +9,7 @@ import { Avatar, TeamLogo } from '@/components/avatar';
 import { BetLine } from '@/components/bet-line';
 import { FollowButton } from '@/components/follow-button';
 import { FieldSituation, ScoringPlays } from '@/components/game-flow';
+import { PlayerInsight } from '@/components/player-insight';
 import { RadarChart } from '@/components/radar-chart';
 import { Screen } from '@/components/screen';
 import { Table } from '@/components/table';
@@ -129,6 +130,8 @@ export default function PlayerScreen() {
             </View>
           </View>
         )}
+
+        <PlayerInsight player={p} />
 
         {buildRadar(p.stats) && (
           <View style={s.card}>

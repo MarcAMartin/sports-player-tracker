@@ -7,6 +7,7 @@ import { createAuth, reviewAccountFromEnv, type ReviewAccount } from './auth';
 import { HttpError } from './errors';
 import { UpstreamError, getBoxScore, getGameLog, getPlayer, getRoster, getGameLines, getGamesInWindow, getGameDays, getLeaders, withLeaders, getInjuries, getScoreboard, getTeams, getTeamSchedule, getUpcomingGames, searchPlayers } from './espn';
 import { createMailer, type Mailer } from './mailer';
+import { getInsight } from './insight';
 import { getTeamTrending, getTrending } from './trending';
 import { getBrackets, getLeagueMonth, getStandings } from './league';
 import { createFileStorage, type Storage } from './storage';
@@ -259,6 +260,13 @@ export function createApp({ dataDir, storage = createFileStorage(dataDir), corsO
     const { sport, league, id } = req.params;
     res.set('Cache-Control', 'public, max-age=60');
     res.json(await getGameLog(sport, league, id));
+  });
+
+  // StatLine Player Insight: form, profile and buzz in a short paragraph.
+  app.get('/api/players/:sport/:league/:id/insight', async (req, res) => {
+    const { sport, league, id } = req.params;
+    res.set('Cache-Control', 'public, max-age=600');
+    res.json(await getInsight(sport, league, id));
   });
 
   // The league's top 25 for one stat tile on a player card, plus that player when they rank lower.

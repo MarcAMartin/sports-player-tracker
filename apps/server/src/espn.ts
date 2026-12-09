@@ -41,7 +41,7 @@ import { HttpError } from './errors';
 import { TtlCache } from './cache';
 
 export const SITE = 'https://site.api.espn.com/apis/site/v2/sports';
-const COMMON = 'https://site.web.api.espn.com/apis/common/v3';
+export const COMMON = 'https://site.web.api.espn.com/apis/common/v3';
 
 const MINUTE = 60_000;
 const cache = new TtlCache();
