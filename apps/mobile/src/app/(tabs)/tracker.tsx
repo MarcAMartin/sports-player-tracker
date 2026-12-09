@@ -97,7 +97,7 @@ export default function Tracker() {
       {feed.error && !feed.data ? (
         <ErrorState error={feed.error} onRetry={feed.reload} />
       ) : !ready || (feed.loading && !feed.data && entries.length > 0) ? (
-        <Spinner label="Loading your players" />
+        <Spinner label="Loading your players" shape="blocks" inScreen />
       ) : cards.length > 0 ? (
         <LeagueGroups
           items={cards}

@@ -1,8 +1,8 @@
 import { useEffect, useState, type ReactNode } from 'react';
-import { Animated, View, type DimensionValue, type ViewStyle } from 'react-native';
+import { Animated, useWindowDimensions, View, type DimensionValue, type ViewStyle } from 'react-native';
 
 /** Which page is loading: the placeholders follow that page's real layout. */
-export type SkeletonShape = 'game' | 'player' | 'list';
+export type SkeletonShape = 'game' | 'player' | 'list' | 'blocks';
 
 const BONE = 'rgba(203, 213, 225, 0.12)';
 const CARD = 'rgba(203, 213, 225, 0.05)';
@@ -141,6 +141,19 @@ function ListSkeleton() {
   );
 }
 
+/** When the page's cards vary (Player Watch, Games, Tracker): plain full-width blocks down the whole screen. */
+function BlocksSkeleton() {
+  const { height } = useWindowDimensions();
+  const count = Math.ceil(height / 130);
+  return (
+    <>
+      {Array.from({ length: count }, (_, i) => (
+        <View key={i} style={{ height: 120, borderRadius: 14, backgroundColor: CARD }} />
+      ))}
+    </>
+  );
+}
+
 /** Faint, see-through placeholders in the loading page's own layout, pulsing gently. */
 export function PageSkeleton({ shape }: { shape: SkeletonShape }) {
   const v = useState(() => new Animated.Value(0.45))[0];
@@ -156,7 +169,7 @@ export function PageSkeleton({ shape }: { shape: SkeletonShape }) {
   }, [v]);
   return (
     <Animated.View style={{ gap: 10, opacity: v }}>
-      {shape === 'game' ? <GameSkeleton /> : shape === 'player' ? <PlayerSkeleton /> : <ListSkeleton />}
+      {shape === 'game' ? <GameSkeleton /> : shape === 'player' ? <PlayerSkeleton /> : shape === 'blocks' ? <BlocksSkeleton /> : <ListSkeleton />}
     </Animated.View>
   );
 }

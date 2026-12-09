@@ -105,7 +105,7 @@ export default function PlayerWatch() {
       {timeline.error && !timeline.data ? (
         <ErrorState error={timeline.error} onRetry={timeline.reload} />
       ) : !ready || (timeline.loading && !timeline.data) ? (
-        <Spinner label="Loading your players" />
+        <Spinner label="Loading your players" shape="blocks" inScreen />
       ) : entries.length === 0 ? (
         <>
           <Empty title="Track a few players to fill this page">

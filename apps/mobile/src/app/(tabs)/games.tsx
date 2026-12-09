@@ -190,7 +190,7 @@ export default function Games() {
       {board.error && !board.data ? (
         <ErrorState error={board.error} onRetry={board.reload} />
       ) : board.loading && !board.data ? (
-        <Spinner label="Loading games" />
+        <Spinner label="Loading games" shape="blocks" inScreen />
       ) : groups.length === 0 ? (
         <Empty title={`No ${league ? `${LEAGUES.find((l) => l.key === league)?.short ?? ''} ` : ''}games ${isToday ? 'today' : 'this day'}`}>
           <T tone="muted" size="sm">

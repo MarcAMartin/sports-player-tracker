@@ -187,7 +187,18 @@ export function LiveBadge() {
 }
 
 /** A page loading: the logo animation with skeleton cards under it. `label` is read out by VoiceOver. */
-export function Spinner({ label = 'Loading', shape = 'list' }: { label?: string; shape?: SkeletonShape }) {
+export function Spinner({ label = 'Loading', shape = 'list', inScreen = false }: { label?: string; shape?: SkeletonShape; inScreen?: boolean }) {
+  // Inside a tab's scrolling Screen the area is only as tall as its content, so the logo measures where it sits on
+  // the phone and pads itself to the middle (and the Screen already gives the side padding).
+  if (inScreen)
+    return (
+      <View style={{ minHeight: '100%' }} accessibilityRole="progressbar" accessibilityLabel={label}>
+        <PageSkeleton shape={shape} />
+        <View pointerEvents="none" style={StyleSheet.absoluteFill}>
+          <LogoLoader size={LOADER_SIZE} />
+        </View>
+      </View>
+    );
   // The loading area runs from under the header to the bottom of the screen, so its height says where the
   // screen's middle is inside it (measuring the position on screen can come back 0 on the first layout).
   const { height: screen } = useWindowDimensions();
