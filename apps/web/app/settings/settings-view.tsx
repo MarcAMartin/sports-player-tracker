@@ -100,13 +100,13 @@ export function SettingsView() {
         <h2 className="section-title">Player Focus</h2>
         <p className="muted small">Keep StatLine about the players you track. Turn the Games tab off to hide every other game.</p>
         <p className="small">
-          <strong>Games tab</strong> <span className="muted">· every game by day, with scores, schedules and standings.</span>
+          <strong>Disable Games tab</strong> <span className="muted">· hides every game by day, with scores, schedules and standings.</span>
         </p>
-        <div className="seg theme-picker" role="group" aria-label="Games tab">
-          <button type="button" className={hideGames ? "active" : ""} aria-pressed={hideGames} onClick={() => setFoldOpen(HIDE_GAMES, true)}>
+        <div className="seg theme-picker" role="group" aria-label="Disable Games tab">
+          <button type="button" className={!hideGames ? "active" : ""} aria-pressed={!hideGames} onClick={() => setFoldOpen(HIDE_GAMES, false)}>
             Off
           </button>
-          <button type="button" className={!hideGames ? "active" : ""} aria-pressed={!hideGames} onClick={() => setFoldOpen(HIDE_GAMES, false)}>
+          <button type="button" className={hideGames ? "active" : ""} aria-pressed={hideGames} onClick={() => setFoldOpen(HIDE_GAMES, true)}>
             On
           </button>
         </div>

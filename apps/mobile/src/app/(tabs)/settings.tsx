@@ -112,13 +112,13 @@ function TabSettings() {
       <Row style={{ justifyContent: 'space-between', gap: 12 }}>
         <View style={{ flex: 1, gap: 2 }}>
           <T size="sm" bold>
-            Games tab
+            Disable Games tab
           </T>
           <T size="xs" tone="muted">
-            Every game by day, with scores, schedules and standings.
+            Hides every game by day, with scores, schedules and standings.
           </T>
         </View>
-        <Switch value={on} onValueChange={(v) => setPref(GAMES_TAB_KEY, v ? 'on' : 'off')} trackColor={{ true: c.accent, false: c.sunken }} accessibilityLabel="Show the Games tab" />
+        <Switch value={!on} onValueChange={(v) => setPref(GAMES_TAB_KEY, v ? 'off' : 'on')} trackColor={{ true: c.accent, false: c.sunken }} accessibilityLabel="Disable the Games tab" />
       </Row>
     </Section>
   );
