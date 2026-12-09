@@ -516,6 +516,42 @@ export interface TrendingPlayer {
   news: number;
 }
 
+/** One game on a team's season schedule (`api.teamSchedule`). */
+export interface TeamScheduleGame {
+  eventId: string;
+  date: string;
+  /** False when the start time is still TBD. */
+  timeValid: boolean;
+  state: 'pre' | 'in' | 'post';
+  statusText?: string;
+  home: boolean;
+  opponent: TeamRef;
+  teamScore?: string;
+  oppScore?: string;
+  result?: 'W' | 'L' | 'T';
+  /** The team's record after this game. */
+  record?: string;
+  broadcast?: string;
+  /** e.g. "Regular Season", "Postseason". */
+  seasonType?: string;
+}
+
+/** A team's season: record, standing and every game. */
+export interface TeamSchedule {
+  team: TeamRef;
+  record?: string;
+  standing?: string;
+  /** e.g. "2026-27". */
+  season?: string;
+  games: TeamScheduleGame[];
+}
+
+/** One team's players ranked by the week's trend score (`api.teamTrending`). */
+export interface TeamTrending {
+  teamId: string;
+  players: TrendingPlayer[];
+}
+
 /** The week's top 25 trending players, for one league or all of them. */
 export interface TrendingBoard {
   /** League key, or undefined for all leagues. */

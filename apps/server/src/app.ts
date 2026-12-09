@@ -4,9 +4,9 @@ import { DEFAULT_NOTIFICATION_PREFS, LEAGUES, NOTIFICATION_TYPES, findLeague, ty
 import { createLiveActivityStore, type LiveActivityStore } from './live-activity';
 import { createAuth, reviewAccountFromEnv, type ReviewAccount } from './auth';
 import { HttpError } from './errors';
-import { UpstreamError, getBoxScore, getGameLog, getPlayer, getRoster, getGameLines, getGamesInWindow, getGameDays, getLeaders, withLeaders, getInjuries, getScoreboard, getTeams, getUpcomingGames, searchPlayers } from './espn';
+import { UpstreamError, getBoxScore, getGameLog, getPlayer, getRoster, getGameLines, getGamesInWindow, getGameDays, getLeaders, withLeaders, getInjuries, getScoreboard, getTeams, getTeamSchedule, getUpcomingGames, searchPlayers } from './espn';
 import { createMailer, type Mailer } from './mailer';
-import { getTrending } from './trending';
+import { getTeamTrending, getTrending } from './trending';
 import { createFileStorage, type Storage } from './storage';
 
 export interface AppOptions {
@@ -270,6 +270,19 @@ export function createApp({ dataDir, storage = createFileStorage(dataDir), corsO
     res.json(await getTrending(league));
   });
 
+  // Each team's players ranked by the week's trend score (for a game preview): /api/trending/teams?league=nba&teams=1,2
+  app.get('/api/trending/teams', async (req, res) => {
+    const league = String(req.query.league ?? '');
+    leagueOr404(league);
+    const teams = String(req.query.teams ?? '')
+      .split(',')
+      .map((x) => x.trim())
+      .filter((x) => /^\d+$/.test(x))
+      .slice(0, 2);
+    res.set('Cache-Control', 'public, max-age=300');
+    res.json(await getTeamTrending(league, teams));
+  });
+
   // The next 10 games for a player's (current) team, with betting lines where posted.
   app.get('/api/players/:sport/:league/:id/upcoming', async (req, res) => {
     const { sport, league, id } = req.params;
@@ -345,6 +358,12 @@ export function createApp({ dataDir, storage = createFileStorage(dataDir), corsO
   app.get('/api/leagues/:league/teams/:teamId/roster', async (req, res) => {
     const league = leagueOr404(req.params.league);
     res.json(await getRoster(league.sport, league.key, req.params.teamId));
+  });
+
+  app.get('/api/leagues/:league/teams/:teamId/schedule', async (req, res) => {
+    const league = leagueOr404(req.params.league);
+    res.set('Cache-Control', 'public, max-age=120');
+    res.json(await getTeamSchedule(league.sport, league.key, req.params.teamId));
   });
 
   // Guests keep their tracked list in the browser and send it here.

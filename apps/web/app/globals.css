@@ -1113,3 +1113,53 @@ body { -webkit-tap-highlight-color: transparent; }
 .live-now-pill:hover { background: rgba(255, 92, 122, 0.08); }
 
 .tracking-count { margin: 2px 0 8px; font-size: 13px; }
+
+/* ---------------------------------------------------------------- trending (game, preview, team) */
+.sq-list { list-style: none; margin: 0; padding: 0; }
+.sq-row { display: flex; align-items: center; gap: 10px; padding: 8px 4px; border-top: 1px solid var(--border); }
+.sq-row:first-child { border-top: 0; }
+.sq-row.mine { background: color-mix(in srgb, var(--accent) 12%, transparent); border-radius: 8px; }
+.sq-rank { width: 22px; text-align: center; font-weight: 700; color: var(--muted); font-variant-numeric: tabular-nums; }
+.sq-rank.top { color: var(--accent); }
+.sq-who { flex: 1; display: flex; align-items: center; gap: 10px; min-width: 0; color: inherit; }
+.sq-who:hover strong { color: var(--accent); }
+.sq-who > span { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.sq-who strong, .sq-who small { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sq-who strong { font-size: 0.92rem; }
+.sq-score { width: 64px; display: flex; flex-direction: column; align-items: flex-end; gap: 4px; font-variant-numeric: tabular-nums; }
+.sq-bar { width: 64px; height: 4px; border-radius: 2px; background: var(--border); overflow: hidden; }
+.sq-bar > span { display: block; height: 100%; border-radius: 2px; }
+.sq-foot { text-align: center; margin: 8px 0 0; }
+.sq-empty { text-align: center; }
+.trending .btn.ghost { width: 100%; margin-top: 8px; }
+
+/* ---------------------------------------------------------------- team links and team page */
+.sb-team-link, .preview-team-link { display: contents; color: inherit; }
+.sb-team-link:hover strong, .preview-team-link:hover strong { color: var(--accent); }
+.team-page { display: flex; flex-direction: column; gap: 14px; }
+.team-head { border-top: 3px solid var(--border); display: flex; flex-direction: column; gap: 14px; }
+.team-head-top { display: flex; align-items: center; gap: 16px; }
+.team-head h1 { margin: 0 0 2px; font-size: 1.6rem; }
+.team-head p { margin: 0; }
+.team-facts { display: flex; justify-content: space-around; text-align: center; }
+.team-facts div { display: flex; flex-direction: column; }
+.team-facts b { font-size: 1.1rem; font-variant-numeric: tabular-nums; }
+.team-form { display: flex; gap: 4px; justify-content: center; }
+.form-pip { width: 24px; height: 24px; border-radius: 6px; display: inline-flex; align-items: center; justify-content: center; font-size: 0.75rem; font-weight: 700; background: var(--border); color: var(--muted); }
+.form-pip.w { background: color-mix(in srgb, var(--win) 18%, transparent); color: var(--win); }
+.form-pip.l { background: color-mix(in srgb, var(--loss) 18%, transparent); color: var(--loss); }
+.team-stack { display: flex; flex-direction: column; gap: 14px; }
+.team-sched-head { display: flex; justify-content: space-between; align-items: baseline; }
+.sched-list { list-style: none; margin: 0; padding: 0; }
+.sched-list li + li { border-top: 1px solid var(--border); }
+.sched-row { display: flex; align-items: center; gap: 10px; padding: 9px 2px; color: inherit; }
+.sched-row:hover .sched-opp { color: var(--accent); }
+.sched-date { width: 84px; flex-shrink: 0; }
+.sched-ha { width: 18px; }
+.sched-opp { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sched-result { flex-shrink: 0; }
+.sched-result { display: inline-flex; align-items: baseline; gap: 10px; font-variant-numeric: tabular-nums; }
+.sched-result small { min-width: 40px; text-align: right; }
+.sched-result .win { color: var(--win); }
+.sched-result .loss { color: var(--loss); }
+.team-schedule .btn.ghost { width: 100%; margin-top: 8px; }

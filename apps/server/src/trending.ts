@@ -21,10 +21,21 @@ import {
   type TeamRef,
   type TodayStatLine,
   type TrendingBoard,
+  type TeamTrending,
   type TrendingPlayer,
   type TrendingStat,
+  addTotals,
+  get,
+  impact,
+  keyStats,
+  n,
+  type Line,
+  type Week,
 } from '@player-radar/shared';
 import { TtlCache } from './cache';
+
+// Moved to @player-radar/shared (the game page ranks squads with them); re-exported for the tests.
+export { impact, keyStats };
 import { SITE, cached, getJson, toBoxScore } from './espn';
 
 const MINUTE = 60_000;
@@ -55,213 +66,6 @@ const seg = encodeURIComponent;
 
 /** Finished games' summaries (they don't change). Kept apart from the shared 500-entry cache. */
 const summaries = new TtlCache(3000);
-
-// ---------------------------------------------------------------- per-game impact
-
-/** One player's lines in one game, keyed "category|label" (category is '' for single-table sports). */
-type Line = Map<string, string>;
-
-const n = (v: string | undefined): number => {
-  const x = parseFloat(String(v ?? '').replace(/,/g, ''));
-  return Number.isFinite(x) ? x : 0;
-};
-/** "14-24" / "19/29" → [14, 24] */
-const pair = (v: string | undefined): [number, number] => {
-  const m = String(v ?? '').match(/^(\d+)\s*[-/]\s*(\d+)$/);
-  return m ? [Number(m[1]), Number(m[2])] : [0, 0];
-};
-/** Baseball innings "6.1" = 6⅓. */
-const innings = (v: string | undefined): number => {
-  const x = n(v);
-  const whole = Math.trunc(x);
-  return whole + (Math.round((x - whole) * 10) / 3);
-};
-const get = (line: Line, cat: string, label: string) => line.get(`${cat}|${label}`);
-
-/**
- * Box-score impact of one game, by sport. Basketball is Hollinger's game score; football is PPR fantasy
- * points plus IDP-style defense; hockey, baseball and soccer use common daily-fantasy weights.
- */
-export function impact(sport: string, line: Line, won?: boolean): number {
-  switch (sport) {
-    case 'basketball': {
-      const [fgm, fga] = pair(get(line, '', 'FG'));
-      const [ftm, fta] = pair(get(line, '', 'FT'));
-      const g = (l: string) => n(get(line, '', l));
-      return (
-        g('PTS') + 0.4 * fgm - 0.7 * fga - 0.4 * (fta - ftm) + 0.7 * g('OREB') + 0.3 * g('DREB') + g('STL') + 0.7 * g('AST') + 0.7 * g('BLK') - 0.4 * g('PF') - g('TO')
-      );
-    }
-    case 'football': {
-      const lines: TodayStatLine[] = [];
-      const byCat = new Map<string, { labels: string[]; values: string[] }>();
-      for (const [k, v] of line) {
-        const [cat, label] = k.split('|');
-        const row = byCat.get(cat) ?? { labels: [], values: [] };
-        row.labels.push(label);
-        row.values.push(v);
-        byCat.set(cat, row);
-      }
-      for (const [category, row] of byCat) lines.push({ category, ...row });
-      const fantasy = fantasyPoints(lines)?.ppr ?? 0;
-      const d = (l: string) => n(get(line, 'Defensive', l));
-      const defense = d('TOT') + 4 * d('SACKS') + 1.5 * d('PD') + 6 * d('TD') + 5 * n(get(line, 'Interceptions', 'INT')) + 6 * n(get(line, 'Interceptions', 'TD'));
-      return fantasy + defense;
-    }
-    case 'hockey': {
-      for (const cat of ['Goalies', '']) {
-        if (line.has(`${cat}|SV`) && line.has(`${cat}|GA`)) {
-          const ga = n(get(line, cat, 'GA'));
-          const toi = get(line, cat, 'TOI') ?? '';
-          const full = n(toi.split(':')[0]) >= 55;
-          return 0.7 * n(get(line, cat, 'SV')) - 3.5 * ga + (won ? 6 : 0) + (ga === 0 && full ? 4 : 0);
-        }
-      }
-      let best = 0;
-      for (const cat of ['Forwards', 'Defenses', 'Skaters', '']) {
-        if (!line.has(`${cat}|G`)) continue;
-        const g = (l: string) => n(get(line, cat, l));
-        // ESPN's S is shots on goal; its SOG column is shootout goals.
-        best = Math.max(best, 8.5 * g('G') + 5 * g('A') + 1.5 * g('S') + 1.3 * g('BS'));
-      }
-      return best;
-    }
-    case 'baseball': {
-      const b = (l: string) => n(get(line, 'Batting', l));
-      const batting = 3 * b('H') + 7 * b('HR') + 2 * b('R') + 2 * b('RBI') + 2 * b('BB');
-      const p = (l: string) => n(get(line, 'Pitching', l));
-      const pitching = line.has('Pitching|IP')
-        ? 2.25 * innings(get(line, 'Pitching', 'IP')) + 2 * p('K') - 2 * p('ER') - 0.6 * p('H') - 0.6 * p('BB')
-        : 0;
-      return batting + pitching;
-    }
-    case 'soccer': {
-      const g = (l: string) => n(get(line, '', l));
-      return 10 * g('G') + 6 * g('A') + 2 * g('SV');
-    }
-    default:
-      return 0;
-  }
-}
-
-// ---------------------------------------------------------------- week totals → key stats
-
-interface Week {
-  player: PlayerSummary;
-  games: number;
-  production: number;
-  /** Summed numbers per "category|label"; made-attempt pairs as "…|FG:m" and "…|FG:a". */
-  totals: Map<string, number>;
-  /** Latest game date seen, to keep the newest team. */
-  last: string;
-  wins: number;
-  losses: number;
-}
-
-function addTotals(week: Week, line: Line) {
-  for (const [k, v] of line) {
-    if (/^\d+\s*[-/]\s*\d+$/.test(v)) {
-      const [m, a] = pair(v);
-      week.totals.set(`${k}:m`, (week.totals.get(`${k}:m`) ?? 0) + m);
-      week.totals.set(`${k}:a`, (week.totals.get(`${k}:a`) ?? 0) + a);
-    } else if (k.endsWith('|IP')) {
-      week.totals.set(k, (week.totals.get(k) ?? 0) + innings(v));
-    } else {
-      week.totals.set(k, (week.totals.get(k) ?? 0) + n(v));
-    }
-  }
-}
-
-const fix = (x: number, d = 1) => x.toFixed(d);
-const avg = (x: number) => x.toFixed(3).replace(/^0/, '');
-
-/** The week's key stats for a row, by sport (per-game averages in basketball, totals elsewhere). */
-export function keyStats(sport: string, w: Pick<Week, 'games' | 'totals' | 'wins' | 'losses' | 'production'>): TrendingStat[] {
-  const t = (k: string) => w.totals.get(k) ?? 0;
-  const has = (k: string) => w.totals.has(k);
-  const out: TrendingStat[] = [];
-  const add = (label: string, value: string) => out.push({ label, value });
-  switch (sport) {
-    case 'basketball': {
-      const pg = (k: string) => fix(t(`|${k}`) / Math.max(1, w.games));
-      add('PPG', pg('PTS'));
-      add('RPG', pg('REB'));
-      add('APG', pg('AST'));
-      const att = t('|FG:a');
-      if (att) add('FG%', fix((100 * t('|FG:m')) / att));
-      break;
-    }
-    case 'football': {
-      const passYds = t('Passing|YDS');
-      const rushYds = t('Rushing|YDS');
-      const recYds = t('Receiving|YDS');
-      const tds = t('Passing|TD') + t('Rushing|TD') + t('Receiving|TD') + t('Kick Returns|TD') + t('Punt Returns|TD');
-      if (passYds) add('PASS YDS', String(passYds));
-      if (rushYds >= 20 || (rushYds && !passYds)) add('RUSH YDS', String(rushYds));
-      if (t('Receiving|REC')) {
-        add('REC', String(t('Receiving|REC')));
-        if (!passYds) add('REC YDS', String(recYds));
-      }
-      if (tds) add('TD', String(tds));
-      if (t('Passing|INT')) add('INT', String(t('Passing|INT')));
-      if (!out.length) {
-        if (has('Defensive|TOT')) add('TKL', String(t('Defensive|TOT')));
-        if (t('Defensive|SACKS')) add('SACKS', String(t('Defensive|SACKS')));
-        if (t('Interceptions|INT')) add('INT', String(t('Interceptions|INT')));
-        if (t('Defensive|PD')) add('PD', String(t('Defensive|PD')));
-        if (t('Kicking|PTS')) add('PTS', String(t('Kicking|PTS')));
-      } else {
-        out.splice(3);
-        add('FPTS', fix(w.production));
-      }
-      break;
-    }
-    case 'hockey': {
-      const goalie = ['Goalies', ''].find((c) => has(`${c}|SV`) && has(`${c}|GA`));
-      if (goalie !== undefined) {
-        const sv = t(`${goalie}|SV`);
-        const sa = t(`${goalie}|SA`) || sv + t(`${goalie}|GA`);
-        add('W-L', `${w.wins}-${w.losses}`);
-        if (sa) add('SV%', avg(sv / sa));
-        add('SV', String(sv));
-        add('GA', String(t(`${goalie}|GA`)));
-      } else {
-        const sum = (l: string) => ['Forwards', 'Defenses', 'Skaters', ''].reduce((s, c) => s + t(`${c}|${l}`), 0);
-        add('G', String(sum('G')));
-        add('A', String(sum('A')));
-        add('PTS', String(sum('G') + sum('A')));
-        add('SOG', String(sum('S')));
-      }
-      break;
-    }
-    case 'baseball': {
-      if (t('Pitching|IP')) {
-        const ip = t('Pitching|IP');
-        const whole = Math.trunc(ip + 1e-9);
-        add('IP', `${whole}.${Math.round((ip - whole) * 3)}`);
-        add('K', String(t('Pitching|K')));
-        add('ERA', fix((9 * t('Pitching|ER')) / ip, 2));
-      }
-      if (t('Batting|AB')) {
-        add('AVG', avg(t('Batting|H') / t('Batting|AB')));
-        add('HR', String(t('Batting|HR')));
-        add('RBI', String(t('Batting|RBI')));
-      }
-      break;
-    }
-    case 'soccer': {
-      if (t('|SV') || (has('|GA') && !t('|G') && !t('|A'))) {
-        add('SV', String(t('|SV')));
-        add('GA', String(t('|GA')));
-      } else {
-        add('G', String(t('|G')));
-        add('A', String(t('|A')));
-      }
-      break;
-    }
-  }
-  return out.slice(0, 4);
-}
 
 // ---------------------------------------------------------------- one league's week
 
@@ -453,6 +257,17 @@ export async function getTrending(league?: string): Promise<TrendingBoard> {
     updated: ok.map((w) => w.updated).sort()[0] ?? new Date().toISOString(),
     players,
   };
+}
+
+/** Every player on the given teams who played this week, ranked within their team by trend score. */
+export async function getTeamTrending(league: string, teamIds: string[]): Promise<TeamTrending[]> {
+  const l = findLeague(league);
+  if (!l) return [];
+  const week = await leagueWeek(l);
+  return teamIds.map((id) => ({
+    teamId: id,
+    players: week.players.filter((p) => p.player.team?.id === id).map((p, i) => ({ rank: i + 1, ...p })),
+  }));
 }
 
 /** Build every league's board now and keep them fresh, so requests never wait on ESPN. */

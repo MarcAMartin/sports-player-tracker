@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { View } from 'react-native';
 import {
   fantasyBoard,
+  gameTrending,
   formatGameDate,
   leagueLabel,
   liveLine,
@@ -30,10 +31,11 @@ import { Table } from '@/components/table';
 import { InjuryTag } from '@/components/today-card';
 import { Button, ErrorState, LiveDot, Row, s, Seg, SectionTitle, Spinner, Stat, T } from '@/components/ui';
 import { api } from '@/lib/api';
-import { playerHref } from '@/lib/links';
+import { playerHref, teamHref } from '@/lib/links';
 import { c } from '@/lib/theme';
 import { useRefresh } from '@/lib/use-refresh';
 import { RefreshNote } from '@/components/refresh-note';
+import { TrendingList } from '@/components/trending-list';
 
 /** Periods in a regulation game: 4 quarters, 3 periods, 2 halves (soccer, college basketball), 9 innings. */
 function regulationPeriods(sport: string, league: string): number {
@@ -90,6 +92,7 @@ export default function GameScreen() {
               <CourtChart g={game.data} />
               <ScoringPlays g={game.data} player={highlighted(game.data, player)} />
               <PlayByPlay g={game.data} player={highlighted(game.data, player)} />
+              <GameTrending g={game.data} highlight={player} />
               <BoxScoreTables g={game.data} highlight={player} />
             </>
           )}
@@ -276,7 +279,7 @@ function Scoreboard({ g }: { g: BoxScore }) {
   return (
     <View style={[s.card, g.state === 'in' && { borderColor: 'rgba(255,92,122,0.45)' }]}>
       <Row style={{ justifyContent: 'space-between' }}>
-        <TeamSide t={away} final={g.state === 'post'} />
+        <TeamSide t={away} league={g.league} final={g.state === 'post'} />
         <View style={{ alignItems: 'center', gap: 2, flexShrink: 1 }}>
           <Row gap={5}>
             {g.state === 'in' && <LiveDot />}
@@ -288,7 +291,7 @@ function Scoreboard({ g }: { g: BoxScore }) {
             {leagueLabel(g.league)}
           </T>
         </View>
-        <TeamSide t={home} final={g.state === 'post'} right />
+        <TeamSide t={home} league={g.league} final={g.state === 'post'} right />
       </Row>
       {labels.length > 0 && (
         // Fixed width so the line score sits centred under the scores instead of hugging the left edge.
@@ -329,12 +332,13 @@ function Scoreboard({ g }: { g: BoxScore }) {
   );
 }
 
-function TeamSide({ t, final, right }: { t?: BoxScoreTeam; final: boolean; right?: boolean }) {
+function TeamSide({ t, league, final, right }: { t?: BoxScoreTeam; league: string; final: boolean; right?: boolean }) {
   if (!t) return <View />;
   const lost = final && t.winner === false;
   return (
     <View style={{ flexDirection: right ? 'row-reverse' : 'row', alignItems: 'center', gap: 8, opacity: lost ? 0.55 : 1 }}>
-      <View style={{ alignItems: 'center', gap: 2 }}>
+      {/* Logo opens the team's page (trending, schedule, roster). */}
+      <PressLink href={teamHref(league, t.team.id)} accessibilityLabel={`${t.team.name} team page`} style={({ pressed }) => ({ alignItems: 'center', gap: 2, opacity: pressed ? 0.6 : 1 })}>
         <TeamLogo src={t.team.logo} size={40} />
         <T bold size="sm">
           {t.team.abbreviation}
@@ -344,7 +348,7 @@ function TeamSide({ t, final, right }: { t?: BoxScoreTeam; final: boolean; right
             {t.record}
           </T>
         ) : null}
-      </View>
+      </PressLink>
       <T bold="heavy" style={{ fontSize: 30 }}>
         {t.score ?? ''}
       </T>
@@ -375,6 +379,56 @@ function BoxScoreTables({ g, highlight }: { g: BoxScore; highlight?: string }) {
         ))}
       </View>
     </>
+  );
+}
+
+/**
+ * Trending (folds like Plays): one tab per team, its players ranked by how much they're doing in this game,
+ * using the box-score impact that drives the Trending list (game score in basketball, fantasy-style elsewhere).
+ */
+function GameTrending({ g, highlight }: { g: BoxScore; highlight?: string }) {
+  const teams = gameTrending(g);
+  const [tab, setTab] = useState('0');
+  if (!teams.some((t) => t.rows.length)) return null;
+  const side = teams[+tab] ?? teams[0];
+  const rows = side.rows.map((r) => {
+    const a = r.athlete;
+    const player: PlayerSummary = { id: a.id, sport: g.sport, league: g.league, name: a.name, shortName: a.shortName, headshot: a.headshot, position: a.position, jersey: a.jersey, team: side.team };
+    return { player, score: r.score, stats: r.stats };
+  });
+  return (
+    <Collapsible id="trending" title="Trending" note={g.state === 'in' ? 'Live' : undefined}>
+      <Seg options={teams.map((t, i) => ({ key: String(i), label: t.team.abbreviation ?? t.team.name }))} value={tab} onChange={setTab} />
+      <TrendingList key={tab} rows={rows} color={teamColor(side.team.color)} highlight={highlight} />
+      <T size="xs" tone="dim" style={{ textAlign: 'center' }}>
+        Ranked by impact in this game (the production score behind Trending), 100 = best in the game.
+      </T>
+    </Collapsible>
+  );
+}
+
+/** Before the game: each squad ranked by the past week's trend score. */
+function PreviewTrending({ g }: { g: BoxScore }) {
+  const ids = g.teams.map((t) => t.team.id);
+  const board = useAsync(() => api.teamTrending(g.league, ids), [g.league, ids.join(',')]);
+  const [tab, setTab] = useState('0');
+  const team = g.teams[+tab] ?? g.teams[0];
+  if (!team || board.error) return null;
+  const rows = board.data?.find((x) => x.teamId === team.team.id)?.players ?? [];
+  return (
+    <Collapsible id="trending" title="Trending" note="This week">
+      <Seg options={g.teams.map((t, i) => ({ key: String(i), label: t.team.abbreviation ?? t.team.name }))} value={tab} onChange={setTab} />
+      {board.data ? (
+        <TrendingList key={tab} rows={rows} color={teamColor(team.team.color)} empty="No games for this team in the past week." />
+      ) : (
+        <T size="sm" tone="muted" style={{ textAlign: 'center', paddingVertical: 8 }}>
+          Loading…
+        </T>
+      )}
+      <T size="xs" tone="dim" style={{ textAlign: 'center' }}>
+        Ranked by the week&apos;s Trending score (production over the last 7 days), 100 = best in the league.
+      </T>
+    </Collapsible>
   );
 }
 
@@ -525,25 +579,26 @@ function MatchPreview({ g }: { g: BoxScore }) {
         </View>
       ) : null}
       {sides.map(({ t, pv }) => (
-        <TeamPanel key={t.team.id} t={t} pv={pv} color={matchupColors(g.teams[0]?.team, g.teams[1]?.team)[t.homeAway === 'home' ? 'home' : 'away']} />
+        <TeamPanel key={t.team.id} t={t} pv={pv} league={g.league} color={matchupColors(g.teams[0]?.team, g.teams[1]?.team)[t.homeAway === 'home' ? 'home' : 'away']} />
       ))}
+      <PreviewTrending g={g} />
       <Rosters g={g} />
     </>
   );
 }
 
-function TeamPanel({ t, pv, color }: { t: BoxScoreTeam; pv?: PreviewTeam; color: string }) {
+function TeamPanel({ t, pv, color, league }: { t: BoxScoreTeam; pv?: PreviewTeam; color: string; league: string }) {
   return (
     <View style={[s.card, { borderTopWidth: 3, borderTopColor: color }]}>
-      <Row>
+      <PressLink href={teamHref(league, t.team.id)} style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 8, opacity: pressed ? 0.6 : 1 })}>
         <TeamLogo src={t.team.logo} size={32} />
         <View style={{ flex: 1 }}>
-          <T bold>{t.team.name || t.team.abbreviation}</T>
+          <T bold>{t.team.name || t.team.abbreviation} ›</T>
           <T size="xs" tone="muted">
             {[t.record, pv?.splitRecord && `${pv.splitRecord} ${t.homeAway === 'home' ? 'home' : 'away'}`].filter(Boolean).join(' · ')}
           </T>
         </View>
-      </Row>
+      </PressLink>
       {pv && pv.lastFive.length > 0 && (
         <>
           <SectionTitle>Last {pv.lastFive.length}</SectionTitle>

@@ -34,7 +34,10 @@ import type {
   GamePreview,
   Leaderboard,
   LeaderRow,
+  TeamSchedule,
+  TeamScheduleGame,
 } from '@player-radar/shared';
+import { HttpError } from './errors';
 import { TtlCache } from './cache';
 
 export const SITE = 'https://site.api.espn.com/apis/site/v2/sports';
@@ -1171,6 +1174,76 @@ export async function getUpcomingGames(sport: string, league: string, teamId: st
       odds: await oddsFor(sport, league, ev).catch(() => undefined),
     };
   });
+}
+
+/** A team's whole season (or fixture list): results, scores and the record after each game. */
+export async function getTeamSchedule(sport: string, league: string, teamId: string): Promise<TeamSchedule> {
+  const fixture = sport === 'soccer' ? '?fixture=true' : '';
+  const [data, played] = await Promise.all([
+    cached(`${SITE}/${seg(sport)}/${seg(league)}/teams/${seg(teamId)}/schedule${fixture}`, 10 * MINUTE),
+    // Soccer's fixture list holds only games to come; the plain list holds the results.
+    fixture ? cached(`${SITE}/${seg(sport)}/${seg(league)}/teams/${seg(teamId)}/schedule`, 10 * MINUTE).catch(() => null) : Promise.resolve(null),
+  ]);
+  if (!data?.team) throw new HttpError(404, 'Team not found');
+  const t = data.team;
+  const events: Json[] = [...(played?.events ?? []), ...(data.events ?? [])];
+  const seen = new Set<string>();
+  const games: TeamScheduleGame[] = [];
+  for (const ev of events) {
+    const id = String(ev.id);
+    if (seen.has(id)) continue;
+    seen.add(id);
+    const comp = ev.competitions?.[0];
+    const us = comp?.competitors?.find((c: Json) => String(c.team?.id ?? c.id) === String(t.id));
+    const them = comp?.competitors?.find((c: Json) => c !== us);
+    if (!us || !them) continue;
+    const state = comp.status?.type?.state === 'in' ? 'in' : comp.status?.type?.state === 'post' ? 'post' : 'pre';
+    const score = (c: Json) => (c.score == null ? undefined : String(typeof c.score === 'object' ? (c.score.displayValue ?? c.score.value) : c.score));
+    const teamScore = state === 'pre' ? undefined : score(us);
+    const oppScore = state === 'pre' ? undefined : score(them);
+    let result: TeamScheduleGame['result'];
+    if (state === 'post' && comp.status?.type?.completed !== false) {
+      if (us.winner === true) result = 'W';
+      else if (them.winner === true) result = 'L';
+      else if (teamScore != null && teamScore === oppScore) result = 'T';
+    }
+    games.push({
+      eventId: id,
+      date: ev.date,
+      timeValid: comp.timeValid !== false,
+      state,
+      statusText: comp.status?.type?.shortDetail,
+      home: us.homeAway === 'home',
+      opponent: {
+        id: String(them.team?.id ?? them.id),
+        name: them.team?.displayName ?? them.team?.name ?? '',
+        abbreviation: them.team?.abbreviation,
+        logo: them.team?.logo ?? them.team?.logos?.[0]?.href,
+        color: them.team?.color,
+      },
+      teamScore,
+      oppScore,
+      result,
+      record: (us.record ?? []).find((r: Json) => r.type === 'total')?.displayValue,
+      broadcast: comp.broadcasts?.[0]?.media?.shortName,
+      seasonType: ev.seasonType?.name,
+    });
+  }
+  games.sort((a, b) => a.date.localeCompare(b.date));
+  return {
+    team: {
+      id: String(t.id),
+      name: t.displayName ?? t.name,
+      abbreviation: t.abbreviation,
+      logo: t.logo ?? t.logos?.[0]?.href,
+      color: t.color,
+      altColor: t.alternateColor,
+    },
+    record: t.recordSummary,
+    standing: t.standingSummary,
+    season: data.season?.displayName,
+    games,
+  };
 }
 
 /** Small helper: map with at most 3 in flight (each may hit ESPN twice). */

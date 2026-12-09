@@ -9,3 +9,4 @@ export * from './games';
 export * from './notifications';
 export * from './live';
 export * from './trending';
+export * from './impact';

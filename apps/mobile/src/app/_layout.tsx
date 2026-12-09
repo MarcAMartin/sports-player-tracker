@@ -90,6 +90,7 @@ function Gate({ scheme }: { scheme: 'dark' | 'light' }) {
           <Stack.Screen name="player/[sport]/[league]/[id]" options={{ title: 'Player' }} />
           <Stack.Screen name="leaders/[sport]/[league]/[stat]" options={{ title: 'Leaders' }} />
           <Stack.Screen name="trending" options={{ title: 'Trending' }} />
+          <Stack.Screen name="team/[league]/[id]" options={{ title: 'Team' }} />
         </Stack.Protected>
         <Stack.Screen name="login" options={{ headerShown: false }} />
       </Stack>

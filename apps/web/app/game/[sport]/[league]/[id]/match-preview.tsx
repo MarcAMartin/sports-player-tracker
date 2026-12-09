@@ -7,7 +7,9 @@ import { useAsync } from "@player-radar/shared/react";
 import { Avatar, TeamLogo } from "@/components/Avatar";
 import { FollowButton } from "@/components/FollowButton";
 import { api } from "@/lib/api";
-import { playerHref } from "@/lib/links";
+import { playerHref, teamHref } from "@/lib/links";
+import { TrendingList } from "@/components/TrendingList";
+import { Fold } from "@/components/GameFlow";
 
 /**
  * Full match preview for a game that hasn't started: win chances, the preview story, each
@@ -50,10 +52,11 @@ export function MatchPreview({ g }: { g: BoxScore }) {
 
       <div className="preview-teams">
         {sides.map(({ t, pv }) => (
-          <TeamPanel key={t.team.id} t={t} pv={pv} color={t === away ? colors?.away : colors?.home} />
+          <TeamPanel key={t.team.id} t={t} pv={pv} league={g.league} color={t === away ? colors?.away : colors?.home} />
         ))}
       </div>
 
+      <PreviewTrending g={g} />
       <Rosters g={g} />
     </div>
   );
@@ -80,13 +83,17 @@ function WinChance({ away, home, a, h }: { away: BoxScoreTeam; home: BoxScoreTea
   );
 }
 
-function TeamPanel({ t, pv, color }: { t: BoxScoreTeam; pv?: PreviewTeam; color?: string }) {
+function TeamPanel({ t, pv, color, league }: { t: BoxScoreTeam; pv?: PreviewTeam; color?: string; league: string }) {
   return (
     <section className="card preview-team" style={{ borderTopColor: color ?? teamColor(t.team.color) }}>
       <header className="preview-team-head">
-        <TeamLogo src={t.team.logo} alt="" size={36} />
+        <Link href={teamHref(league, t.team.id)} className="preview-team-link">
+          <TeamLogo src={t.team.logo} alt="" size={36} />
+        </Link>
         <div>
-          <strong>{t.team.name || t.team.abbreviation}</strong>
+          <Link href={teamHref(league, t.team.id)} className="preview-team-link">
+            <strong>{t.team.name || t.team.abbreviation} ›</strong>
+          </Link>
           <span className="muted small">
             {[t.record, pv?.splitRecord && `${pv.splitRecord} ${t.homeAway === "home" ? "home" : "away"}`].filter(Boolean).join(" · ")}
           </span>
@@ -153,6 +160,33 @@ function PreviewPlayer({ player, children }: { player: PlayerSummary; children?:
       <span className="preview-player-info">{children}</span>
       <FollowButton player={player} compact />
     </div>
+  );
+}
+
+/** Before the game: each squad ranked by the past week's trend score. */
+function PreviewTrending({ g }: { g: BoxScore }) {
+  const ids = g.teams.map((t) => t.team.id);
+  const board = useAsync(() => api.teamTrending(g.league, ids), [g.league, ids.join(",")]);
+  const [tab, setTab] = useState(0);
+  const team = g.teams[tab] ?? g.teams[0];
+  if (!team || board.error) return null;
+  const rows = board.data?.find((x) => x.teamId === team.team.id)?.players ?? [];
+  return (
+    <Fold id="trending" title="Trending" note="This week" className="trending">
+      <div className="seg" role="tablist" aria-label="Team">
+        {g.teams.map((t, i) => (
+          <button key={t.team.id} role="tab" aria-selected={tab === i} className={tab === i ? "active" : ""} onClick={() => setTab(i)}>
+            <TeamLogo src={t.team.logo} alt="" size={20} /> {t.team.abbreviation}
+          </button>
+        ))}
+      </div>
+      {board.data ? (
+        <TrendingList key={tab} rows={rows} color={team.team.color} empty="No games for this team in the past week." />
+      ) : (
+        <p className="muted small">Loading…</p>
+      )}
+      <p className="dim small sq-foot">Ranked by the week&apos;s Trending score (production over the last 7 days), 100 = best in the league.</p>
+    </Fold>
   );
 }
 

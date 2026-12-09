@@ -14,6 +14,8 @@ import type {
   GameLog,
   Leaderboard,
   TrendingBoard,
+  TeamTrending,
+  TeamSchedule,
   League,
   PlayerDetail,
   PlayerRef,
@@ -105,7 +107,13 @@ export function createApiClient({ baseUrl, getToken, onUnauthorized, timeoutMs =
     /** The week's top 25 trending players, in one league or all of them. */
     trending: (league?: string, signal?: AbortSignal) =>
       request<TrendingBoard>(`/api/trending${league ? `?league=${encodeURIComponent(league)}` : ''}`, { signal }),
+    /** Both teams' players ranked by the week's trend score, for a game preview. */
+    teamTrending: (league: string, teamIds: string[]) =>
+      request<TeamTrending[]>(`/api/trending/teams?league=${encodeURIComponent(league)}&teams=${teamIds.map(encodeURIComponent).join(',')}`),
     teams: (league: string) => request<TeamRef[]>(`/api/leagues/${encodeURIComponent(league)}/teams`),
+    /** A team's season schedule with results and record. */
+    teamSchedule: (league: string, teamId: string) =>
+      request<TeamSchedule>(`/api/leagues/${encodeURIComponent(league)}/teams/${encodeURIComponent(teamId)}/schedule`),
     roster: (league: string, teamId: string) =>
       request<Roster>(`/api/leagues/${encodeURIComponent(league)}/teams/${encodeURIComponent(teamId)}/roster`),
     upcoming: (ref: PlayerRef) => request<UpcomingGame[]>(`${p(ref)}/upcoming`),

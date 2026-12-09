@@ -25,3 +25,8 @@ export function gameHref(g: { sport: string; league: string; eventId: string }, 
 export function ymd(d: Date): string {
   return `${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, '0')}${String(d.getDate()).padStart(2, '0')}`;
 }
+
+/** A team's page: trending players, season schedule with results, roster. */
+export function teamHref(league: string, teamId: string): Href {
+  return { pathname: '/team/[league]/[id]', params: { league, id: teamId } };
+}

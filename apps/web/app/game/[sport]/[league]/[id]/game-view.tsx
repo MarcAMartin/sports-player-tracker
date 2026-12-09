@@ -5,6 +5,7 @@ import { useParams, useRouter, useSearchParams } from "next/navigation";
 import { Fragment, useEffect, useState } from "react";
 import {
   fantasyBoard,
+  gameTrending,
   formatGameDate,
   leagueLabel,
   liveLine,
@@ -27,7 +28,8 @@ import { MatchPreview } from "./match-preview";
 import { FantasyLine } from "../../../../games-view";
 import { ErrorState, Spinner } from "@/components/States";
 import { api } from "@/lib/api";
-import { playerHref } from "@/lib/links";
+import { playerHref, teamHref } from "@/lib/links";
+import { TrendingList } from "@/components/TrendingList";
 import { RefreshNote } from "@/components/RefreshNote";
 
 /** Periods in a regulation game: 4 quarters, 3 periods, 2 halves (soccer, college basketball), 9 innings. */
@@ -122,6 +124,7 @@ export function GameView() {
           <CourtChart g={game.data} />
           <ScoringPlays g={game.data} player={highlighted(game.data, highlight)} />
           <PlayByPlay g={game.data} player={highlighted(game.data, highlight)} />
+          <GameTrending g={game.data} highlight={highlight} />
           <BoxScoreTables g={game.data} highlight={highlight} />
         </>
       )}
@@ -270,7 +273,7 @@ function Scoreboard({ g }: { g: BoxScore }) {
   return (
     <section className={`card scoreboard ${g.state}`}>
       <div className="sb-row">
-        <TeamSide t={away} final={g.state === "post"} />
+        <TeamSide league={g.league} t={away} final={g.state === "post"} />
         <div className="sb-mid">
           <span className={`sb-status ${g.state}`}>
             {g.state === "in" && <span className="live-dot" aria-hidden />}
@@ -278,7 +281,7 @@ function Scoreboard({ g }: { g: BoxScore }) {
           </span>
           <span className="muted small">{leagueLabel(g.league)}</span>
         </div>
-        <TeamSide t={home} final={g.state === "post"} right />
+        <TeamSide league={g.league} t={home} final={g.state === "post"} right />
       </div>
 
       {labels.length > 0 && (
@@ -332,10 +335,12 @@ function Scoreboard({ g }: { g: BoxScore }) {
 }
 
 function TeamSide({
+  league,
   t,
   final,
   right = false,
 }: {
+  league: string;
   t?: BoxScoreTeam;
   final: boolean;
   right?: boolean;
@@ -344,13 +349,42 @@ function TeamSide({
   const lost = final && t.winner === false;
   return (
     <div className={`sb-team ${right ? "right" : ""} ${lost ? "lost" : ""}`}>
-      <TeamLogo src={t.team.logo} alt="" size={52} />
-      <div className="sb-team-text">
-        <strong>{t.team.abbreviation}</strong>
-        <span className="muted small">{t.record ?? t.team.name}</span>
-      </div>
+      {/* Logo and name open the team's page (trending, schedule, roster). */}
+      <Link href={teamHref(league, t.team.id)} className="sb-team-link" title={`${t.team.name} team page`}>
+        <TeamLogo src={t.team.logo} alt="" size={52} />
+        <div className="sb-team-text">
+          <strong>{t.team.abbreviation}</strong>
+          <span className="muted small">{t.record ?? t.team.name}</span>
+        </div>
+      </Link>
       <span className="sb-score">{t.score ?? ""}</span>
     </div>
+  );
+}
+
+/** Each squad ranked by impact in this game (the production score behind Trending), folded like Plays. */
+function GameTrending({ g, highlight }: { g: BoxScore; highlight?: string }) {
+  const teams = gameTrending(g);
+  const [tab, setTab] = useState(0);
+  if (!teams.some((t) => t.rows.length)) return null;
+  const side = teams[tab] ?? teams[0];
+  const rows = side.rows.map((r) => {
+    const a = r.athlete;
+    const player: PlayerSummary = { id: a.id, sport: g.sport, league: g.league, name: a.name, shortName: a.shortName, headshot: a.headshot, position: a.position, jersey: a.jersey, team: side.team };
+    return { player, score: r.score, stats: r.stats };
+  });
+  return (
+    <Fold id="trending" title="Trending" note={g.state === "in" ? "Live" : undefined} className="trending">
+      <div className="seg" role="tablist" aria-label="Team">
+        {teams.map((t, i) => (
+          <button key={t.team.id} role="tab" aria-selected={tab === i} className={tab === i ? "active" : ""} onClick={() => setTab(i)}>
+            <TeamLogo src={t.team.logo} alt="" size={20} /> {t.team.abbreviation ?? t.team.name}
+          </button>
+        ))}
+      </div>
+      <TrendingList key={tab} rows={rows} color={side.team.color} highlight={highlight} />
+      <p className="dim small sq-foot">Ranked by impact in this game (the production score behind Trending), 100 = best in the game.</p>
+    </Fold>
   );
 }
 

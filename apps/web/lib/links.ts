@@ -9,3 +9,8 @@ export function gameHref(g: { sport: string; league: string; eventId: string }, 
   const base = `/game/${encodeURIComponent(g.sport)}/${encodeURIComponent(g.league)}/${encodeURIComponent(g.eventId)}`;
   return player ? `${base}?player=${encodeURIComponent(player)}${focus ? "&focus=1" : ""}` : base;
 }
+
+/** A team's page: trending players, season schedule with results, roster. */
+export function teamHref(league: string, teamId: string): string {
+  return `/team/${encodeURIComponent(league)}/${encodeURIComponent(teamId)}`;
+}
