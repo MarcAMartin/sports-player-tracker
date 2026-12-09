@@ -189,9 +189,9 @@ export function Spinner({ label = 'Loading' }: { label?: string }) {
       <View style={{ opacity: 0.6 }}>
         <Skeleton count={5} height={110} faint />
       </View>
-      {/* The logo sits centred on the page, over the faint skeleton cards. */}
-      <View pointerEvents="none" style={[StyleSheet.absoluteFill, { alignItems: 'center', justifyContent: 'center' }]}>
-        <LogoLoader inline />
+      {/* The logo sits centred on the phone's screen (not just the area under the header), over the faint skeleton cards. */}
+      <View pointerEvents="none" style={StyleSheet.absoluteFill}>
+        <LogoLoader />
       </View>
     </View>
   );
