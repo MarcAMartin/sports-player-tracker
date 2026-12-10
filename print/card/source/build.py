@@ -98,7 +98,7 @@ class Font:
         return f'<path fill="{fill}" d="{pen.getCommands()}"/>'
 
 
-W600, W700, W800, W900 = Font(600), Font(700), Font(800), Font(900)
+W300, W600, W700, W800, W900 = Font(300), Font(600), Font(700), Font(800), Font(900)
 SCRIPT = Font(path=Path(__file__).parent / "fonts" / "MrDafoe-Regular.ttf")  # OFL; see fonts/OFL.txt
 
 LINE = [(391, 1366), (752, 1009), (1026, 1201), (1563, 655)]
@@ -183,11 +183,31 @@ def rrect(x, y, w, h, r, fill, stroke=None, sw=0):
 
 
 FOIL = (
-    '<linearGradient id="foil" x1="0" y1="0" x2="0.35" y2="1">'
-    '<stop offset="0" stop-color="#FFF4C4"/><stop offset="0.22" stop-color="#E9C463"/><stop offset="0.46" stop-color="#A9761F"/>'
-    '<stop offset="0.54" stop-color="#7A5214"/><stop offset="0.66" stop-color="#C8973A"/><stop offset="0.84" stop-color="#F6DC86"/>'
-    '<stop offset="1" stop-color="#B8862B"/></linearGradient>'
+    '<linearGradient id="foil" x1="0" y1="0" x2="0.25" y2="1">'
+    '<stop offset="0" stop-color="#FFF6D2"/><stop offset="0.18" stop-color="#F3D27A"/><stop offset="0.42" stop-color="#C9962E"/>'
+    '<stop offset="0.52" stop-color="#8F6518"/><stop offset="0.62" stop-color="#D9AE4C"/><stop offset="0.82" stop-color="#FBE6A2"/>'
+    '<stop offset="1" stop-color="#C08E2C"/></linearGradient>'
 )
+
+
+def serial_stamp(text, x, y, caption="STATLINE CERTIFIED ISSUE", foil_layer=False):
+    """A numbered-card serial like a Topps autograph issue: a small tracked caption, and under it the
+    number in thin, tall, condensed foil-gold numerals. Right-aligned at x, numerals' baseline at y.
+    With foil_layer, only the numerals in black (the foil plate; the caption is printed ink)."""
+    size, squeeze, tracking = 17, 0.74, 0.32
+    w = W300.width(text, size, tracking) * squeeze
+    numerals = W300.text(text, size, x, y, "url(#foil)" if not foil_layer else "#000000", tracking=tracking, anchor="end", max_w=w)
+    if foil_layer:
+        return numerals
+    edge = numerals.replace('<path fill="url(#foil)"', '<path fill="#5A3F10" stroke="#5A3F10" stroke-width="0.35" stroke-linejoin="round"', 1)
+    label_y = y - size * 0.78 - 3.2
+    label = W700.text(caption, 4.3, x, label_y, "#C9D3E3", tracking=0.08, anchor="end")
+    # A soft dark panel so the hairline numerals read cleanly over the crowd.
+    pw = max(W700.width(caption, 4.3, 0.08), w) + 9
+    top, bottom = label_y - 6.5, y + 3.5
+    panel = (f'<rect x="{x - pw + 4.5:.2f}" y="{top:.2f}" width="{pw:.2f}" height="{bottom - top:.2f}" rx="3" '
+             f'fill="#060E1F" fill-opacity="0.72"/>')
+    return panel + label + edge + numerals
 
 
 def gold_text(font, text, size, x, y, anchor="start", outline=NAVY, foil_layer=False):
@@ -263,9 +283,9 @@ def front(parallel="base", one_of_one=False):
     foil = ""
     if one_of_one:
         # The serial stamp, bottom right of the photo over the crowd, like a numbered card.
-        sx, sy = fx + fw - 9, fy + photo_h - 6
-        body.append(gold_text(W800, "1/1", 13, sx, sy, anchor="end"))
-        foil = gold_text(W800, "1/1", 13, sx, sy, anchor="end", foil_layer=True)
+        sx, sy = fx + fw - 10, fy + photo_h - 8
+        body.append(serial_stamp("1/1", sx, sy))
+        foil = serial_stamp("1/1", sx, sy, foil_layer=True)
 
     defs = (
         '<linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#060E1F"/>'
