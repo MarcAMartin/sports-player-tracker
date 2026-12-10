@@ -12,11 +12,11 @@ function Lines({ count }: { count: 1 | 3 }) {
   );
 }
 
-/** Compact / Full card switch (remembered in this browser), as icons: one line vs three. Desktop only: phones always get Compact. */
+/** Compact / Full card switch (remembered in this browser), as icons: one line vs three. Phones too, at the right of the Filter row. */
 export function ViewToggle() {
   const mode = useViewMode();
   return (
-    <div className="view-toggle desktop-only" role="group" aria-label="Layout">
+    <div className="view-toggle" role="group" aria-label="Layout">
       <button className={mode === "list" ? "active" : ""} aria-pressed={mode === "list"} onClick={() => setViewMode("list")} title="Compact" aria-label="Compact">
         <Lines count={1} />
       </button>

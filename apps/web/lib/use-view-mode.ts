@@ -8,11 +8,7 @@ export type ViewMode = "cards" | "list";
 const KEY = "statline.view";
 const EVENT = "statline:view";
 
-/** Phones have no Compact/Full switch (see ViewToggle), so they always get Compact. */
-const PHONE = "(max-width: 720px)";
-
 function read(): ViewMode {
-  if (window.matchMedia(PHONE).matches) return "list";
   try {
     return localStorage.getItem(KEY) === "cards" ? "cards" : "list";
   } catch {
@@ -23,10 +19,7 @@ function read(): ViewMode {
 function subscribe(onChange: () => void) {
   window.addEventListener(EVENT, onChange);
   window.addEventListener("storage", onChange); // another tab changed it
-  const phone = window.matchMedia(PHONE);
-  phone.addEventListener("change", onChange); // resized across the phone breakpoint
   return () => {
-    phone.removeEventListener("change", onChange);
     window.removeEventListener(EVENT, onChange);
     window.removeEventListener("storage", onChange);
   };
