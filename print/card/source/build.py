@@ -35,6 +35,11 @@ URL = "https://mystatline.com/app"
 BLEED = 12.5
 W, H = 250 + 2 * BLEED, 350 + 2 * BLEED
 SAFE = BLEED + 12.5
+# The 1986 Fleer card runs its art close to the cut: a thin colored border on the front, a thin
+# cream margin on the back. Front: the yellow frame's outer edge sits FRONT_EDGE from the trim.
+# Back: the panels sit BACK_EDGE from the trim. Both stay outside a ~1/32 in cutting tolerance.
+FRONT_EDGE = 6
+BACK_EDGE = 5
 
 # StatLine brand (apps/web/app/globals.css, components/Logo.tsx) and the card palette.
 ORANGE = "#FF6A2A"
@@ -113,21 +118,50 @@ def logo_line(tx, ty, k, line=CREAM, dot=ORANGE, width=170, dot_r=187):
     )
 
 
-def lit_icon(x, y, h):
+def mix(c1, c2, a):
+    """c1 over c2 at opacity a, as an opaque hex colour."""
+    p = [int(c[i:i + 2], 16) for c in (c1, c2) for i in (1, 3, 5)]
+    return "#" + "".join(f"{round(p[i] * a + p[i + 3] * (1 - a)):02X}" for i in range(3))
+
+
+def sky_at(t):
+    """The night-sky gradient behind the front photo, at t (0 top, 1 bottom)."""
+    stops = [(0, "#060E1F"), (0.55, NAVY), (1, NAVY2)]
+    for (t0, c0), (t1, c1) in zip(stops, stops[1:]):
+        if t <= t1:
+            return mix(c1, c0, (t - t0) / (t1 - t0))
+    return NAVY2
+
+
+def lit_icon(x, y, h, bg=None):
     """The StatLine mark with its two stadium lights, as one unit (the app icon without the tile):
-    light banks, beams falling on the line, the line and the orange dot. Top-left at (x, y), h tall."""
+    light banks, beams falling on the line, the line and the orange dot. Top-left at (x, y), h tall.
+
+    The beams are opaque: white pre-mixed with the background colour bg(card_y) behind them. A
+    see-through gradient (stop-opacity) comes out of cairo's PDF as a soft mask that macOS and
+    some print RIPs paint solid white, so the print files carry no transparency."""
     vx, vy, vw, vh = 196, 230, 1663, 1331
     k = h / vh
     bulbs = "".join(
         f'<circle cx="{cx}" cy="{cy}" r="22" fill="#FFF6DF"/>' for cx in (414, 484, 555, 1446, 1516, 1586) for cy in (293, 359)
     )
     d = "M" + "L".join(f"{a} {b}" for a, b in LINE)
+    bg = bg or (lambda cy: NAVY)
+
+    def beam(gid, strength):
+        # 0.4 white at the lights, fading to nothing by y=1500, then plain background to the beam's end.
+        stops = []
+        for i in range(21):
+            iy = 402 + i * (2000 - 402) / 20
+            a = 0.4 * strength * max(0.0, 1 - (iy - 402) / 1098)
+            stops.append(f'<stop offset="{i / 20:.3f}" stop-color="{mix("#FFFFFF", bg(y + (iy - vy) * k), a)}"/>')
+        return f'<linearGradient id="{gid}" gradientUnits="userSpaceOnUse" x1="0" y1="402" x2="0" y2="2000">{"".join(stops)}</linearGradient>'
+
     return (
         f'<g transform="translate({x - vx * k:.2f} {y - vy * k:.2f}) scale({k:.5f})">'
-        '<linearGradient id="iconbeam" gradientUnits="userSpaceOnUse" x1="0" y1="402" x2="0" y2="1500">'
-        '<stop offset="0" stop-color="#FFFFFF" stop-opacity="0.4"/><stop offset="1" stop-color="#FFFFFF" stop-opacity="0"/></linearGradient>'
-        '<path d="M383 402H587L1364 2000H21Z" fill="url(#iconbeam)"/>'
-        '<path d="M1413 402H1617L1988 2000H632Z" fill="url(#iconbeam)" opacity="0.75"/>'
+        + beam("iconbeam1", 1) + beam("iconbeam2", 0.75)
+        + '<path d="M383 402H587L1364 2000H21Z" fill="url(#iconbeam1)"/>'
+        '<path d="M1413 402H1617L1988 2000H632Z" fill="url(#iconbeam2)"/>'
         '<rect x="367" y="250" width="234" height="152" rx="26" fill="#213860"/>'
         '<rect x="1398" y="250" width="234" height="152" rx="26" fill="#213860"/>'
         f"{bulbs}"
@@ -245,7 +279,8 @@ def front(parallel="base", one_of_one=False):
     cuts = [0, 62, 92, 150, 190, 262, 300, H]
     body = [f'<rect x="0" y="{a}" width="{W}" height="{b - a}" fill="{c}"/>' for a, b, c in zip(cuts, cuts[1:], stripes)]
 
-    fx, fy, fw, fh = SAFE + 4, SAFE + 4, W - 2 * (SAFE + 4), H - 2 * (SAFE + 4)
+    m = BLEED + FRONT_EDGE + 3  # photo edge; the frame is drawn 3 outside it
+    fx, fy, fw, fh = m, m, W - 2 * m, H - 2 * m
     plate_h = 46
     photo_h = fh - plate_h
     # The yellow frame, then the night-game photo inside it.
@@ -256,7 +291,7 @@ def front(parallel="base", one_of_one=False):
     # Court floor edge and the big stat line rising over the crowd.
     art.append(f'<rect x="{fx}" y="{fy + photo_h - 8}" width="{fw}" height="20" fill="#C98B4E" opacity="0.9"/>')
     # The StatLine icon (line, dot and its two lights together) in the top left; the tag line centered.
-    art.append(lit_icon(fx + 10, fy + 10, 70))
+    art.append(lit_icon(fx + 10, fy + 10, 70, bg=lambda cy: sky_at((cy - fy) / (photo_h + 12))))
     tag_y = fy + photo_h / 2 + 30
     # "My StatLine" signed above the slogan, like an autograph, slightly tilted.
     sig_y = tag_y - 36
@@ -337,21 +372,22 @@ def shield(cx, top, w):
 
 def back():
     body = [f'<rect width="{W}" height="{H}" fill="{STOCK}"/>']
-    x0, x1 = SAFE, W - SAFE
+    M = BLEED + BACK_EDGE  # panel edge
+    x0, x1 = M, W - M
     pw = x1 - x0
 
     # Top panel: tag, emblem, card number.
     top_h = 82
-    body.append(f'<rect x="{x0}" y="{SAFE}" width="{pw}" height="{top_h}" fill="{SALMON}"/>')
-    body.append(rrect(x0 + 6, SAFE + 7, 54, 15, 3, INK))
+    body.append(f'<rect x="{x0}" y="{M}" width="{pw}" height="{top_h}" fill="{SALMON}"/>')
+    body.append(rrect(x0 + 6, M + 7, 54, 15, 3, INK))
     k = 0.0085
-    body.append(logo_line(x0 + 9 - LINE[0][0] * k, SAFE + 18 - LINE[0][1] * k, k, line=CREAM, width=200))
-    body.append(W900.text("STATLINE", 6.4, x0 + 23, SAFE + 17.6, CREAM, tracking=0.04))
-    body.append(W900.text("No. 1", 11, x1 - 6, SAFE + 18, INK, anchor="end"))
-    body.append(shield(W / 2, SAFE + 8, 66))
+    body.append(logo_line(x0 + 9 - LINE[0][0] * k, M + 18 - LINE[0][1] * k, k, line=CREAM, width=200))
+    body.append(W900.text("STATLINE", 6.4, x0 + 23, M + 17.6, CREAM, tracking=0.04))
+    body.append(W900.text("No. 1", 11, x1 - 6, M + 18, INK, anchor="end"))
+    body.append(shield(W / 2, M + 8, 66))
 
     # Name and bio.
-    y = SAFE + top_h + 22
+    y = M + top_h + 22
     body.append(W900.text("MY STATLINE", 19, W / 2, y, INK, tracking=0.03, anchor="middle"))
     body.append(W700.text("LAUNCHED: 2026 • PLATFORMS: iPHONE, ANDROID, WEB", 6.6, W / 2, y + 11, INK, anchor="middle", max_w=pw - 6))
     body.append(W700.text("FOR: CARD COLLECTORS, FANTASY OWNERS & FANS", 6.6, W / 2, y + 20, INK, anchor="middle", max_w=pw - 6))
@@ -386,7 +422,7 @@ def back():
 
     # Big bottom panel: QR + pitch.
     by = ty + table_h + 2
-    bh = H - SAFE - 12 - by
+    bh = H - M - 12 - by
     body.append(f'<rect x="{x0}" y="{by:.2f}" width="{pw}" height="{bh:.2f}" fill="{SALMON}"/>')
     qs = min(bh - 14, 92)
     qr, version, module = qr_block(x0 + 8, by + (bh - qs) / 2, qs)
@@ -402,7 +438,7 @@ def back():
     body.append(W700.text("mystatline.com/app", 6.6, tx, ty2 + 64, "#FFFFFF", max_w=tw))
 
     # Footer.
-    fy = H - SAFE - 3
+    fy = H - M - 3
     body.append(W600.text("© 2026 MY STATLINE • MYSTATLINE.COM • NOT AFFILIATED WITH ANY LEAGUE OR TEAM", 3.9, x0 + 2, fy, INK, max_w=pw - 22))
     body.append(f'<circle cx="{x1 - 7}" cy="{fy - 3.5}" r="6.5" fill="none" stroke="{INK}" stroke-width="0.8"/>')
     k = 0.0065
@@ -433,7 +469,7 @@ def trimmed(im):
 
 
 def preview(cards, path):
-    """Trimmed cards side by side with rounded corners on a dark table, for sharing."""
+    """Trimmed cards side by side, square-cut like a real card, on a dark table, for sharing."""
     from PIL import ImageDraw
 
     gap, pad = 80, 90
@@ -442,9 +478,7 @@ def preview(cards, path):
     sheet = Image.new("RGB", (w, h), "#0A1222")
     x = pad
     for c in cards:
-        mask = Image.new("L", c.size, 0)
-        ImageDraw.Draw(mask).rounded_rectangle((0, 0, c.width - 1, c.height - 1), radius=36, fill=255)
-        sheet.paste(c, (x, pad), mask)
+        sheet.paste(c, (x, pad))
         x += c.width + gap
     path.parent.mkdir(parents=True, exist_ok=True)
     sheet.save(path, dpi=(300, 300))

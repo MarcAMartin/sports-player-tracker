@@ -45,7 +45,8 @@ and the regular back. The 1/1 appears only on the front.
 
 - **Resolution:** upload the PDFs when the printer accepts them. They are vector (all text and art are outlines), so they stay sharp at any size. If the printer only takes images, use the 600 DPI PNGs (twice the usual 300 DPI).
 - Standard trading card size: it fits penny sleeves, top loaders and 9-pocket pages.
-- **Corners:** ask for rounded corners (1/8 in radius), like a real card.
+- **Corners:** square (no corner rounding), like a 1986 Fleer card and nearly every sports card. Rounded corners read as a game or business card.
+- **Borders:** thin, like the 1986 Fleer card: the front frame sits 0.06 in from the cut and the back panels 0.05 in. That is well clear of a normal cutting tolerance (about 1/32 in); the back footer line sits just outside the 1/8 in safe area on purpose.
 - **Stock:** 14–16 pt (about 350 gsm) card stock. Matte or uncoated on the back so it looks
   like vintage card stock. Gloss or soft-touch on the front.
 - **Color:** the files are RGB (sRGB). Most online card printers convert to CMYK themselves.
