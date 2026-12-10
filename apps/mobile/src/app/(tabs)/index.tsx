@@ -1,8 +1,8 @@
 import { router } from 'expo-router';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { View } from 'react-native';
 import { playerKey, type PlayerSummary, type TimelineEvent, type TodayGame } from '@player-radar/shared';
-import { useAsync, useWatchlist } from '@player-radar/shared/react';
+import { useAsync, useAuth, useWatchlist } from '@player-radar/shared/react';
 import { LeagueGroups, matchesPlayerFilter, PlayerFilterBar, shouldGroupByLeague, usePlayerFilter } from '@/components/player-filter';
 import { PlayerTimeline, type PlayerGroup } from '@/components/player-timeline';
 import { Screen } from '@/components/screen';
@@ -11,6 +11,7 @@ import { TopGames } from '@/components/top-games';
 import { Button, Empty, ErrorState, LiveDot, Row, SectionTitle, Spinner, T } from '@/components/ui';
 import { RefreshNote } from '@/components/refresh-note';
 import { useRefresh } from '@/lib/use-refresh';
+import { loadSnapshot, saveSnapshot } from '@/lib/watch-snapshot';
 import { c } from '@/lib/theme';
 
 const RECENT_FINALS_MS = 18 * 60 * 60 * 1000;
@@ -36,7 +37,14 @@ function groupByPlayer(entries: PlayerSummary[], events: TimelineEvent[]): Playe
 
 /** Player Watch: the tracked players' live games first, then today / tomorrow, then recent games. */
 export default function PlayerWatch() {
-  const { entries, revision, ready, loadTimeline, loadToday, isFollowing } = useWatchlist();
+  const { entries: savedEntries, revision, ready, loadTimeline, loadToday } = useWatchlist();
+  const owner = useAuth().user?.id ?? 'guest';
+  // The last Player Watch this phone showed: painted at once on a cold launch, until fresh data arrives.
+  const [snap] = useState(() => loadSnapshot(owner));
+  const cached = snap?.owner === owner ? snap : undefined;
+  const entries = ready || !cached ? savedEntries : cached.entries;
+  const followed = useMemo(() => new Set(entries.map(playerKey)), [entries]);
+  const isFollowing = (p: PlayerSummary) => followed.has(playerKey(p));
   // Player Watch always uses the compact rows; tapping a row opens the player's full card.
   const compact = true;
   const timeline = useAsync(() => loadTimeline(), [revision], { keepPrevious: true });
@@ -53,7 +61,21 @@ export default function PlayerWatch() {
     { keepPrevious: true },
   );
   const { filter, update, clear } = usePlayerFilter('watch');
-  const allToday = (today.data ?? []).filter((g) => isFollowing(g.player));
+  const timelineData = timeline.data ?? cached?.timeline;
+  // A saved copy of today's games is only worth showing if it's from the last few hours.
+  const todayData = today.data ?? (cached && Date.now() - cached.at < 6 * 3_600_000 ? cached.today : undefined);
+  const allToday = (todayData ?? []).filter((g) => isFollowing(g.player));
+
+  // Save what's on screen for the next launch (at most once a minute: live games refresh every 20 s).
+  const savedAt = useRef(0);
+  const savedToday = useRef(false);
+  useEffect(() => {
+    if (!ready || !timeline.data) return;
+    if (Date.now() - savedAt.current < 60_000 && (savedToday.current || !today.data)) return;
+    savedAt.current = Date.now();
+    savedToday.current = !!today.data;
+    saveSnapshot({ owner, at: Date.now(), entries: savedEntries, timeline: timeline.data, today: today.data });
+  }, [ready, owner, savedEntries, timeline.data, today.data]);
   const anyLive = allToday.some((g) => g.state === 'in');
   // The filter (remembered) narrows every section; the header counts stay for everyone.
   const todayGames = allToday.filter((g) => matchesPlayerFilter(filter, g.player));
@@ -64,7 +86,7 @@ export default function PlayerWatch() {
   useRefresh(today.reload, every);
   useRefresh(timeline.reload, 120_000);
 
-  const allGroups = useMemo(() => groupByPlayer(entries, timeline.data ?? []), [entries, timeline.data]);
+  const allGroups = useMemo(() => groupByPlayer(entries, timelineData ?? []), [entries, timelineData]);
   const groups = allGroups.filter((g) => matchesPlayerFilter(filter, g.player));
   const live = todayGames.filter((g) => g.state === 'in');
   const finals = todayGames.filter((g) => g.state === 'post');
@@ -102,9 +124,9 @@ export default function PlayerWatch() {
       right={entries.length > 0 ? <PlayingToday count={playingToday} live={anyLive} /> : undefined}
       onRefresh={refresh}
     >
-      {timeline.error && !timeline.data ? (
+      {timeline.error && !timelineData ? (
         <ErrorState error={timeline.error} onRetry={timeline.reload} />
-      ) : !ready || (timeline.loading && !timeline.data) ? (
+      ) : !timelineData && (!ready || timeline.loading) ? (
         <Spinner label="Loading your players" shape="blocks" inScreen />
       ) : entries.length === 0 ? (
         <>

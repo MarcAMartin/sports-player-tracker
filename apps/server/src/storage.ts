@@ -38,6 +38,8 @@ export interface WatchlistStore {
   list(userId: string): Promise<WatchlistEntry[]>;
   add(userId: string, p: PlayerSummary): Promise<WatchlistEntry[]>;
   remove(userId: string, league: string, id: string): Promise<WatchlistEntry[]>;
+  /** Every player anyone tracks, once each (for the Player Watch warm-up). */
+  all(): Promise<WatchlistEntry[]>;
 }
 
 /** A phone registered for push alerts. */

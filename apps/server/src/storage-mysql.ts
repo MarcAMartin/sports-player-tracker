@@ -163,6 +163,17 @@ export function createMysqlStorage(databaseUrl: string): Storage & { check(): Pr
   };
 
   const watchlists: WatchlistStore = {
+    async all() {
+      // One row per player: the most recently saved copy of their details.
+      const [rows] = await pool.query<WatchRow[]>(
+        `SELECT w.* FROM watchlist w
+           JOIN (SELECT league, player_id, MAX(added_at) AS added_at FROM watchlist GROUP BY league, player_id) latest
+             USING (league, player_id, added_at)`,
+      );
+      const seen = new Map<string, WatchlistEntry>();
+      for (const e of rows.map(toEntry)) seen.set(`${e.league}:${e.id}`, e);
+      return [...seen.values()];
+    },
     async list(userId) {
       const [rows] = await pool.execute<WatchRow[]>(
         'SELECT * FROM watchlist WHERE user_id = ? ORDER BY added_at DESC, player_id',

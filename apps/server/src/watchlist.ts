@@ -1,4 +1,4 @@
-import { rm } from 'node:fs/promises';
+import { readdir, rm } from 'node:fs/promises';
 import path from 'node:path';
 import type { PlayerSummary, WatchlistEntry } from '@player-radar/shared';
 import type { WatchlistStore } from './storage';
@@ -50,6 +50,14 @@ export class Watchlists implements WatchlistStore {
     else list.unshift(entry);
     await this.file(userId).write(list);
     return list;
+  }
+
+  async all(): Promise<WatchlistEntry[]> {
+    const names = await readdir(path.join(this.dataDir, 'watchlists')).catch(() => [] as string[]);
+    const lists = await Promise.all(names.filter((n) => n.endsWith('.json')).map((n) => this.list(n.slice(0, -5)).catch(() => [])));
+    const seen = new Map<string, WatchlistEntry>();
+    for (const e of lists.flat()) seen.set(`${e.league}:${e.id}`, e);
+    return [...seen.values()];
   }
 
   async remove(userId: string, league: string, id: string): Promise<WatchlistEntry[]> {

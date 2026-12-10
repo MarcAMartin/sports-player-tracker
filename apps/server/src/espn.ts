@@ -48,7 +48,10 @@ export const SITE = 'https://site.api.espn.com/apis/site/v2/sports';
 export const COMMON = 'https://site.web.api.espn.com/apis/common/v3';
 
 const MINUTE = 60_000;
-const cache = new TtlCache();
+const cache = new TtlCache(4000);
+
+/** How long an expired player profile, game log or team schedule may still be served while a fresh copy loads. */
+const STALE_OK = 12 * 60 * MINUTE;
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type Json = any;
@@ -323,8 +326,8 @@ export async function getPlayer(sport: string, league: string, id: string): Prom
   const base = `${COMMON}/sports/${seg(sport)}/${seg(league)}/athletes/${seg(id)}`;
   const [athleteRes, overview] = await Promise.all([
     // ESPN's athlete record errors for some college baseball players: fall back to its core API's below.
-    isCbb(league) ? cached(base, 10 * MINUTE).catch(() => null) : cached(base, 10 * MINUTE),
-    cached(`${base}/overview`, 5 * MINUTE).catch(() => null),
+    isCbb(league) ? cachedStale(base, 10 * MINUTE, STALE_OK).catch(() => null) : cachedStale(base, 10 * MINUTE, STALE_OK),
+    cachedStale(`${base}/overview`, 5 * MINUTE, STALE_OK).catch(() => null),
   ]);
   const athlete = athleteRes?.athlete ?? (isCbb(league) ? await coreAthlete(league, id) : undefined);
   if (!athlete) throw new UpstreamError('Player not found', 404);
@@ -620,7 +623,7 @@ export async function getGameLog(sport: string, league: string, id: string): Pro
   if (isAA(league)) return aaGameLog(id);
   if (isCbb(league)) return cbbGameLog(id);
   const url = `${COMMON}/sports/${seg(sport)}/${seg(league)}/athletes/${seg(id)}/gamelog`;
-  return toGameLog(await cached(url, 5 * MINUTE));
+  return toGameLog(await cachedStale(url, 5 * MINUTE, STALE_OK));
 }
 
 export async function getTeams(sport: string, league: string): Promise<TeamRef[]> {
@@ -1263,7 +1266,7 @@ async function oddsFor(sport: string, league: string, ev: Json): Promise<Upcomin
 export async function getUpcomingGames(sport: string, league: string, teamId: string, limit = 10): Promise<UpcomingGame[]> {
   if (isAA(league)) return aaUpcoming(teamId, limit);
   const fixture = sport === 'soccer' ? '?fixture=true' : '';
-  const data = await cached(`${SITE}/${seg(sport)}/${seg(league)}/teams/${seg(teamId)}/schedule${fixture}`, 30 * MINUTE);
+  const data = await cachedStale(`${SITE}/${seg(sport)}/${seg(league)}/teams/${seg(teamId)}/schedule${fixture}`, 30 * MINUTE, STALE_OK);
   const now = Date.now();
   const events: Json[] = (data?.events ?? [])
     .filter((e: Json) => {

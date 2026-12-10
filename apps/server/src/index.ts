@@ -6,6 +6,7 @@ import { createApns } from './apns';
 import { createLiveActivityStore } from './live-activity';
 import { createApp } from './app';
 import { warmTrending } from './trending';
+import { warmTracked } from './warm-tracked';
 import { startCbbIndex } from './college-baseball';
 import { loadEnvFile } from './env';
 import { createMailer } from './mailer';
@@ -56,6 +57,8 @@ const server = app.listen(port, host, () => {
 
 // Trending players: build every league's week once at start-up and keep it fresh.
 warmTrending();
+// Player Watch: keep every tracked player's profile, game log and team schedule fresh.
+warmTracked(store.watchlists);
 // College baseball players (search, teams): built from box scores, saved in the data folder.
 startCbbIndex(dataDir);
 
