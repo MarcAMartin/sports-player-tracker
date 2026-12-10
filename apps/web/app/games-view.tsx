@@ -116,6 +116,7 @@ export function GamesView() {
     loading: schedule.loading,
     error: schedule.error,
   };
+  const logs = new Map(groups.map((g) => [playerKey(g.player), g.games]));
   const liveKeys = new Set(live.map((g) => playerKey(g.player)));
   const liveByPlayer = new Map(live.map((g) => [playerKey(g.player), g]));
   // Today's finals open each player's Recent games, newest first.
@@ -195,19 +196,19 @@ export function GamesView() {
             {live.length === 0 && <RefreshNote interval={every} updatedAt={today.updatedAt} loading={today.loading && !!today.data} onRefresh={reloadToday} />}
             {live.length > 0 && (
               <TodaySection title="Live now" live note={<RefreshNote interval={every} updatedAt={today.updatedAt} loading={today.loading && !!today.data} onRefresh={reloadToday} />}>
-                <LeagueGroups items={live} league={(g) => g.player.league} group={shouldGroupByLeague(filter, false)} order={filter.leagues} render={(g) => <TodayCard key={g.id} g={g} />} />
+                <LeagueGroups items={live} league={(g) => g.player.league} group={shouldGroupByLeague(filter, false)} order={filter.leagues} render={(g) => <TodayCard key={g.id} g={g} log={logs.get(playerKey(g.player))} />} />
               </TodaySection>
             )}
             {later.length > 0 && (
               <TodaySection title="Later today">
-                <LeagueGroups items={later} league={(g) => g.player.league} group={shouldGroupByLeague(filter, false)} order={filter.leagues} render={(g) => <TodayCard key={g.id} g={g} />} />
+                <LeagueGroups items={later} league={(g) => g.player.league} group={shouldGroupByLeague(filter, false)} order={filter.leagues} render={(g) => <TodayCard key={g.id} g={g} log={logs.get(playerKey(g.player))} />} />
               </TodaySection>
             )}
             {tomorrow.length > 0 && (
               <TodaySection
                 title={`Tomorrow · ${win.tomorrow.toLocaleDateString([], { weekday: "short", month: "short", day: "numeric" })}`}
               >
-                <LeagueGroups items={tomorrow} league={(g) => g.player.league} group={shouldGroupByLeague(filter, false)} order={filter.leagues} render={(g) => <TodayCard key={g.id} g={g} />} />
+                <LeagueGroups items={tomorrow} league={(g) => g.player.league} group={shouldGroupByLeague(filter, false)} order={filter.leagues} render={(g) => <TodayCard key={g.id} g={g} log={logs.get(playerKey(g.player))} />} />
               </TodaySection>
             )}
             <div className="up-next-inline">
@@ -332,12 +333,16 @@ function TodaySection({
 function TodayCard({
   g,
   showPlayer = true,
+  log,
 }: {
   g: TodayGame;
   showPlayer?: boolean;
+  /** The player's game log, newest first: the Full layout adds their recent form from it. */
+  log?: TimelineEvent[];
 }) {
   const { player } = g;
   const compact = useViewMode() === "list";
+  const full = !compact && showPlayer;
   const mine = g.competitors.find((c) => c.id === g.teamId);
   const resultClass =
     g.state === "post" && mine?.winner != null
@@ -399,7 +404,7 @@ function TodayCard({
                 )}
               </strong>
               <span className="muted small">
-                {[player.team?.abbreviation, leagueLabel(player.league)]
+                {[full && player.position, player.team?.abbreviation, leagueLabel(player.league)]
                   .filter(Boolean)
                   .join(" · ")}
               </span>
@@ -452,7 +457,7 @@ function TodayCard({
               {liveLine(
                 line.labels,
                 line.values,
-                g.stats.length > 1 ? 4 : 6,
+                full ? 12 : g.stats.length > 1 ? 4 : 6,
               ).map((s) => (
                 <span key={s.label}>
                   <b>{s.value}</b> {s.label}
@@ -467,8 +472,58 @@ function TodayCard({
         </p>
       )}
       {player.sport === "football" && g.state !== "pre" && <FantasyLine stats={g.stats} live={g.state === "in"} />}
+      {full && log && <RecentForm log={log} eventId={g.eventId} showLast={g.state === "pre"} />}
       <BetLine game={g} />
     </Link>
+  );
+}
+
+/** Full layout: the player's averages over their last 5 games and, before a game, how their last one went. */
+function RecentForm({ log, eventId, showLast }: { log: TimelineEvent[]; eventId: string; showLast: boolean }) {
+  const recent = log.filter((e) => e.game.eventId !== eventId).slice(0, 5);
+  const last = recent[0];
+  if (!last) return null;
+  const avgs = boxScore(last.labels, last.game.values, 4)
+    .map(({ label }) => {
+      const nums = recent
+        .map((e) => e.game.values[e.labels.indexOf(label)])
+        .filter((v) => v != null && v !== "" && Number.isFinite(Number(v)))
+        .map(Number);
+      return nums.length >= 2 ? { label, value: (nums.reduce((a, b) => a + b, 0) / nums.length).toFixed(1) } : null;
+    })
+    .filter((x): x is { label: string; value: string } => !!x);
+  const lastLine = showLast ? boxScore(last.labels, last.game.values, 4) : [];
+  if (!avgs.length && !lastLine.length) return null;
+  return (
+    <div className="today-form">
+      {avgs.length > 0 && (
+        <div className="today-line">
+          <span className="today-cat">Last {recent.length} games · avg</span>
+          <div className="tl-stats">
+            {avgs.map((s) => (
+              <span key={s.label}>
+                <b>{s.value}</b> {s.label}
+              </span>
+            ))}
+          </div>
+        </div>
+      )}
+      {lastLine.length > 0 && (
+        <div className="today-line">
+          <span className="today-cat">
+            Last game · {formatGameDate(last.game.date)} {last.game.atVs} {last.game.opponent?.abbreviation}
+            {last.game.result ? ` · ${last.game.result} ${last.game.score ?? ""}` : ""}
+          </span>
+          <div className="tl-stats">
+            {lastLine.map((s) => (
+              <span key={s.label}>
+                <b>{s.value}</b> {s.label}
+              </span>
+            ))}
+          </div>
+        </div>
+      )}
+    </div>
   );
 }
 
