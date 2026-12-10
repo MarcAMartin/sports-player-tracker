@@ -915,6 +915,32 @@ body { -webkit-tap-highlight-color: transparent; }
 .games-head { container-type: inline-size; width: 100%; }
 .games-title { white-space: nowrap; font-size: min(2.6rem, 6cqi); }
 .games-title-sub { color: var(--accent); }
+/* The league cog at the right of the Games title: a small panel of league checkboxes. */
+.games-title-row { display: flex; align-items: center; gap: 12px; }
+.games-title-row .games-title { min-width: 0; }
+.league-settings { position: relative; flex: none; margin-left: auto; }
+.league-cog { position: relative; display: inline-flex; align-items: center; justify-content: center; width: 40px; height: 40px; border-radius: 999px; border: 1px solid var(--border); background: var(--surface-raised); color: var(--muted); cursor: pointer; }
+.league-cog:hover, .league-cog[aria-expanded="true"] { color: var(--text); border-color: var(--accent); }
+.league-cog.has-hidden { color: var(--accent); }
+.league-cog-count { position: absolute; top: -4px; right: -4px; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 999px; background: var(--accent); color: #fff; font-size: 0.7rem; font-weight: 700; line-height: 18px; text-align: center; }
+.league-panel { position: absolute; right: 0; top: calc(100% + 8px); z-index: 30; width: min(360px, calc(100vw - 32px)); padding: 12px; border-radius: 14px; border: 1px solid var(--border); background: var(--surface-raised); box-shadow: 0 12px 32px rgba(0, 0, 0, 0.35); }
+.league-panel-head { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 6px; }
+.league-panel ul { list-style: none; margin: 0; padding: 0; max-height: min(60vh, 460px); overflow-y: auto; }
+.league-panel li { display: flex; align-items: center; gap: 2px; border-radius: 8px; }
+.league-panel li.dragging { opacity: 0.5; background: var(--surface); }
+.league-panel-hint { margin: 0 0 6px; }
+.league-grip { flex: none; width: 14px; color: var(--muted); cursor: grab; font-size: 0.75rem; letter-spacing: -3px; user-select: none; }
+.league-panel label { flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px; padding: 7px 4px; border-radius: 8px; cursor: pointer; }
+.league-move { flex: none; display: flex; gap: 2px; }
+.league-move button { width: 26px; height: 26px; border-radius: 6px; border: 1px solid transparent; background: none; color: var(--muted); cursor: pointer; font-size: 0.9rem; line-height: 1; }
+.league-move button:hover:not(:disabled) { color: var(--text); border-color: var(--border); background: var(--surface); }
+.league-move button:disabled { opacity: 0.3; cursor: default; }
+.league-panel label:hover { background: var(--surface); }
+.league-panel label.disabled { cursor: default; opacity: 0.7; }
+.league-panel input { width: 16px; height: 16px; accent-color: var(--accent); margin: 0; }
+.league-panel-short { font-weight: 700; min-width: 64px; white-space: nowrap; }
+.league-panel label .muted { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.league-panel-foot { display: flex; justify-content: flex-end; padding-top: 6px; margin-top: 4px; border-top: 1px solid var(--border); }
 
 /* Settings: delete account */
 .danger-zone { border-color: rgba(255, 92, 122, 0.35); }

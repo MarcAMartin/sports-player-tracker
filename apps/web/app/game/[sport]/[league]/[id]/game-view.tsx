@@ -265,9 +265,10 @@ function highlighted(g: BoxScore, id?: string) {
 
 function Scoreboard({ g }: { g: BoxScore }) {
   const [away, home] = g.teams;
-  // Every regulation period from the start (2–4 at 0 in the 1st quarter), overtime as it comes.
+  // Every regulation period from the start (2–4 at 0 in the 1st quarter), overtime as it comes; a finished game
+  // shows what was played (7-inning doubleheaders).
   const played = Math.max(away?.linescores.length ?? 0, home?.linescores.length ?? 0);
-  const labels = periodLabels(g.sport, g.state === "pre" ? 0 : Math.max(played, regulationPeriods(g.sport, g.league)));
+  const labels = periodLabels(g.sport, g.state === "pre" ? 0 : g.state === "post" && played ? played : Math.max(played, regulationPeriods(g.sport, g.league)));
   const when = g.state === "pre" ? formatGameDate(g.date, true) : g.statusText;
 
   return (

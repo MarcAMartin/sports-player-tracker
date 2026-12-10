@@ -6,6 +6,8 @@
  */
 import type { Bracket, BracketMatchup, League, ScoreboardGame, Standings, StandingsColumn, StandingsRow } from '@player-radar/shared';
 import { cached, getScoreboard } from './espn';
+import { cbbStandings, isCbb } from './college-baseball';
+import { aaStandings, isAA } from './milb';
 import { HttpError } from './errors';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -63,6 +65,14 @@ const COLUMNS: Record<string, StandingsColumn[]> = {
 
 /** College tables lead with the conference record, then the overall one. */
 const COLLEGE_COLUMNS: Record<string, StandingsColumn[]> = {
+  baseball: [
+    { key: 'overall', label: 'OVR' },
+    { key: 'winPercent', label: 'PCT' },
+    { key: 'pointsFor', label: 'RS' },
+    { key: 'pointsAgainst', label: 'RA' },
+    { key: 'pointDifferential', label: 'DIFF' },
+    { key: 'streak', label: 'STRK' },
+  ],
   basketball: [
     { key: 'vs. Conf.', label: 'CONF' },
     { key: 'overall', label: 'OVR' },
@@ -103,6 +113,9 @@ const CONF_SHORT: Record<string, string> = {
   'United Athletic': 'UAC',
   'Mountain West': 'MWC',
   'FBS Independents': 'Independents',
+  'Big 10': 'Big Ten',
+  American: 'AAC',
+  'Northeast': 'NEC',
 };
 const confShort = (name: string) => {
   const base = name.replace(/ Conference$/, '');
@@ -137,7 +150,11 @@ async function getPoll(l: League): Promise<Standings['poll']> {
 
 
 export async function getStandings(l: League): Promise<Standings> {
-  const data = await cached(`https://site.api.espn.com/apis/v2/sports/${seg(l.sport)}/${seg(l.key)}/standings`, 15 * MINUTE);
+  if (isAA(l.key)) return aaStandings();
+  // College baseball splits by conference only when asked, and is empty between seasons (then: last season's).
+  const data = isCbb(l.key)
+    ? await cbbStandings()
+    : await cached(`https://site.api.espn.com/apis/v2/sports/${seg(l.sport)}/${seg(l.key)}/standings`, 15 * MINUTE);
   const college = isCollege(l);
   const columns = (college && COLLEGE_COLUMNS[l.sport]) || COLUMNS[l.sport] || COLUMNS.basketball;
   const groups = tables(data).map(({ name, conferenceId, entries }) => {
@@ -155,7 +172,8 @@ export async function getStandings(l: League): Promise<Standings> {
           logo: e.team?.logos?.[0]?.href,
           color: e.team?.color,
         },
-        seed: rank > 0 ? rank : seed > 0 ? seed : undefined,
+        // College baseball's "position" is a national one, not the conference place: order by win percentage instead.
+        seed: isCbb(l.key) ? undefined : rank > 0 ? rank : seed > 0 ? seed : undefined,
         clinch: stat.get('clincher') || undefined,
         stats: Object.fromEntries(columns.map((c) => [c.key, (stat.get(c.key) ?? '').replace(/, 0 PTS$/, '')])),
         // Kept for sorting only.
@@ -168,7 +186,9 @@ export async function getStandings(l: League): Promise<Standings> {
       if (x.seed && y.seed) return x.seed - y.seed;
       return y._pct - x._pct;
     });
-    return { name, conferenceId: college ? conferenceId : undefined, rows: rows.map(({ _pct, ...r }: StandingsRow & { _pct?: number }) => r) };
+    const out = rows.map(({ _pct, ...r }: StandingsRow & { _pct?: number }) => r);
+    if (isCbb(l.key)) out.forEach((r, i) => (r.seed = i + 1));
+    return { name, conferenceId: college ? conferenceId : undefined, rows: out };
   });
   if (!groups.length) throw new HttpError(404, 'No standings for this league');
   const conferences = college

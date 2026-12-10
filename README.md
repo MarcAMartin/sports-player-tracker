@@ -1,10 +1,11 @@
 # 📡 StatLine - Player Tracker
 
-Track your favorite athletes across the NBA, WNBA, NFL, MLB, NHL, college and soccer leagues: season stats, a "season vs career" radar chart, recent game logs and upcoming games.
+Track your favorite athletes across the NBA, WNBA, NFL, MLB, Double-A, NHL, college (football, basketball, baseball) and soccer leagues: season stats, a "season vs career" radar chart, recent game logs and upcoming games.
 
 The website has the same three views on desktop and on phones:
 
 - **Games**: **Live now** (box score refreshes every 30s while a tracked player is in a game), **Earlier today**, **Later today**, **Tomorrow** (upcoming games run to the end of tomorrow in your browser's time zone; finished games are the last 18 hours), each card with the game total, over/under, spread and moneyline (DraftKings lines via ESPN), then one card per player with **Previous** / **Upcoming** tabs: past games with their closing lines (total vs O/U, who covered) and the next 10 scheduled games with current lines once books post them. Filter to certain leagues and/or pick specific players to follow (remembered per browser). Tap any game for its **box score**: line score plus both teams' full player stats, refreshing live during games.
+- **League settings**: the cog next to "Games – Find Players To Track" hides leagues you don't follow (at least one stays on); remembered per browser / per phone.
 - **Browse without an account**: guests can search and track players right away; the list stays in that browser and moves into the account on sign-up / sign-in.
 - **Tracker**: search-as-you-type to add players, plus a card per tracked player. Injured players stand out: red for Out / Doubtful / IR, yellow for Questionable / Day-To-Day, with the injury, expected return and latest note. With a long list, filter by name/team/position, pick several leagues at once, and sort by recently added, name or league.
 - **Settings**: your account, server connection status, sign out.
@@ -126,6 +127,23 @@ pm2 save && pm2 startup
 
 (`pm2 startup` prints one command to run so everything restarts after a reboot.)
 
+### Keep-warm (temporary, while traffic is low)
+
+`apps/server/scripts/keep-warm.mjs` requests the busiest API endpoints through the public URL:
+today's and tomorrow's scoreboards, game days, injuries, the Trending boards and the top six trending
+players' pages. That keeps the server's ESPN caches (most expire after 5 minutes) and the tunnel warm,
+so the first visitor doesn't wait. It only makes read-only GETs and never signs in. PM2 runs it every
+4 minutes as a cron job: it shows as `stopped` between runs, and each run logs one line
+(`pm2 logs mystatline-warm`).
+
+```bash
+cd apps/server
+pm2 start scripts/keep-warm.mjs --name mystatline-warm --cron-restart "*/4 * * * *" --no-autorestart --time
+pm2 save
+```
+
+Remove it once there's enough real traffic: `pm2 delete mystatline-warm && pm2 save`.
+
 Server settings go in `apps/server/.env` (copy `apps/server/.env.example`): `PORT`, `CORS_ORIGINS`, `DATA_DIR` and the `SMTP_*` email settings. Accounts, sessions and watchlists are stored as JSON files in `apps/server/data/`. Back up that folder to keep your accounts.
 
 ---
@@ -196,3 +214,8 @@ All routes except `/api/health` and the sign-in routes need `Authorization: Bear
 ### About the data
 
 Stats come from ESPN's public JSON endpoints (`site.api.espn.com`, `site.web.api.espn.com`). They're free and need no key, but they're **undocumented and unofficial**: fields can change without notice and they're intended for personal, non-commercial use. All ESPN-specific parsing lives in `apps/server/src/espn.ts`, so swapping in another provider later means changing one file. The server caches responses (5–60 minutes depending on the data) to stay polite.
+
+Two leagues need more than ESPN gives:
+
+- **Double-A** (Eastern, Southern and Texas Leagues): ESPN has no minor-league data, so it comes from MLB's public Stats API (`statsapi.mlb.com`, sportId 12) in `apps/server/src/milb.ts`: scores, box scores, standings, rosters, schedules, player pages, game logs and full minor-league careers. No betting lines, injuries or news there, so Double-A trends on box scores alone. Push alerts don't cover Double-A players yet.
+- **College baseball**: ESPN has games, box scores and standings, but its athlete stats and game logs error out and its rosters list every past player. `apps/server/src/college-baseball.ts` rebuilds game logs and season lines from team box scores, and builds the player search from box scores too: the first start reads last season's games once (about 4,000, ~120 MB gzipped, paused while the app is in use) into `college-baseball-players.json` in the data folder, then adds each new day. ESPN lists conferences for only 15 of the 30 Division I conferences, so the other teams' games carry no conference tag.

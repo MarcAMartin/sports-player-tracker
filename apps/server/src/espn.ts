@@ -41,6 +41,8 @@ import type {
 } from '@player-radar/shared';
 import { HttpError } from './errors';
 import { TtlCache } from './cache';
+import { aaBoxScore, aaCareer, aaGameDays, aaGameLog, aaGamesInWindow, aaPlayer, aaRoster, aaScoreboard, aaTeamSchedule, aaTeams, aaUpcoming, isAA, searchAA } from './milb';
+import { cbbConferenceIds, cbbGameLog, cbbRoster, enrichCbbPlayer, isCbb, rememberCbbTeams, searchCbb } from './college-baseball';
 
 export const SITE = 'https://site.api.espn.com/apis/site/v2/sports';
 export const COMMON = 'https://site.web.api.espn.com/apis/common/v3';
@@ -284,22 +286,50 @@ export function toRoster(raw: Json): Roster {
 // ---------------------------------------------------------------- fetchers
 
 export async function searchPlayers(q: string, league?: string): Promise<PlayerSummary[]> {
+  if (league && isAA(league.toLowerCase())) return searchAA(q);
   const url = `${COMMON}/search?query=${seg(q)}&limit=25&type=player`;
   const data = await cached(url, 10 * MINUTE);
   let items: PlayerSummary[] = (data?.items ?? []).filter((i: Json) => i.type === 'player').map(toSearchResult);
   if (league) items = items.filter((i) => i.league === league.toLowerCase());
+  // ESPN has no Double-A or college baseball players: search those in their own indexes.
+  if (!league || isAA(league.toLowerCase())) {
+    const extra = await searchAA(q, 25).catch(() => []);
+    items = league ? [...items, ...extra] : [...items, ...extra.slice(0, 10)];
+  }
+  if (!league || isCbb(league.toLowerCase())) {
+    const seen = new Set(items.map((i) => `${i.league}:${i.id}`));
+    const extra = (await searchCbb(q, 25).catch(() => [])).filter((p) => !seen.has(`${p.league}:${p.id}`));
+    items = league ? [...items, ...extra] : [...items, ...extra.slice(0, 10)];
+  }
   return items;
 }
 
+/** A college baseball athlete from ESPN's core API, shaped like the common API's record (no team: the box-score index adds it). */
+async function coreAthlete(league: string, id: string): Promise<Json | undefined> {
+  const a = await cached(`https://sports.core.api.espn.com/v2/sports/baseball/leagues/${seg(league)}/athletes/${seg(id)}`, 60 * MINUTE).catch(() => null);
+  if (!a?.id) return undefined;
+  const bp = a.birthPlace ?? {};
+  return {
+    ...a,
+    team: undefined,
+    position: undefined,
+    displayBirthPlace: [bp.city, bp.state ?? bp.country].filter(Boolean).join(', ') || undefined,
+    links: (a.links ?? []).filter((l: Json) => l.href),
+  };
+}
+
 export async function getPlayer(sport: string, league: string, id: string): Promise<PlayerDetail> {
+  if (isAA(league)) return aaPlayer(id);
   const base = `${COMMON}/sports/${seg(sport)}/${seg(league)}/athletes/${seg(id)}`;
   const [athleteRes, overview] = await Promise.all([
-    cached(base, 10 * MINUTE),
+    // ESPN's athlete record errors for some college baseball players: fall back to its core API's below.
+    isCbb(league) ? cached(base, 10 * MINUTE).catch(() => null) : cached(base, 10 * MINUTE),
     cached(`${base}/overview`, 5 * MINUTE).catch(() => null),
   ]);
-  const athlete = athleteRes?.athlete;
+  const athlete = athleteRes?.athlete ?? (isCbb(league) ? await coreAthlete(league, id) : undefined);
   if (!athlete) throw new UpstreamError('Player not found', 404);
-  return toPlayerDetail(sport, league, athlete, overview);
+  const detail = toPlayerDetail(sport, league, athlete, overview);
+  return isCbb(league) ? enrichCbbPlayer(detail) : detail;
 }
 
 /** ESPN's season-by-season stats → one table per category: seasons newest first, then the career line. */
@@ -329,6 +359,9 @@ export function toCareer(data: Json): CareerStats {
 }
 
 export async function getCareer(sport: string, league: string, id: string): Promise<CareerStats> {
+  if (isAA(league)) return aaCareer(id);
+  // ESPN has no season-by-season stats for college baseball (its endpoint errors).
+  if (isCbb(league)) return { categories: [] };
   const url = `${COMMON}/sports/${seg(sport)}/${seg(league)}/athletes/${seg(id)}/stats`;
   const data = await cached(url, 30 * MINUTE).catch((err) => {
     if (err instanceof UpstreamError && err.status === 404) return null;
@@ -547,6 +580,7 @@ async function resolveBoard(sport: string, league: string, stat: string, playerI
  * lower. Only tiles ESPN ranks (a "9th" under the value) have a leaderboard.
  */
 export async function getLeaders(sport: string, league: string, stat: string, playerId?: string): Promise<Leaderboard> {
+  if (isAA(league)) throw new UpstreamError('No leaderboard for this stat', 404);
   const player = playerId ? await getPlayer(sport, league, playerId).catch(() => undefined) : undefined;
   const tile = player?.highlights.find((h) => h.name === stat);
   const tileRank = Number(/\d+/.exec(tile?.rank ?? '')?.[0]);
@@ -583,11 +617,14 @@ export async function getLeaders(sport: string, league: string, stat: string, pl
 }
 
 export async function getGameLog(sport: string, league: string, id: string): Promise<GameLog> {
+  if (isAA(league)) return aaGameLog(id);
+  if (isCbb(league)) return cbbGameLog(id);
   const url = `${COMMON}/sports/${seg(sport)}/${seg(league)}/athletes/${seg(id)}/gamelog`;
   return toGameLog(await cached(url, 5 * MINUTE));
 }
 
 export async function getTeams(sport: string, league: string): Promise<TeamRef[]> {
+  if (isAA(league)) return aaTeams();
   const data = await cached(`${SITE}/${seg(sport)}/${seg(league)}/teams?limit=500`, 24 * 60 * MINUTE);
   const teams: Json[] = data?.sports?.[0]?.leagues?.[0]?.teams ?? [];
   return teams
@@ -597,7 +634,13 @@ export async function getTeams(sport: string, league: string): Promise<TeamRef[]
 }
 
 export async function getRoster(sport: string, league: string, teamId: string): Promise<Roster> {
+  if (isAA(league)) return aaRoster(teamId);
   const roster = toRoster(await cached(`${SITE}/${seg(sport)}/${seg(league)}/teams/${seg(teamId)}/roster`, 60 * MINUTE));
+  // College baseball: who actually played for the team (box scores), once the index knows the team.
+  if (isCbb(league)) {
+    const fromBoxes = cbbRoster(roster.team);
+    if (fromBoxes) return fromBoxes;
+  }
   for (const g of roster.groups) for (const p of g.players) Object.assign(p, { sport, league, team: roster.team });
   return roster;
 }
@@ -689,6 +732,7 @@ export function scoreboardDates(from: Date, to: Date): string[] {
  * viewer's time zone): live ones always, finished and upcoming ones when they start inside it.
  */
 export async function getGamesInWindow(player: PlayerSummary, teamId: string | undefined, from: Date, to: Date): Promise<TodayGame[]> {
+  if (teamId && isAA(player.league)) return aaGamesInWindow(player, teamId, from, to);
   if (!teamId) return [];
   const { sport, league } = player;
   const boards = await Promise.all(
@@ -895,6 +939,8 @@ function pollRank(v: unknown): number | undefined {
 
 /** Normalize an ESPN game summary into a box score (basketball, football, baseball, hockey, soccer). */
 export function toBoxScore(summary: Json, sport: string, league: string, eventId: string): BoxScore {
+  // Trending and the box score page both come through here: remember college baseball players' teams.
+  if (isCbb(league)) rememberCbbTeams(summary);
   const comp = summary?.header?.competitions?.[0] ?? {};
   const st = comp.status?.type ?? {};
   const state: BoxScore['state'] = st.state === 'in' ? 'in' : st.state === 'post' ? 'post' : 'pre';
@@ -1188,6 +1234,7 @@ function toPreview(summary: Json, sport: string, league: string, teams: BoxScore
 }
 
 export async function getBoxScore(sport: string, league: string, eventId: string): Promise<BoxScore> {
+  if (isAA(league)) return aaBoxScore(eventId);
   const url = `${SITE}/${seg(sport)}/${seg(league)}/summary?event=${seg(eventId)}`;
   // Short cache: live games change by the second; finished ones are re-read rarely anyway.
   const summary = await cached(url, 15_000);
@@ -1214,6 +1261,7 @@ async function oddsFor(sport: string, league: string, ev: Json): Promise<Upcomin
 
 /** A team's next scheduled games (soonest first), with betting lines where books have posted them. */
 export async function getUpcomingGames(sport: string, league: string, teamId: string, limit = 10): Promise<UpcomingGame[]> {
+  if (isAA(league)) return aaUpcoming(teamId, limit);
   const fixture = sport === 'soccer' ? '?fixture=true' : '';
   const data = await cached(`${SITE}/${seg(sport)}/${seg(league)}/teams/${seg(teamId)}/schedule${fixture}`, 30 * MINUTE);
   const now = Date.now();
@@ -1249,6 +1297,7 @@ export async function getUpcomingGames(sport: string, league: string, teamId: st
 
 /** A team's whole season (or fixture list): results, scores and the record after each game. */
 export async function getTeamSchedule(sport: string, league: string, teamId: string): Promise<TeamSchedule> {
+  if (isAA(league)) return aaTeamSchedule(teamId);
   const fixture = sport === 'soccer' ? '?fixture=true' : '';
   const [data, played] = await Promise.all([
     cached(`${SITE}/${seg(sport)}/${seg(league)}/teams/${seg(teamId)}/schedule${fixture}`, 10 * MINUTE),
@@ -1345,6 +1394,8 @@ async function mapOdds<T, R>(items: T[], fn: (item: T) => Promise<R>): Promise<R
 const linesCache = new TtlCache(3000);
 
 export function getGameLines(sport: string, league: string, eventId: string): Promise<GameLines> {
+  // No betting lines for the minors.
+  if (isAA(league)) return Promise.reject(new UpstreamError('No lines', 404));
   const url = `${SITE}/${seg(sport)}/${seg(league)}/summary?event=${seg(eventId)}`;
   return linesCache.get(url, 6 * HOUR, async () => {
     const summary = await getJson(url);
@@ -1376,6 +1427,7 @@ const NATIONAL = /\b(ESPN|ESPN2|ABC|TNT|TBS|NBC|CBS|FOX|FS1|Prime Video|NBA TV|N
 const monthBoards = new Map<string, Json>();
 
 export async function getScoreboard(sport: string, league: string, date: string, ttlMs: number, extra = ''): Promise<ScoreboardGame[]> {
+  if (isAA(league)) return aaScoreboard(date, ttlMs);
   // A month (YYYYMM) can hold hundreds of games; ESPN sends 100 unless asked.
   const more = date.length === 6 ? '&limit=1000' : '';
   const url = `${SITE}/${seg(sport)}/${seg(league)}/scoreboard?dates=${seg(date)}${more}${extra}`;
@@ -1391,6 +1443,8 @@ export async function getScoreboard(sport: string, league: string, date: string,
       )
     : // A day: serve the last copy (up to 15 min old) while it refreshes, so no visitor waits on ESPN.
       await cachedStale(url, ttlMs, 15 * MINUTE);
+  // College baseball teams come without a conference: tag them from the standings.
+  const confOf = isCbb(league) ? await cbbConferenceIds() : undefined;
   return (board?.events ?? []).map((ev: Json): ScoreboardGame => {
     const comp = ev.competitions?.[0] ?? {};
     const st = ev.status?.type?.state ?? comp.status?.type?.state;
@@ -1421,7 +1475,7 @@ export async function getScoreboard(sport: string, league: string, date: string,
         homeAway: c.homeAway,
         record: c.records?.find((r: Json) => r.type === 'total')?.summary ?? c.records?.[0]?.summary,
         rank: rank(c),
-        conferenceId: c.team?.conferenceId ? String(c.team.conferenceId) : undefined,
+        conferenceId: c.team?.conferenceId ? String(c.team.conferenceId) : confOf?.get(String(c.team?.id ?? c.id)),
       })),
       broadcast: networks.length ? [...new Set(networks)].join(', ') : undefined,
       national: national || undefined,
@@ -1452,6 +1506,7 @@ const etDay = (iso: string) => ET_DAY.format(new Date(iso)).replace(/-/g, '');
  * them in their calendar; weekly ones (NFL, college football) list weeks, so read the next weeks' games.
  */
 export async function getGameDays(sport: string, league: string): Promise<string[]> {
+  if (isAA(league)) return aaGameDays();
   const base = `${SITE}/${seg(sport)}/${seg(league)}/scoreboard`;
   const raw = await cached(base, 6 * 60 * MINUTE);
   const lg = raw?.leagues?.[0] ?? {};
@@ -1483,6 +1538,7 @@ export async function getGameDays(sport: string, league: string): Promise<string
 
 /** A league's latest injury reports from ESPN, newest first. */
 export async function getInjuries(sport: string, league: string): Promise<InjuryItem[]> {
+  if (isAA(league)) return [];
   const raw = await cached(`${SITE}/${seg(sport)}/${seg(league)}/injuries`, 10 * MINUTE);
   const items: InjuryItem[] = [];
   for (const team of raw?.injuries ?? []) {

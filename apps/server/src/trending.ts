@@ -38,6 +38,7 @@ import { TtlCache } from './cache';
 // Moved to @player-radar/shared (the game page ranks squads with them); re-exported for the tests.
 export { impact, keyStats };
 import { SITE, cached, getJson, toBoxScore } from './espn';
+import { aaFinishedBoxes, isAA } from './milb';
 
 const MINUTE = 60_000;
 const DAYS = 7;
@@ -59,6 +60,8 @@ const LEAGUE_WEIGHT: Record<string, number> = {
   'mens-college-basketball': 0.85,
   'womens-college-basketball': 0.8,
   'college-football': 0.85,
+  'college-baseball': 0.75,
+  'double-a': 0.75,
 };
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -184,6 +187,11 @@ function toPlayer(l: Pick<League, 'key' | 'sport'>, a: { id: string; name: strin
 async function buildLeague(l: League, now = new Date()): Promise<LeagueWeek> {
   const days = windowDays(now);
   const today = days[days.length - 1];
+  // Double-A: MLB's stats API instead of ESPN (no news there, so production only).
+  if (isAA(l.key)) {
+    const games = await aaFinishedBoxes(days[0], today, whenQuiet);
+    return { league: l.key, from: days[0], to: today, updated: new Date().toISOString(), players: scoreWeek(l, games, new Map()) };
+  }
   const boards = await mapLimit(days, 4, (d) =>
     cached(`${SITE}/${seg(l.sport)}/${seg(l.key)}/scoreboard?dates=${d.replace(/-/g, '')}`, d === today ? 5 * MINUTE : 60 * MINUTE).catch(() => null),
   );

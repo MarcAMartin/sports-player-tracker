@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { LEAGUES, SPORT_EMOJI, type ScoreboardGame } from "@player-radar/shared";
+import { LEAGUES, SPORT_EMOJI, hasConferences, orderLeagues, type ScoreboardGame } from "@player-radar/shared";
 import { useAsync, useWatchlist } from "@player-radar/shared/react";
 import { ScoreCard, sortGames, trackedByTeam, trackedIn, ymd } from "@/components/ScoreCard";
 import { Empty, ErrorState, Spinner } from "@/components/States";
@@ -10,11 +10,11 @@ import { api } from "@/lib/api";
 import { RefreshNote } from "@/components/RefreshNote";
 import Link from "next/link";
 import { leagueHref } from "@/lib/links";
+import { LeagueSettings } from "@/components/LeagueSettings";
+import { useHiddenLeagues, useLeagueOrder } from "@/lib/use-hidden-leagues";
 
 const LEAGUE_KEY = "statline.games.league";
 /** League order on the Games page: the big four first, soccer last. */
-const PRIORITY = ["nba", "nfl", "mlb", "nhl", "wnba", "college-football", "mens-college-basketball", "womens-college-basketball", "eng.1", "usa.1"];
-const ORDERED = [...LEAGUES].sort((a, b) => (PRIORITY.indexOf(a.key) + 1 || 99) - (PRIORITY.indexOf(b.key) + 1 || 99));
 
 const midnight = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate());
 const addDays = (d: Date, n: number) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + n);
@@ -52,7 +52,17 @@ export function ScoresView() {
 
   const date = ymd(day);
   const board = useAsync(() => api.scoreboard(date), [date], { keepPrevious: false });
-  const games = useMemo(() => board.data ?? [], [board.data]);
+  // Leagues turned off with the cog don't show up anywhere on this page.
+  const hidden = useHiddenLeagues();
+  const order = useLeagueOrder();
+  // Every league in the viewer's order (cog), then the ones they left on.
+  const ordered = useMemo(() => orderLeagues(order), [order]);
+  const visible = useMemo(() => ordered.filter((l) => !hidden.includes(l.key)), [ordered, hidden]);
+  const games = useMemo(() => (board.data ?? []).filter((g) => !hidden.includes(g.league)), [board.data, hidden]);
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- the picked league was just hidden
+    if (league && hidden.includes(league)) setLeague("");
+  }, [hidden, league]);
   const isToday = day.getTime() === today.getTime();
   const anyLive = games.some((g) => g.state === "in");
   const { reload } = board;
@@ -71,7 +81,7 @@ export function ScoresView() {
   // In season = plays on the picked day or within the next two weeks.
   const days = gameDays.data;
   const soon = ymd(addDays(today, 14));
-  const chips = ORDERED.map((l) => ({ l, active: !!counts[l.key] || !!days?.[l.key]?.some((d) => d >= ymd(today) && d <= soon) || !days })).sort(
+  const chips = visible.map((l) => ({ l, active: !!counts[l.key] || !!days?.[l.key]?.some((d) => d >= ymd(today) && d <= soon) || !days })).sort(
     (a, b) => Number(!a.active) - Number(!b.active),
   );
   // Switching sport goes back to today, or the sport's next game day when it has none today.
@@ -107,7 +117,7 @@ export function ScoresView() {
   }, [league]);
   const byTeam = useMemo(() => trackedByTeam(entries), [entries]);
   // College: conference names (from the standings) tag each card, and a picked college league filters by conference or the Top 25.
-  const colleges = useMemo(() => [...new Set(games.filter((g) => g.league.includes("college") && (!league || g.league === league)).map((g) => g.league))].sort().join(","), [games, league]);
+  const colleges = useMemo(() => [...new Set(games.filter((g) => hasConferences(g.league) && (!league || g.league === league)).map((g) => g.league))].sort().join(","), [games, league]);
   const confTables = useAsync(
     () => (colleges ? Promise.all(colleges.split(",").map((k) => api.standings(k).then((d) => [k, d.conferences ?? []] as const).catch(() => [k, []] as const))) : Promise.resolve([])),
     [colleges],
@@ -119,7 +129,7 @@ export function ScoresView() {
     return m;
   }, [confTables.data]);
   const tagFor = (g: ScoreboardGame) => {
-    if (!g.league.includes("college")) return undefined;
+    if (!hasConferences(g.league)) return undefined;
     const names = [...new Set(g.competitors.map((t) => (t.conferenceId ? confName.get(`${g.league}:${t.conferenceId}`) : undefined)).filter(Boolean))];
     return names.length ? names.join(" vs ") : undefined;
   };
@@ -128,7 +138,7 @@ export function ScoresView() {
   const leagueGames = games.filter((g) => !league || g.league === league);
   // Every conference, with how many games it has on the picked day (0 = greyed; picking it jumps to its next game day).
   const confList = (() => {
-    if (!league.includes("college")) return [];
+    if (!hasConferences(league)) return [];
     const list = (confTables.data ?? []).find(([k]) => k === league)?.[1] ?? [];
     const count = (id: string) => leagueGames.filter((g) => g.competitors.some((t) => t.conferenceId === id)).length;
     return list.map((cf) => ({ ...cf, n: count(cf.id) }));
@@ -157,7 +167,7 @@ export function ScoresView() {
     }
   };
   const shown = leagueGames.filter((g) => !confKey || g.competitors.some((t) => (confKey === "top25" ? !!t.rank && t.rank <= 25 : t.conferenceId === confKey)));
-  const groups = ORDERED.map((l) => ({ league: l, games: sortGames(shown.filter((g) => g.league === l.key)) })).filter((x) => x.games.length);
+  const groups = visible.map((l) => ({ league: l, games: sortGames(shown.filter((g) => g.league === l.key)) })).filter((x) => x.games.length);
   const liveCount = shown.filter((g) => g.state === "in").length;
   // The day's headlines (injuries first) for each league on screen; today only.
   const leagueKeys = groups.map((x) => x.league.key).join(",");
@@ -167,9 +177,12 @@ export function ScoresView() {
     <div className="scores">
       <section className="page-head">
         <div className="games-head">
-          <h1 className="games-title">
-            Games <span className="games-title-sub">– Find Players To Track</span>
-          </h1>
+          <div className="games-title-row">
+            <h1 className="games-title">
+              Games <span className="games-title-sub">– Find Players To Track</span>
+            </h1>
+            <LeagueSettings />
+          </div>
           <p className="muted">Every game {isToday ? "today" : `on ${day.toLocaleDateString([], { weekday: "long", month: "long", day: "numeric" })}`}, across the leagues StatLine covers. Tap one for the box score.</p>
         </div>
       </section>
@@ -199,8 +212,8 @@ export function ScoresView() {
         })}
       </div>
 
-      {league.includes("college") && confList.length > 0 && (
-        <ConferenceFilter value={confKey} options={confList} ranked={rankedCount} onPick={pickConf} busy={jumping} />
+      {hasConferences(league) && confList.length > 0 && (
+        <ConferenceFilter value={confKey} options={confList} ranked={rankedCount} college={league.includes("college")} onPick={pickConf} busy={jumping} />
       )}
 
       {board.error && !board.data ? (
@@ -314,17 +327,20 @@ function ConferenceFilter({
   value,
   options,
   ranked,
+  college,
   onPick,
   busy,
 }: {
   value: string;
   options: { id: string; short: string; name: string; n: number }[];
   ranked: number;
+  /** College: conferences and a Top 25. Double-A: its three leagues. */
+  college: boolean;
   onPick: (key: string, n: number) => void;
   busy: boolean;
 }) {
   const [open, setOpen] = useState(false);
-  const label = !value ? "All conferences" : value === "top25" ? "Top 25" : (options.find((o) => o.id === value)?.short ?? "Conference");
+  const label = !value ? (college ? "All conferences" : "All leagues") : value === "top25" ? "Top 25" : (options.find((o) => o.id === value)?.short ?? "Conference");
   const pick = (key: string, n: number) => {
     setOpen(false);
     onPick(key, n);
@@ -356,9 +372,11 @@ function ConferenceFilter({
             <button className={`chip ${!value ? "active" : ""}`} onClick={() => pick("", 1)}>
               All (games this day)
             </button>
-            <button className={`chip ${value === "top25" ? "active" : ""} ${ranked ? "" : "idle"}`} onClick={() => pick("top25", ranked)}>
-              Top 25 {ranked > 0 && <span className="chip-count">{ranked}</span>}
-            </button>
+            {college && (
+              <button className={`chip ${value === "top25" ? "active" : ""} ${ranked ? "" : "idle"}`} onClick={() => pick("top25", ranked)}>
+                Top 25 {ranked > 0 && <span className="chip-count">{ranked}</span>}
+              </button>
+            )}
             {sorted.map((o) => (
               <button key={o.id} title={o.name} className={`chip ${value === o.id ? "active" : ""} ${o.n ? "" : "idle"}`} onClick={() => pick(o.id, o.n)}>
                 {o.short} {o.n > 0 && <span className="chip-count">{o.n}</span>}

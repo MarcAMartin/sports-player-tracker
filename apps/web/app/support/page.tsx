@@ -37,7 +37,7 @@ export default function SupportPage() {
       </p>
 
       <h3>Which leagues are covered?</h3>
-      <p>NBA, WNBA, NFL, MLB, NHL, NCAA football and basketball, the Premier League and MLS.</p>
+      <p>NBA, WNBA, NFL, MLB, NHL, Double-A baseball, NCAA football, basketball and baseball, the Premier League and MLS.</p>
 
       <h3>How do I delete my account?</h3>
       <p>

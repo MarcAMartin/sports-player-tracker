@@ -71,7 +71,7 @@ export default function PlayerScreen() {
             </T>
             <Row>
               <FollowButton player={p} />
-              {p.espnUrl ? <Button title="ESPN ↗" size="sm" kind="ghost" onPress={() => WebBrowser.openBrowserAsync(p.espnUrl!)} /> : null}
+              {p.espnUrl ? <Button title={p.espnUrl.includes('milb.com') ? 'MiLB ↗' : 'ESPN ↗'} size="sm" kind="ghost" onPress={() => WebBrowser.openBrowserAsync(p.espnUrl!)} /> : null}
             </Row>
           </View>
         </View>

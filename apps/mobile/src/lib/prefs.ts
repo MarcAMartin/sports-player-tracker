@@ -1,3 +1,4 @@
+import { orderLeagues } from '@player-radar/shared';
 import { useSyncExternalStore } from 'react';
 import { kv } from './storage';
 
@@ -37,3 +38,14 @@ export const useViewMode = () => usePref<ViewMode>(VIEW_KEY, 'list', ['list', 'c
 
 /** Settings → Tabs: 'off' hides the Games tab (on by default). */
 export const GAMES_TAB_KEY = 'statline.tabs.games';
+
+/** Games → cog: leagues hidden on the Games tab, as comma-separated league keys ('' = all shown). */
+export const HIDDEN_LEAGUES_KEY = 'statline.hiddenLeagues';
+export const parseHiddenLeagues = (raw: string) => (raw ? raw.split(',').filter(Boolean) : []);
+export const setHiddenLeagues = (keys: string[]) => setPref(HIDDEN_LEAGUES_KEY, [...new Set(keys)].join(','));
+
+/** Games → cog: the viewer's league order, comma-separated league keys ('' = the default order). */
+export const LEAGUE_ORDER_KEY = 'statline.leagueOrder';
+/** Save the league order; the default order is stored as '' so Reset has nothing to undo. */
+export const setLeagueOrder = (keys: string[]) =>
+  setPref(LEAGUE_ORDER_KEY, keys.join(',') === orderLeagues().map((l) => l.key).join(',') ? '' : keys.join(','));

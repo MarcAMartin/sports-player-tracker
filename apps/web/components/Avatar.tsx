@@ -34,7 +34,8 @@ export function TeamLogo({ src, alt, size = 20 }: { src?: string; alt: string; s
   const dark = useTheme() === "dark";
   const [failed, setFailed] = useState(false);
   if (!src) return null;
-  const url = dark && !failed ? darkLogo(src) : src;
+  // Logos without a dark version (non-ESPN, e.g. Double-A's from MLB) keep their regular one.
+  const url = (dark && !failed && darkLogo(src)) || src;
   return (
     // eslint-disable-next-line @next/next/no-img-element
     <img className="team-logo" src={url} alt={alt} width={size} height={size} loading="lazy" onError={() => url !== src && setFailed(true)} />

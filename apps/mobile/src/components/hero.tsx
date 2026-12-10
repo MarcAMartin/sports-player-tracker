@@ -4,7 +4,7 @@ import { Logo } from '@/components/icons';
 import { T } from '@/components/ui';
 import { c } from '@/lib/theme';
 
-const LEAGUES = ['NBA', 'WNBA', 'NFL', 'MLB', 'NHL', 'NCAA', 'Soccer'];
+const LEAGUES = ['NBA', 'WNBA', 'NFL', 'MLB', 'Double-A', 'NHL', 'NCAA', 'Soccer'];
 
 /** The two soft glows from the share card (apps/web/app/opengraph-image.tsx): blue top right, orange bottom left. */
 export function HeroGlow() {

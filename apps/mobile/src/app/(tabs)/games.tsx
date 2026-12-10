@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, View, type ScrollViewInstance } from "react-native";
-import { LEAGUES, SPORT_EMOJI, type ScoreboardGame } from '@player-radar/shared';
+import { LEAGUES, SPORT_EMOJI, hasConferences, orderLeagues, type ScoreboardGame } from '@player-radar/shared';
 import { useAsync, useWatchlist } from '@player-radar/shared/react';
 import { InjuryStrip } from '@/components/injury-strip';
 import { ScoreCard, sortGames, trackedByTeam, trackedIn } from '@/components/score-card';
@@ -14,11 +14,10 @@ import { PressLink } from '@/components/press-link';
 import { setPref, usePref } from '@/lib/prefs';
 import { c } from '@/lib/theme';
 import { useRefresh } from '@/lib/use-refresh';
+import { LeagueSettings, useHiddenLeagues, useLeagueOrder } from '@/components/league-settings';
 
 const LEAGUE_KEY = 'statline.games.league';
 /** League order on the Games tab: the big four first, soccer last. */
-const PRIORITY = ['nba', 'nfl', 'mlb', 'nhl', 'wnba', 'college-football', 'mens-college-basketball', 'womens-college-basketball', 'eng.1', 'usa.1'];
-const ORDERED = [...LEAGUES].sort((a, b) => (PRIORITY.indexOf(a.key) + 1 || 99) - (PRIORITY.indexOf(b.key) + 1 || 99));
 
 const midnight = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate());
 const addDays = (d: Date, n: number) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + n);
@@ -40,7 +39,22 @@ export default function Games() {
   const gameDays = useAsync(() => api.gameDays(), [], { keepPrevious: true });
   const date = ymd(day);
   const board = useAsync(() => api.scoreboard(date), [date]);
-  const games = useMemo(() => board.data ?? [], [board.data]);
+  // Leagues turned off with the cog don't show up anywhere on this tab.
+  const hidden = useHiddenLeagues();
+  const hiddenKey = hidden.join(',');
+  const order = useLeagueOrder();
+  const orderKey = order.join(',');
+  // Every league in the viewer's order (cog), then the ones they left on.
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- keyed on the joined strings (new arrays every render)
+  const ordered = useMemo(() => orderLeagues(order), [orderKey]);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const visible = useMemo(() => ordered.filter((l) => !hidden.includes(l.key)), [ordered, hiddenKey]);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const games = useMemo(() => (board.data ?? []).filter((g) => !hidden.includes(g.league)), [board.data, hiddenKey]);
+  useEffect(() => {
+    if (league && hidden.includes(league)) setLeague('');
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [hiddenKey, league]);
   const isToday = day.getTime() === today.getTime();
   const anyLive = games.some((g) => g.state === 'in');
   const every = isToday ? (anyLive ? 30_000 : 120_000) : null;
@@ -54,7 +68,7 @@ export default function Games() {
   const days = gameDays.data;
   const soon = ymd(addDays(today, 14));
   // In season = plays on the picked day or within two weeks; off-season leagues go last.
-  const chips = ORDERED.map((l) => ({ l, active: !!counts[l.key] || !!days?.[l.key]?.some((d) => d >= ymd(today) && d <= soon) || !days })).sort(
+  const chips = visible.map((l) => ({ l, active: !!counts[l.key] || !!days?.[l.key]?.some((d) => d >= ymd(today) && d <= soon) || !days })).sort(
     (a, b) => Number(!a.active) - Number(!b.active),
   );
 
@@ -87,7 +101,7 @@ export default function Games() {
 
   const byTeam = useMemo(() => trackedByTeam(entries), [entries]);
   // College: conference names (from the standings) tag each card, and a picked college league filters by conference or the Top 25.
-  const colleges = useMemo(() => [...new Set(games.filter((g) => g.league.includes('college') && (!league || g.league === league)).map((g) => g.league))].sort().join(','), [games, league]);
+  const colleges = useMemo(() => [...new Set(games.filter((g) => hasConferences(g.league) && (!league || g.league === league)).map((g) => g.league))].sort().join(','), [games, league]);
   const confTables = useAsync(
     () => (colleges ? Promise.all(colleges.split(',').map((k) => api.standings(k).then((d) => [k, d.conferences ?? []] as const).catch(() => [k, []] as const))) : Promise.resolve([])),
     [colleges],
@@ -99,7 +113,7 @@ export default function Games() {
     return m;
   }, [confTables.data]);
   const tagFor = (g: ScoreboardGame) => {
-    if (!g.league.includes('college')) return undefined;
+    if (!hasConferences(g.league)) return undefined;
     const names = [...new Set(g.competitors.map((t) => (t.conferenceId ? confName.get(`${g.league}:${t.conferenceId}`) : undefined)).filter(Boolean))];
     return names.length ? names.join(' vs ') : undefined;
   };
@@ -110,7 +124,7 @@ export default function Games() {
   const leagueGames = games.filter((g) => !league || g.league === league);
   // Every conference, with how many games it has on the picked day (0 = greyed; picking it jumps to its next game day).
   const confList = useMemo(() => {
-    if (!league.includes('college')) return [];
+    if (!hasConferences(league)) return [];
     const list = (confTables.data ?? []).find(([k]) => k === league)?.[1] ?? [];
     const count = (id: string) => leagueGames.filter((g) => g.competitors.some((t) => t.conferenceId === id)).length;
     return list.map((cf) => ({ ...cf, n: count(cf.id) }));
@@ -140,7 +154,7 @@ export default function Games() {
     }
   };
   const shown = leagueGames.filter(confMatch);
-  const groups = ORDERED.map((l) => ({ league: l, games: sortGames(shown.filter((g) => g.league === l.key)) })).filter((x) => x.games.length);
+  const groups = visible.map((l) => ({ league: l, games: sortGames(shown.filter((g) => g.league === l.key)) })).filter((x) => x.games.length);
   const liveCount = shown.filter((g) => g.state === 'in').length;
   const leagueKeys = groups.map((x) => x.league.key).join(',');
   const injuries = useAsync(() => (isToday && leagueKeys ? api.injuries(leagueKeys.split(',')) : Promise.resolve([])), [isToday, leagueKeys], {
@@ -154,6 +168,7 @@ export default function Games() {
           Games <T tone="muted" size="lg" bold>– Find Players To Track</T>
         </T>
       }
+      right={<LeagueSettings />}
       onRefresh={board.refresh}
     >
       <DateStrip day={day} today={today} onPick={setDay} playDays={playDays} />
@@ -177,11 +192,12 @@ export default function Games() {
         })}
       </ScrollView>
 
-      {league.includes('college') && confList.length ? (
+      {hasConferences(league) && confList.length ? (
         <ConferenceFilter
           value={confKey}
           options={confList}
           ranked={rankedCount}
+          college={league.includes('college')}
           onPick={pickConf}
           busy={jumping}
         />
@@ -300,17 +316,20 @@ function ConferenceFilter({
   value,
   options,
   ranked,
+  college,
   onPick,
   busy,
 }: {
   value: string;
   options: { id: string; short: string; name: string; n: number }[];
   ranked: number;
+  /** College: conferences and a Top 25. Double-A: its three leagues. */
+  college: boolean;
   onPick: (key: string, n: number) => void;
   busy: boolean;
 }) {
   const [open, setOpen] = useState(false);
-  const label = !value ? 'All conferences' : value === 'top25' ? 'Top 25' : (options.find((o) => o.id === value)?.short ?? 'Conference');
+  const label = !value ? (college ? 'All conferences' : 'All leagues') : value === 'top25' ? 'Top 25' : (options.find((o) => o.id === value)?.short ?? 'Conference');
   const active = !!value;
   const pick = (key: string, n: number) => {
     setOpen(false);
@@ -323,7 +342,7 @@ function ConferenceFilter({
         <Pressable
           onPress={() => setOpen((v) => !v)}
           accessibilityRole="button"
-          accessibilityLabel="Filter by conference"
+          accessibilityLabel={college ? 'Filter by conference' : 'Filter by league'}
           accessibilityState={{ expanded: open }}
           style={({ pressed }) => [
             { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 14, paddingVertical: 8, borderRadius: 99, borderWidth: 1, borderColor: active || open ? c.accent : c.border, backgroundColor: active ? c.accentSoft : c.surface },
@@ -356,7 +375,7 @@ function ConferenceFilter({
           <ScrollView style={{ maxHeight: 300 }} nestedScrollEnabled showsVerticalScrollIndicator>
           <Row gap={6} style={{ flexWrap: 'wrap' }}>
             <Chip label="All (games this day)" active={!value} onPress={() => pick('', 1)} />
-            <Chip label="Top 25" count={ranked} active={value === 'top25'} dim={!ranked} onPress={() => pick('top25', ranked)} />
+            {college ? <Chip label="Top 25" count={ranked} active={value === 'top25'} dim={!ranked} onPress={() => pick('top25', ranked)} /> : null}
             {sorted.map((o) => (
               <Chip key={o.id} label={o.short} count={o.n} active={value === o.id} dim={!o.n} onPress={() => pick(o.id, o.n)} />
             ))}

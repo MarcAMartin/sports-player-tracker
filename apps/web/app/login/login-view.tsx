@@ -241,7 +241,7 @@ export function LoginView() {
   );
 }
 
-const HERO_LEAGUES = ["NBA", "WNBA", "NFL", "MLB", "NHL", "NCAA", "Soccer"];
+const HERO_LEAGUES = ["NBA", "WNBA", "NFL", "MLB", "Double-A", "NHL", "NCAA", "Soccer"];
 
 /** The landing pitch, in the same design as the share card (app/opengraph-image.tsx). */
 function HeroCopy({ compact }: { compact?: boolean }) {

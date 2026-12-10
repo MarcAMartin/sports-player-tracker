@@ -6,6 +6,7 @@ import { createApns } from './apns';
 import { createLiveActivityStore } from './live-activity';
 import { createApp } from './app';
 import { warmTrending } from './trending';
+import { startCbbIndex } from './college-baseball';
 import { loadEnvFile } from './env';
 import { createMailer } from './mailer';
 import { createFileStorage } from './storage';
@@ -55,6 +56,8 @@ const server = app.listen(port, host, () => {
 
 // Trending players: build every league's week once at start-up and keep it fresh.
 warmTrending();
+// College baseball players (search, teams): built from box scores, saved in the data folder.
+startCbbIndex(dataDir);
 
 // Push alerts: checks tracked players' games every 30 s and sends through Apple (APNs).
 const apns = createApns();
