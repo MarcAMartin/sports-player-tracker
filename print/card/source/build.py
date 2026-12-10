@@ -42,19 +42,23 @@ FRONT_EDGE = 6
 BACK_EDGE = 5
 
 # StatLine brand (apps/web/app/globals.css, components/Logo.tsx) and the card palette.
-ORANGE = "#FF6A2A"
+ORANGE = "#E86A34"  # the brand orange, toned down for a 1986 ink-on-board look
 CREAM = "#F7F2E8"
 NAVY = "#0B1730"
 NAVY2 = "#1A3054"
-INK = "#1D2A5E"  # back text
+# Front photo sky: a faded night navy rather than near-black, like an '80s print of a night game.
+SKY = ("#1B2742", "#24345A", "#34496F")
+WARM_WHITE = "#FBF6EA"  # white type, slightly warm like ink on card
+INK = "#24326A"  # back text
 STOCK = "#EFE6D2"  # cream card stock
-SALMON = "#D9573F"  # back panels
-SHADE = "#F2C4B4"  # shaded stat columns
+SALMON = "#DB6550"  # back panels
+SHADE = "#F1CBBB"  # shaded stat columns
 GREEN = "#34D399"
 
 PARALLELS = {
     # name: (stripe colors top to bottom, frame, nameplate)
-    "base": (["#C8323A", "#F4F1EA", "#2B58A6", "#F4F1EA", "#2B58A6", "#F4F1EA", "#C8323A"], "#F2CE3A", "#2E86C9"),
+    # 1986 Fleer tones: brick red, dusty royal blue, cream (not white), buttery yellow, sky-blue plate.
+    "base": (["#CF4338", "#F1EADA", "#3A5FA3", "#F1EADA", "#3A5FA3", "#F1EADA", "#CF4338"], "#EFCB57", "#4189C6"),
 }
 
 
@@ -126,11 +130,11 @@ def mix(c1, c2, a):
 
 def sky_at(t):
     """The night-sky gradient behind the front photo, at t (0 top, 1 bottom)."""
-    stops = [(0, "#060E1F"), (0.55, NAVY), (1, NAVY2)]
+    stops = [(0, SKY[0]), (0.55, SKY[1]), (1, SKY[2])]
     for (t0, c0), (t1, c1) in zip(stops, stops[1:]):
         if t <= t1:
             return mix(c1, c0, (t - t0) / (t1 - t0))
-    return NAVY2
+    return SKY[2]
 
 
 def lit_icon(x, y, h, bg=None):
@@ -262,12 +266,12 @@ def crown_badge(x, y, w, ribbon):
         px = x + w * i / (pts * 2)
         py = y + (0 if i % 2 == 0 else h * 0.32)
         top.append(f"{px:.2f} {py:.2f}")
-    crown = f'<path d="M{x:.2f} {y + h:.2f}L{"L".join(top)}L{x + w:.2f} {y + h:.2f}Z" fill="{ORANGE}" stroke="#FFFFFF" stroke-width="1.4" stroke-linejoin="round"/>'
-    label = W900.text("STATLINE", w * 0.19, x + w / 2, y + h * 0.9, "#FFFFFF", tracking=0.02, anchor="middle", max_w=w * 0.86)
+    crown = f'<path d="M{x:.2f} {y + h:.2f}L{"L".join(top)}L{x + w:.2f} {y + h:.2f}Z" fill="{ORANGE}" stroke="{WARM_WHITE}" stroke-width="1.4" stroke-linejoin="round"/>'
+    label = W900.text("STATLINE", w * 0.19, x + w / 2, y + h * 0.9, WARM_WHITE, tracking=0.02, anchor="middle", max_w=w * 0.86)
     rib_y = y + h + 1.5
     rib_h = w * 0.2
     ribbon_path = (
-        f'<path d="M{x - 2:.2f} {rib_y:.2f}H{x + w + 4:.2f}L{x + w - 2:.2f} {rib_y + rib_h:.2f}H{x - 4:.2f}Z" fill="#F2CE3A" stroke="#FFFFFF" stroke-width="1"/>'
+        f'<path d="M{x - 2:.2f} {rib_y:.2f}H{x + w + 4:.2f}L{x + w - 2:.2f} {rib_y + rib_h:.2f}H{x - 4:.2f}Z" fill="#EFCB57" stroke="{WARM_WHITE}" stroke-width="1"/>'
     )
     rib_text = W900.text(ribbon, rib_h * 0.62, x + w / 2, rib_y + rib_h * 0.75, NAVY, tracking=0.08, anchor="middle")
     return crown + label + ribbon_path + rib_text
@@ -297,8 +301,8 @@ def front(parallel="base", one_of_one=False):
     sig_y = tag_y - 36
     art.append(f'<g transform="rotate(-6 {W / 2} {sig_y})">'
                + SCRIPT.text("My StatLine", 31, W / 2, sig_y, ORANGE, anchor="middle") + "</g>")
-    art.append(W900.text("YOUR PLAYERS. EVERY STAT. ONE FEED.", 10.6, W / 2, tag_y, "#FFFFFF", tracking=0.0, anchor="middle", max_w=fw - 22))
-    art.append(W700.text("For Card Collectors, Fantasy Owners and Sports Fans", 8.2, W / 2, tag_y + 13, "#E6EEF8", anchor="middle", max_w=fw - 26))
+    art.append(W900.text("YOUR PLAYERS. EVERY STAT. ONE FEED.", 10.6, W / 2, tag_y, WARM_WHITE, tracking=0.0, anchor="middle", max_w=fw - 22))
+    art.append(W700.text("For Card Collectors, Fantasy Owners and Sports Fans", 8.2, W / 2, tag_y + 13, "#E8E1D0", anchor="middle", max_w=fw - 26))
     body.append(f'<g clip-path="url(#photo)">{"".join(art)}</g>')
     body.append(crown_badge(fx + fw - 60, fy + 10, 50, "ROOKIE 2026"))
 
@@ -307,8 +311,8 @@ def front(parallel="base", one_of_one=False):
     body.append(rrect(fx, py, fw, plate_h, 12, plate))
     body.append(f'<rect x="{fx}" y="{py}" width="{fw}" height="12" fill="{plate}"/>')
     body.append(f'<rect x="{fx}" y="{py - 0.6}" width="{fw}" height="2.6" fill="{frame}"/>')
-    body.append(W900.text("www.mystatline.com", 21, W / 2, py + 25, "#FFFFFF", tracking=0.0, anchor="middle", max_w=fw - 20))
-    body.append(W700.text("SPORTS APP • COLLECTOR-FORWARD", 9.4, W / 2, py + 38, "#E6EEF8", tracking=0.04, anchor="middle", max_w=fw - 20))
+    body.append(W900.text("www.mystatline.com", 21, W / 2, py + 25, WARM_WHITE, tracking=0.0, anchor="middle", max_w=fw - 20))
+    body.append(W700.text("SPORTS APP • COLLECTOR-FORWARD", 9.4, W / 2, py + 38, "#EAF0F2", tracking=0.04, anchor="middle", max_w=fw - 20))
 
     foil = ""
     if one_of_one:
@@ -318,11 +322,8 @@ def front(parallel="base", one_of_one=False):
         foil = serial_stamp("1/1", sx, sy, foil_layer=True)
 
     defs = (
-        '<linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#060E1F"/>'
-        f'<stop offset="0.55" stop-color="{NAVY}"/><stop offset="1" stop-color="{NAVY2}"/></linearGradient>'
-        '<linearGradient id="beam" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFFFFF" stop-opacity="0.38"/>'
-        '<stop offset="0.9" stop-color="#FFFFFF" stop-opacity="0"/></linearGradient>'
-        '<filter id="glow" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="4"/></filter>'
+        f'<linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="{SKY[0]}"/>'
+        f'<stop offset="0.55" stop-color="{SKY[1]}"/><stop offset="1" stop-color="{SKY[2]}"/></linearGradient>'
     )
     name = f"{parallel}, 1/1" if one_of_one else parallel
     return svg_doc("\n".join(body), f"My StatLine promo card front ({name})", defs + FOIL), foil
@@ -361,7 +362,7 @@ def shield(cx, top, w):
         f"Q{x1:.2f} {top + h * 0.72:.2f} {cx:.2f} {top + h:.2f}Q{x0:.2f} {top + h * 0.72:.2f} {x0:.2f} {top + h * 0.55:.2f}"
         f"V{top + 8:.2f}Q{x0:.2f} {top:.2f} {x0 + 8:.2f} {top:.2f}Z"
     )
-    out = [f'<path d="{d}" fill="#FFFFFF" stroke="{INK}" stroke-width="1.6"/>']
+    out = [f'<path d="{d}" fill="{WARM_WHITE}" stroke="{INK}" stroke-width="1.6"/>']
     out.append(W900.text("MY", 9, cx, top + 15, INK, tracking=0.06, anchor="middle"))
     out.append(W900.text("STATLINE", 13, cx, top + 28, INK, tracking=0.02, anchor="middle", max_w=w - 14))
     k = 0.021
@@ -430,12 +431,12 @@ def back():
     tx = x0 + 8 + qs + 9
     tw = x1 - 8 - tx
     ty2 = by + (bh - 78) / 2 + 12
-    body.append(W900.text("SCAN TO", 12.5, tx, ty2, "#FFFFFF", tracking=0.02, max_w=tw))
-    body.append(W900.text("GET THE APP", 12.5, tx, ty2 + 14, "#FFFFFF", tracking=0.02, max_w=tw))
-    body.append(f'<rect x="{tx}" y="{ty2 + 20}" width="{min(tw, 60)}" height="1.4" fill="#FFFFFF" opacity="0.8"/>')
+    body.append(W900.text("SCAN TO", 12.5, tx, ty2, WARM_WHITE, tracking=0.02, max_w=tw))
+    body.append(W900.text("GET THE APP", 12.5, tx, ty2 + 14, WARM_WHITE, tracking=0.02, max_w=tw))
+    body.append(f'<rect x="{tx}" y="{ty2 + 20}" width="{min(tw, 60)}" height="1.4" fill="{WARM_WHITE}" opacity="0.8"/>')
     for i, line in enumerate(["Your players.", "Every stat.", "One feed."]):
         body.append(W800.text(line, 8.6, tx, ty2 + 32 + i * 10, CREAM, max_w=tw))
-    body.append(W700.text("mystatline.com/app", 6.6, tx, ty2 + 64, "#FFFFFF", max_w=tw))
+    body.append(W700.text("mystatline.com/app", 6.6, tx, ty2 + 64, WARM_WHITE, max_w=tw))
 
     # Footer.
     fy = H - M - 3
