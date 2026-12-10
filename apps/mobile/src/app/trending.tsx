@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
-import { TRENDING_LEAGUES, TRENDING_FORMULA, TRENDING_FORMULA_DETAIL, findLeague, type TrendingPlayer } from '@player-radar/shared';
+import { trendingLeagues, TRENDING_FORMULA, TRENDING_FORMULA_DETAIL, findLeague, type TrendingPlayer } from '@player-radar/shared';
 import { useAsync } from '@player-radar/shared/react';
+import { useLeagueOrder } from '@/components/league-settings';
 import { PlayerRow } from '@/components/player-row';
 import { Screen } from '@/components/screen';
 import { Chip, Empty, ErrorState, Row, s, Spinner, T } from '@/components/ui';
@@ -15,6 +16,7 @@ const fmt = (ymd: string) => day.format(new Date(`${ymd}T12:00:00Z`));
 export default function TrendingScreen() {
   const [league, setLeague] = useState<string | undefined>();
   const [how, setHow] = useState(false);
+  const order = useLeagueOrder();
   const board = useAsync(() => api.trending(league), [league], { keepPrevious: true });
   const b = board.data;
   const stale = board.loading && !!b && (b.league ?? '') !== (league ?? '');
@@ -27,7 +29,7 @@ export default function TrendingScreen() {
 
       <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -14 }} contentContainerStyle={{ paddingHorizontal: 14, gap: 6 }}>
         <Chip label="All" active={!league} onPress={() => setLeague(undefined)} />
-        {TRENDING_LEAGUES.map((l) => (
+        {trendingLeagues(order).map((l) => (
           <Chip key={l.key} label={l.short} active={league === l.key} onPress={() => setLeague(l.key)} />
         ))}
       </ScrollView>

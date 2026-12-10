@@ -2,12 +2,13 @@
 
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { TRENDING_LEAGUES, TRENDING_FORMULA, TRENDING_FORMULA_DETAIL, findLeague, type TrendingPlayer } from "@player-radar/shared";
+import { trendingLeagues, TRENDING_FORMULA, TRENDING_FORMULA_DETAIL, findLeague, type TrendingPlayer } from "@player-radar/shared";
 import { useAsync } from "@player-radar/shared/react";
 import { LogoMark } from "@/components/Logo";
 import { PlayerRow } from "@/components/PlayerRow";
 import { Empty, ErrorState, Spinner } from "@/components/States";
 import { api } from "@/lib/api";
+import { useLeagueOrder } from "@/lib/use-hidden-leagues";
 
 const day = new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", timeZone: "UTC" });
 const fmt = (ymd: string) => day.format(new Date(`${ymd}T12:00:00Z`));
@@ -18,6 +19,7 @@ export function TrendingView() {
   const router = useRouter();
   const pathname = usePathname();
   const league = findLeague(params.get("league") ?? "")?.key;
+  const order = useLeagueOrder();
   const board = useAsync(() => api.trending(league), [league], { keepPrevious: true });
   const b = board.data;
   const stale = board.loading && b && (b.league ?? "") !== (league ?? "");
@@ -45,7 +47,7 @@ export function TrendingView() {
         <button className={`chip ${!league ? "active" : ""}`} aria-pressed={!league} onClick={() => pick()}>
           All
         </button>
-        {TRENDING_LEAGUES.map((l) => (
+        {trendingLeagues(order).map((l) => (
           <button key={l.key} className={`chip ${league === l.key ? "active" : ""}`} aria-pressed={league === l.key} onClick={() => pick(l.key)}>
             {l.short}
           </button>
