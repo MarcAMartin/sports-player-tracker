@@ -398,6 +398,8 @@ body { -webkit-tap-highlight-color: transparent; }
   h1 { font-size: 1.9rem; }
   .page-head { align-items: flex-start; flex-direction: column; gap: 10px; }
   .page-head .btn { align-self: stretch; justify-content: center; }
+  .page-head.page-head-inline { flex-direction: row; align-items: flex-start; flex-wrap: nowrap; }
+  .page-head.page-head-inline .btn { align-self: flex-start; margin-top: 2px; }
   .chip-row { flex-wrap: nowrap; overflow-x: auto; margin: 0 -14px; padding: 0 14px 2px; scrollbar-width: none; }
   .chip-row::-webkit-scrollbar { display: none; }
   .chip-row.center { flex-wrap: wrap; justify-content: center; margin: 0; padding: 0; }

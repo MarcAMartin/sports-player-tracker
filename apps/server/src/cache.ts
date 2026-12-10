@@ -30,6 +30,20 @@ export class TtlCache {
     return p;
   }
 
+  /**
+   * Stale-while-revalidate: an entry that expired less than maxStaleMs ago is returned at once while
+   * a refresh runs in the background (shared with any other caller). Older or missing entries wait for the load.
+   */
+  async getStale<T>(key: string, ttlMs: number, maxStaleMs: number, load: () => Promise<T>): Promise<T> {
+    const hit = this.store.get(key);
+    const now = Date.now();
+    if (hit && hit.expires <= now && now - hit.expires < maxStaleMs) {
+      this.get(key, ttlMs, load).catch((err) => console.warn(`Background refresh failed for ${key}:`, (err as Error).message));
+      return hit.value as T;
+    }
+    return this.get(key, ttlMs, load);
+  }
+
   /** A live (unexpired) entry exists for this key. */
   has(key: string): boolean {
     const hit = this.store.get(key);

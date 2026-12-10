@@ -51,7 +51,8 @@ export function TrackerView() {
 
   return (
     <>
-      <section className="page-head">
+      {/* On phones Trending stays on the title line (other page heads stack). */}
+      <section className="page-head page-head-inline">
         <div>
           <h1>{ready && entries.length === 0 ? "Add Player" : "Tracker"}</h1>
           {/* How many are in a game right now, under the title; the link opens Player Watch, where their live stat lines are. */}
@@ -84,7 +85,7 @@ export function TrackerView() {
         <FilterBar id="tracker" players={entries} filter={filter} update={update} clear={clear} search sortable shown={cards.length} trailing={<ViewToggle />} />
       ) : (
         entries.length > 0 && (
-          <div className="filter-trailing-alone">
+          <div className="filter-trailing-alone desktop-only">
             <ViewToggle />
           </div>
         )

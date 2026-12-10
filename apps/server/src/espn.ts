@@ -81,6 +81,11 @@ export function cached(url: string, ttlMs: number, timeoutMs?: number): Promise<
   return cache.get(url, ttlMs, () => getJson(url, timeoutMs));
 }
 
+/** Like cached(), but a copy that expired less than maxStaleMs ago is served at once and refreshed in the background. */
+export function cachedStale(url: string, ttlMs: number, maxStaleMs: number): Promise<Json> {
+  return cache.getStale(url, ttlMs, maxStaleMs, () => getJson(url));
+}
+
 const seg = encodeURIComponent;
 
 // ---------------------------------------------------------------- normalizers
@@ -1384,7 +1389,8 @@ export async function getScoreboard(sport: string, league: string, date: string,
           throw err;
         },
       )
-    : await cached(url, ttlMs);
+    : // A day: serve the last copy (up to 15 min old) while it refreshes, so no visitor waits on ESPN.
+      await cachedStale(url, ttlMs, 15 * MINUTE);
   return (board?.events ?? []).map((ev: Json): ScoreboardGame => {
     const comp = ev.competitions?.[0] ?? {};
     const st = ev.status?.type?.state ?? comp.status?.type?.state;
