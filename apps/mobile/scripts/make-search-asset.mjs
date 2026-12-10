@@ -1,12 +1,13 @@
-// Renders the App Store "Search Results" creative asset (3840 × 2560) from the store screenshots.
-// Run: node apps/mobile/scripts/make-search-asset.mjs → apps/mobile/store/search-results-3840x2560.png
+// Renders the App Store "Search Results" creative asset (3840 × 2560) and the product page header (3840 × 1646)
+// from the bare screens make-store-art.mjs draws (store/art/bare): made-up players and teams, no third-party marks.
+// Run: node apps/mobile/scripts/make-store-art.mjs (renders the screens, then runs this)
 import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import sharp from 'sharp';
 
 const store = join(dirname(fileURLToPath(import.meta.url)), '..', 'store');
-const shots = join(store, 'screenshots');
+const shots = join(store, 'art', 'bare');
 
 const W = 3840;
 const H = 2560;
@@ -24,14 +25,15 @@ const logoTile = (x, y, size) => `
   <g clip-path="url(#tile)"><g transform="translate(${x} ${y}) scale(${size / 2000})">${LOGO}</g></g>
   <rect x="${x}" y="${y}" width="${size}" height="${size}" rx="${size * 0.22}" fill="none" stroke="${ACCENT}" stroke-opacity="0.35" stroke-width="6"/>`;
 
-const leagues = ['NBA', 'NFL', 'MLB', 'NHL', 'WNBA', 'NCAA', 'Soccer'];
+// What sets StatLine apart (no league names: those are other people's marks).
+const leagues = ['Live fantasy points', 'Trend score', 'Alerts', 'Season vs career'];
 let x = 300;
 const chips = leagues
   .map((l) => {
-    const w = 56 + l.length * 40;
+    const w = 64 + l.length * 25;
     const s = `<rect x="${x}" y="1790" width="${w}" height="104" rx="52" fill="#111B2E" stroke="#253552" stroke-width="3"/>
       <text x="${x + w / 2}" y="1858" text-anchor="middle" font-size="46" font-weight="700" fill="#C9D4E5">${l}</text>`;
-    x += w + 24;
+    x += w + 20;
     return s;
   })
   .join('');
@@ -54,7 +56,7 @@ const background = `
   <text x="300" y="1200" font-size="92" font-weight="600" fill="${ACCENT}">Sports Player Tracker</text>
   <text x="300" y="1440" font-size="100" font-weight="700" fill="#FFFFFF">Your players. Every stat.</text>
   <text x="300" y="1570" font-size="100" font-weight="700" fill="#FFFFFF">One feed.</text>
-  <text x="300" y="1710" font-size="64" font-weight="500" fill="#8E9BB3">Live stats and fantasy points for your players</text>
+  <text x="300" y="1710" font-size="64" font-weight="500" fill="#8E9BB3">Follow players, not teams</text>
   ${chips}
 </svg>`;
 
@@ -80,7 +82,7 @@ const shadow = (w, h, r) =>
     .png()
     .toBuffer();
 
-const back = await phone('04-player-profile.png', 1900);
+const back = await phone('02-trending.png', 1900);
 const front = await phone('01-player-watch.png', 2180);
 const backX = 3600 - back.w;
 const frontX = 2080;
@@ -140,8 +142,8 @@ async function placed(file, h, cx, y) {
 
 await sharp(Buffer.from(headerBg))
   .composite([
-    ...(await placed('02-box-score.png', 2100, HW / 2 - 1080, 330)),
-    ...(await placed('04-player-profile.png', 2100, HW / 2 + 1080, 330)),
+    ...(await placed('02-trending.png', 2100, HW / 2 - 1080, 330)),
+    ...(await placed('04-profile.png', 2100, HW / 2 + 1080, 330)),
     ...(await placed('01-player-watch.png', 2400, HW / 2, 170)),
   ])
   .png()

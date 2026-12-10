@@ -1,13 +1,13 @@
 # StatLine: app store listing drafts
 
-Everything here is a draft for you to paste into App Store Connect and Google Play Console.
-Nothing has been submitted.
+The text below matches App Store Connect as of Dec 10, 2026 (resubmission after the 4.1(a) Copycats rejection). The live App Review notes also cover AdMob and App Tracking Transparency.
 
 ## Identity
 
 | | iOS | Android |
 | --- | --- | --- |
 | App name (store) | StatLine: Track Sports Players | StatLine |
+| Subtitle (iOS) | Live Sports Stats & Fantasy | |
 | Name on the home screen | StatLine | StatLine |
 | Bundle ID / package | `com.mystatline.app` (confirmed) | `com.mystatline.app` |
 | Version | 1.0.0 (`expo.version`) | 1.0.0 |
@@ -18,11 +18,11 @@ Nothing has been submitted.
 
 ## Subtitle (iOS, max 30)
 
-> Live stats for your players
+> Live Sports Stats & Fantasy
 
 ## Promotional text (iOS, max 170)
 
-> Live box scores and fantasy points for the athletes you follow, every game across the NBA, NFL, MLB, NHL, WNBA, college and soccer, with injuries and betting lines.
+> Follow players, not teams: live stat lines and fantasy points for the athletes you pick, our own Trending score, alerts for big moments and season-vs-career charts.
 
 ## Short description (Google Play, max 80)
 
@@ -30,22 +30,48 @@ Nothing has been submitted.
 
 ## Description (both stores)
 
-> StatLine is the fastest way to follow the athletes you care about.
+No league, team or player names anywhere in the listing (App Review guideline 4.1(a)); the screenshots use made-up players and teams.
+
+> Your players. Every stat. One feed.
 >
-> Track any player in the NBA, NFL, MLB, NHL, WNBA, NCAA football and basketball, the Premier League and MLS. Player Watch puts their live games first, with the box-score line updating every 20 seconds and live fantasy points for football (Standard, Half-PPR and PPR).
+> StatLine is a player tracker built around athletes, not teams. Pick the players you care about, in any sport, and StatLine follows every game they play: live stat lines, fantasy points, injuries, next games and more, all in one feed. It's made for fantasy players, card collectors and fans who follow individual athletes.
 >
-> • Player Watch: live games first, then later today, tomorrow and recent games with each player's stat line
-> • Games: every game on any day, by league, with scores, TV, betting lines and the latest injury reports
-> • Box scores and match previews: full stats for both teams, win chances, season leaders, injuries and rosters; track anyone with one tap
-> • Player profiles: season highlights, a season-vs-career radar chart, game logs and the next games with lines
+> PLAYER WATCH: YOUR PLAYERS, LIVE
+> • Live games come first, with each player's stat line updating as they play
+> • Live fantasy points in Standard, Half-PPR and PPR scoring
+> • Then later today, tomorrow and recent games, so you always know what's next
 > • Compact or full cards, remembered on your phone
-> • Use it as a guest, or create a free account (email + password + emailed code) to keep your players on every device
 >
-> For card collectors, fantasy owners and sports fans. Betting lines are shown for information only. StatLine is not affiliated with any league or team.
+> TRENDING: OUR OWN TREND SCORE
+> • Ranks the best performances of the week in every sport
+> • Weighs each player's week against their own season and the stakes of their games
+> • Find breakout players before everyone else
+>
+> ALERTS FOR THE MOMENTS THAT MATTER
+> • Game starting, scores, huge stat lines and close finishes, only for the players you track
+> • Live Activities keep the score and fantasy points on your Lock Screen
+> • Turn each alert type on or off
+>
+> PLAYER PROFILES
+> • Season stats with rankings
+> • A radar chart of this season against the player's own career
+> • Last 10 games chart, full game log and upcoming games
+>
+> EVERY GAME, EVERY BOX SCORE
+> • Every game on any day, with scores and the latest injury reports
+> • Full box scores for both teams, with fantasy points per player
+> • Track anyone straight from a box score with one tap
+>
+> YOUR WAY
+> • Hide sports you don't follow and put your favorites first
+> • Start right away as a guest, no account needed
+> • Create a free account to keep your players on every device; delete it any time from Settings
+>
+> Stats and schedules come from public sports data. Betting lines are shown for information only; StatLine does not offer wagering. StatLine is an independent app and is not affiliated with or endorsed by any league, team or player.
 
 ## Keywords (iOS, max 100, comma-separated, no spaces)
 
-> fantasy,box score,live scores,player tracker,stats,nba,nfl,mlb,nhl,wnba,ppr,injuries,odds,ncaa
+> fantasy,box score,live scores,player tracker,stats,ppr,trending,alerts,stat line,card collectors
 
 ## URLs (placeholders on www.mystatline.com: these pages need to exist before review)
 
@@ -56,20 +82,21 @@ Nothing has been submitted.
 | Privacy policy | https://www.mystatline.com/privacy |
 | Account deletion (Google Play asks for a web link) | https://www.mystatline.com/settings (Settings → Delete account), also available in the app |
 
-## Screenshots checklist
+## Screenshots
 
-Take them in the simulator/emulator with real data (a live NFL Sunday or NBA night looks best).
+Made-up players and teams drawn in the app's UI (`store/art/screens.html`): no real team logos, league marks, player photos or names, so nothing in the listing belongs to a third party. Re-render everything with `node apps/mobile/scripts/make-store-art.mjs`.
+
+1. Player Watch: "Follow players, not teams"
+2. Trending: "Find who's hot before everyone else"
+3. Alerts and Live Activities: "Never miss a big moment"
+4. Profile radar: "Season vs career at a glance"
+5. Box score: "Every game, every stat"
+6. League settings and compact cards: "Built around what you follow"
+
+Older notes:
 
 - iOS: 6.9" (1320 × 2868, iPhone 17 Pro Max class) is required; 6.5" (1284 × 2778) optional. iPhone only, so no iPad set.
 - Android: phone screenshots, 1080 × 1920 or larger (2–8), plus a 1024 × 500 feature graphic and a 512 × 512 icon (use `assets/images/icon.png` resized).
-
-Suggested set (same order on both stores):
-1. Player Watch with a live game and fantasy points ("Your players, live")
-2. Games tab with the date strip, league chips and a live score ("Every game, every league")
-3. A football box score with the fantasy points table ("Live fantasy points")
-4. Match preview: win chance, leaders, injuries ("Know before kickoff")
-5. Player profile with the radar chart ("Season vs career")
-6. Tracker with search open ("Track anyone in seconds")
 
 ## Privacy: App Store "App Privacy" answers
 
@@ -113,11 +140,11 @@ The review account: `REVIEW_EMAIL` / `REVIEW_CODE` in `apps/server/.env` make th
 ## App Review questionnaire (App Store Connect → App Review Information → Notes)
 
 **1. Purpose and audience.**
-StatLine is a sports player tracker for fantasy players, sports-card collectors and fans who follow specific athletes rather than whole teams. Following a handful of players across leagues normally means checking several apps and box scores; StatLine puts the players you pick in one feed: their live games first with the box-score line updating as they play, live fantasy points for football, then their upcoming games, recent game logs, injuries and a season-vs-career chart. It covers the NBA, WNBA, NFL, MLB, NHL, NCAA football and basketball, the Premier League and MLS.
+StatLine is a player tracker for fantasy players, sports-card collectors and fans who follow specific athletes rather than whole teams. It is not a league or team app and does not present itself as one: the store listing (name, icon, screenshots, header and text) uses only StatLine's own branding, and the screenshots show made-up players and teams. What sets it apart is our own work on top of public game data: a player-first live feed, live fantasy scoring, a proprietary Trending score that ranks each week's best performances against each player's own season, personalized alerts and Live Activities, and season-vs-career radar charts.
 
 **2. How to access the main features.**
 No login is needed for any feature. On the first screen tap "Browse without an account".
-- Add Player tab: type a name (e.g. "LeBron", "Mahomes") and tap + to track. With nobody tracked, today's top games are listed below, and any player can be tracked from a game's box score.
+- Add Player tab: type any player's name and tap + to track. With nobody tracked, today's top games are listed below, and any player can be tracked from a game's box score.
 - Player Watch tab: the tracked players' live games, later today and tomorrow, then recent games. Tap a row for the player's profile.
 - Games tab: every game on any date by league. Tap one for the box score or match preview.
 - Settings: notification switches per alert type, account, privacy and support links.
@@ -125,7 +152,7 @@ No login is needed for any feature. On the first screen tap "Browse without an a
 Optional account (keeps the list on every device): email + password, confirmed with a 6-digit code sent by email. Demo account: review@mystatline.com, with the password and fixed code from the review notes above (no email is needed). No sample files are needed.
 
 **3. External services.**
-- ESPN public data feeds: scores, stats, schedules, injuries, rosters, betting lines, player photos and team logos (fetched by our server; no personal data is sent to ESPN).
+- Public sports data feeds (ESPN's public feeds and MLB's public Stats API): scores, stats, schedules, injuries and rosters, fetched by our server; no personal data is sent to them. Our trend score, fantasy scoring and alert logic are our own.
 - Apple Push Notification service: delivers alerts.
 - Resend: sends the sign-in and password-reset codes by email.
 - Our own API (api.mystatlineapi.com, behind Cloudflare) with a MySQL database for accounts, tracked lists and push tokens; the website runs on Vercel.
@@ -135,7 +162,7 @@ No third-party sign-in, payments, ads, analytics or AI services.
 None. The app works the same in every region: the same leagues, data and features everywhere. Game times are shown in the phone's local time zone.
 
 **5. Regulated industry / third-party material.**
-Not a regulated industry. Betting lines (spreads and over/unders) are displayed for information only: there is no wagering, no deposits, no links to sportsbooks, and no real-money gaming. Scores and statistics are factual data from ESPN's publicly available feeds; player photos and team logos are shown only to identify players and teams, and StatLine is not affiliated with or endorsed by any league, team or ESPN.
+Not a regulated industry. Betting lines (spreads and over/unders) are displayed for information only: there is no wagering, no deposits, no links to sportsbooks, and no real-money gaming. Scores and statistics are publicly available factual data. StatLine is an independent app, not affiliated with or endorsed by any league, team, player or data provider; the store listing contains no third-party names, logos or likenesses.
 
 **6. In-App Purchase.**
 None. The app is free with no in-app purchases or subscriptions.

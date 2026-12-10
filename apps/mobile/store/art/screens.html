@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8" />
+<!--
+  App Store art for StatLine, drawn in the app's own style with made-up players and teams:
+  no real team logos, league marks, player photos or names (App Review guideline 4.1(a)).
+  Rendered by apps/mobile/scripts/make-store-art.mjs:  screens.html?s=<1-6>&mode=<slide|bare>
+-->
+<style>
+  :root {
+    --bg: #0a1222; --surface: #111b2e; --raised: #18253c; --border: #253552; --text: #eef2f9; --muted: #8e9bb3; --dim: #5d6b85;
+    --accent: #4a86ff; --accent-soft: rgba(74,134,255,.16); --orange: #ff6a2a; --win: #34d399; --loss: #ff5c7a; --live: #ff5c7a; --warn: #fbbf24;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: 440px; height: 956px; overflow: hidden; background: var(--bg); color: var(--text);
+    font-family: -apple-system, "SF Pro Text", "SF Pro Display", "Helvetica Neue", sans-serif; -webkit-font-smoothing: antialiased; }
+  b, .b { font-weight: 700; } .h { font-weight: 800; } .muted { color: var(--muted); } .dim { color: var(--dim); } .acc { color: var(--accent); }
+  .live-t { color: var(--live); } .win { color: var(--win); } .loss { color: var(--loss); }
+  .row { display: flex; align-items: center; } .between { justify-content: space-between; } .gap4 { gap: 4px; } .gap6 { gap: 6px; } .gap8 { gap: 8px; } .gap10 { gap: 10px; } .gap12 { gap: 12px; }
+  .col { display: flex; flex-direction: column; } .grow { flex: 1; min-width: 0; }
+  .xs { font-size: 11px; } .sm { font-size: 13px; } .md { font-size: 15px; } .lg { font-size: 17px; } .xl { font-size: 22px; }
+  .caps { text-transform: uppercase; letter-spacing: .08em; font-weight: 800; font-size: 12px; }
+
+  /* The phone screen */
+  .screen { position: relative; width: 440px; height: 956px; background: var(--bg); overflow: hidden; }
+  .status { height: 54px; padding: 18px 34px 0 46px; display: flex; justify-content: space-between; font-weight: 700; font-size: 17px; }
+  .status .icons { display: flex; gap: 6px; align-items: center; }
+  .content { padding: 14px 16px 0; display: flex; flex-direction: column; gap: 12px; }
+  .title { font-size: 34px; font-weight: 800; letter-spacing: -.02em; }
+  .pill { display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border-radius: 999px; border: 1px solid var(--border); font-weight: 700; font-size: 13px; }
+  .pill.live { border-color: rgba(255,92,122,.45); }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--live); display: inline-block; }
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: 18px; padding: 14px; display: flex; flex-direction: column; gap: 10px; }
+  .card.live { border-color: rgba(255,92,122,.40); }
+  .avatar { width: 46px; height: 46px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 16px; color: #fff; border: 2.5px solid var(--ring, var(--accent)); background: linear-gradient(160deg, var(--c1, #2a4370), var(--c2, #16243d)); flex: none; }
+  .avatar.big { width: 84px; height: 84px; font-size: 28px; border-width: 3px; }
+  .team { display: inline-flex; align-items: center; justify-content: center; width: 26px; height: 26px; border-radius: 8px; font-size: 9px; font-weight: 900; letter-spacing: .02em; color: #fff; background: var(--tc, #33415c); flex: none; }
+  .team.lg { width: 38px; height: 38px; border-radius: 11px; font-size: 12px; }
+  .score { font-size: 20px; font-weight: 800; }
+  .stats { display: flex; gap: 14px; flex-wrap: wrap; font-size: 15px; } .stats span b { font-size: 17px; } .stats span i { font-style: normal; color: var(--muted); font-size: 12px; font-weight: 600; margin-left: 3px; }
+  .fantasy { display: flex; align-items: center; gap: 10px; white-space: nowrap; padding: 9px 12px; border-radius: 12px; border: 1px solid rgba(74,134,255,.45); background: rgba(74,134,255,.08); font-size: 12px; font-weight: 800; letter-spacing: .04em; }
+  .fantasy .v { color: var(--accent); font-size: 17px; letter-spacing: 0; }
+  .fantasy .k { color: var(--muted); font-size: 11px; }
+  .tag { display: inline-flex; gap: 5px; padding: 4px 9px; border-radius: 8px; border: 1px solid var(--border); background: var(--bg); font-size: 12px; font-weight: 700; color: var(--muted); } .tag b { color: var(--text); }
+  .sect { font-size: 13px; font-weight: 800; letter-spacing: .1em; color: var(--muted); text-transform: uppercase; display: flex; align-items: center; gap: 8px; }
+  .chip { display: inline-flex; align-items: center; gap: 6px; padding: 8px 14px; border-radius: 999px; border: 1px solid var(--border); background: var(--surface); font-weight: 700; font-size: 14px; white-space: nowrap; }
+  .chip.on { border-color: var(--accent); background: var(--accent-soft); color: var(--accent); }
+  .chip .n { color: var(--muted); font-weight: 600; }
+  .tabbar { position: absolute; left: 0; right: 0; bottom: 0; height: 92px; border-top: 1px solid var(--border); background: rgba(10,18,34,.96); display: flex; justify-content: space-around; padding-top: 10px; }
+  .tabbar div { display: flex; flex-direction: column; align-items: center; gap: 4px; font-size: 12px; font-weight: 600; color: var(--muted); width: 25%; }
+  .tabbar div.on { color: var(--accent); }
+  .tabbar svg { width: 26px; height: 26px; }
+  .fade { position: absolute; left: 0; right: 0; bottom: 92px; height: 60px; background: linear-gradient(transparent, var(--bg)); }
+
+  /* Slide (captioned App Store screenshot) */
+  .slide { width: 440px; height: 956px; position: relative; overflow: hidden;
+    background: radial-gradient(120% 60% at 85% 0%, rgba(74,134,255,.30), transparent 60%), radial-gradient(90% 50% at 0% 100%, rgba(255,106,42,.16), transparent 60%), var(--bg); }
+  .cap { position: absolute; top: 58px; left: 30px; right: 30px; text-align: center; }
+  .cap .kicker { color: var(--orange); font-weight: 800; letter-spacing: .14em; font-size: 12px; text-transform: uppercase; margin-bottom: 10px; }
+  .cap h1 { font-size: 36px; line-height: 1.08; font-weight: 800; letter-spacing: -.025em; }
+  .cap p { margin-top: 12px; font-size: 16px; line-height: 1.38; color: #b7c3d8; font-weight: 500; }
+  .device { position: absolute; left: 50%; top: 262px; width: 440px; height: 956px; transform: translateX(-50%) scale(.79); transform-origin: top center;
+    border-radius: 58px; border: 9px solid #26324a; box-shadow: 0 0 0 2px #3a4860, 0 40px 80px rgba(0,0,0,.55); overflow: hidden; }
+  .device .screen { margin: -9px; }
+  .island { position: absolute; top: 12px; left: 50%; width: 120px; height: 34px; border-radius: 20px; background: #000; transform: translateX(-50%); z-index: 5; }
+
+  /* Radar */
+  .tiles { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+  .tile { background: var(--raised); border-radius: 12px; padding: 10px 4px; text-align: center; }
+  .tile .v { font-size: 22px; font-weight: 800; } .tile .k { font-size: 11px; color: var(--muted); font-weight: 700; } .tile .r { font-size: 11px; color: var(--accent); font-weight: 700; }
+  .legend { display: flex; gap: 16px; justify-content: center; font-size: 12px; color: var(--muted); font-weight: 600; }
+  .legend i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 5px; vertical-align: -1px; }
+
+  /* Notifications */
+  .lock { background: radial-gradient(100% 70% at 30% 10%, #27406b, transparent 70%), radial-gradient(100% 70% at 90% 90%, #5a2d1d, transparent 70%), #0b1324; }
+  .clock { text-align: center; margin-top: 26px; } .clock .d { font-size: 18px; font-weight: 600; color: #dbe3f2; } .clock .t { font-size: 92px; font-weight: 700; letter-spacing: -.02em; line-height: 1; margin-top: 2px; }
+  .notif { margin: 0 12px; padding: 12px 14px; border-radius: 22px; background: rgba(30,40,60,.72); backdrop-filter: blur(20px); display: flex; gap: 11px; border: 1px solid rgba(255,255,255,.06); }
+  .appicon { width: 38px; height: 38px; border-radius: 9px; flex: none; overflow: hidden; }
+  .notif .t1 { display: flex; justify-content: space-between; font-size: 14px; font-weight: 700; } .notif .t1 span { color: var(--muted); font-weight: 500; font-size: 13px; }
+  .notif .t2 { font-size: 14px; line-height: 1.32; color: #dfe6f3; margin-top: 2px; }
+  .activity { margin: 0 12px; padding: 14px; border-radius: 24px; background: rgba(8,12,22,.86); border: 1px solid rgba(255,255,255,.08); display: flex; flex-direction: column; gap: 10px; }
+
+  /* Settings sheet */
+  .sheet { background: var(--surface); border: 1px solid var(--border); border-radius: 18px; padding: 16px; }
+  .lrow { display: flex; align-items: center; gap: 10px; padding: 9px 0; border-bottom: 1px solid var(--border); }
+  .lrow:last-child { border-bottom: 0; }
+  .sw { width: 50px; height: 30px; border-radius: 15px; background: var(--accent); position: relative; flex: none; }
+  .sw::after { content: ""; position: absolute; top: 3px; right: 3px; width: 24px; height: 24px; border-radius: 50%; background: #fff; }
+  .sw.off { background: #2b3850; } .sw.off::after { right: auto; left: 3px; }
+  .arrows { display: flex; gap: 10px; color: var(--muted); font-weight: 700; font-size: 18px; } .arrows .x { opacity: .25; }
+  .seg { display: inline-flex; padding: 3px; border-radius: 10px; background: var(--raised); border: 1px solid var(--border); font-size: 13px; font-weight: 700; }
+  .seg span { padding: 5px 12px; border-radius: 8px; color: var(--muted); } .seg span.on { background: var(--surface); color: var(--text); }
+  table.box { width: 100%; border-collapse: collapse; font-size: 13px; }
+  table.box th { color: var(--muted); font-size: 11px; font-weight: 700; text-align: right; padding: 6px 4px; }
+  table.box td { text-align: right; padding: 7px 4px; border-top: 1px solid var(--border); font-weight: 600; }
+  table.box th:first-child, table.box td:first-child { text-align: left; }
+  table.box tr.hl td { background: rgba(74,134,255,.10); }
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script>
+const P = new URLSearchParams(location.search);
+const S = Number(P.get('s') || 1);
+const MODE = P.get('mode') || 'slide';
+
+const ICON = `<svg viewBox="0 0 2000 2000" width="100%" height="100%"><defs><linearGradient id="ib" x1="0" y1="0" x2=".35" y2="1"><stop offset="0" stop-color="#1A3054"/><stop offset="1" stop-color="#0B1528"/></linearGradient></defs><rect width="2000" height="2000" fill="url(#ib)"/><path d="M420 1380 L850 960 L1110 1150 L1560 640" fill="none" stroke="#F3EEE4" stroke-width="150" stroke-linecap="round" stroke-linejoin="round"/><circle cx="1560" cy="640" r="170" fill="#FF6A2A"/></svg>`;
+const statusBar = (light) => `<div class="status"${light ? ' style="color:#fff"' : ''}><span>9:41</span><span class="icons">
+  <svg width="19" height="12" viewBox="0 0 19 12"><rect x="0" y="8" width="3.5" height="4" rx="1" fill="currentColor"/><rect x="5" y="5.5" width="3.5" height="6.5" rx="1" fill="currentColor"/><rect x="10" y="3" width="3.5" height="9" rx="1" fill="currentColor"/><rect x="15" y="0" width="3.5" height="12" rx="1" fill="currentColor"/></svg>
+  <svg width="17" height="12" viewBox="0 0 17 12"><path d="M8.5 2.2c2.5 0 4.7 1 6.4 2.6l1.2-1.3C14.1 1.6 11.4.4 8.5.4S2.9 1.6.9 3.5l1.2 1.3C3.8 3.2 6 2.2 8.5 2.2zm0 3.5c1.5 0 2.9.6 4 1.6l1.2-1.3c-1.4-1.3-3.2-2.1-5.2-2.1S4.7 4.7 3.3 6l1.2 1.3c1.1-1 2.5-1.6 4-1.6zm0 3.5c.6 0 1.2.2 1.6.6L8.5 11.6 6.9 9.8c.4-.4 1-.6 1.6-.6z" fill="currentColor"/></svg>
+  <svg width="27" height="13" viewBox="0 0 27 13"><rect x=".5" y=".5" width="23" height="12" rx="3.5" stroke="currentColor" opacity=".4" fill="none"/><rect x="2" y="2" width="20" height="9" rx="2" fill="#34d399"/><rect x="24.5" y="4.5" width="1.6" height="4" rx=".8" fill="currentColor" opacity=".4"/></svg></span></div>`;
+
+const TAB = {
+  watch: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="5" cy="6" r="1.5" fill="currentColor"/><circle cx="5" cy="12" r="1.5" fill="currentColor"/><circle cx="5" cy="18" r="1.5" fill="currentColor"/><path d="M10 6h10M10 12h10M10 18h6"/></svg>',
+  games: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M3 10h18M8 14h3M14 14h3"/></svg>',
+  tracker: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/><path d="M12 12l6-6"/></svg>',
+  settings: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9 7 7M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1"/></svg>',
+};
+const tabbar = (on) => `<div class="fade"></div><div class="tabbar">${[['watch','Player Watch'],['games','Games'],['tracker','Tracker'],['settings','Settings']].map(([k,l]) => `<div class="${k===on?'on':''}">${TAB[k]}${l}</div>`).join('')}</div>`;
+
+// Made-up players and teams (no real names, marks or photos).
+const T = {
+  HAR: '#c2410c', SUM: '#1d4ed8', RIV: '#047857', CAN: '#7c3aed', PIN: '#0f766e', BAY: '#be123c', MTN: '#a16207', NOR: '#334155', OAK: '#15803d', LKS: '#0369a1',
+};
+const team = (k, cls = '') => `<span class="team ${cls}" style="--tc:${T[k]}">${k}</span>`;
+const av = (ini, ring, c1, cls = '') => `<div class="avatar ${cls}" style="--ring:${ring};--c1:${c1}">${ini}</div>`;
+const stats = (a) => `<div class="stats">${a.map(([v,k]) => `<span><b>${v}</b><i>${k}</i></span>`).join('')}</div>`;
+const fantasy = (s, h, p) => `<div class="fantasy"><span class="dot"></span>FANTASY · LIVE <span class="v">${s}</span><span class="k">STD</span><span class="v">${h}</span><span class="k">HALF</span><span class="v">${p}</span><span class="k">PPR</span></div>`;
+
+function playerCard({ ini, ring, c1, name, sub, clock, a, as, h, hs, statsRows, f, tags }) {
+  return `<div class="card live">
+    <div class="row gap10">${av(ini, ring, c1)}<div class="grow"><div class="lg b">${name}</div><div class="sm muted">${sub}</div></div><div class="md b live-t"><span class="dot"></span> ${clock}</div></div>
+    <div class="row gap10">${team(a)}<span class="md muted b">${a}</span><span class="score">${as}</span><span style="width:10px"></span>${team(h)}<span class="md b">${h}</span><span class="score">${hs}</span></div>
+    ${statsRows}${f || ''}${tags ? `<div class="row gap6" style="flex-wrap:wrap">${tags}</div>` : ''}
+  </div>`;
+}
+
+// ---------------------------------------------------------------- screens
+const screens = {
+  // 1. Player Watch
+  1: () => `<div class="screen">${statusBar()}<div class="content">
+    <div class="row between"><div><div class="title">Player Watch</div><div class="md muted" style="margin-top:2px">6 players · live games first</div></div><span class="pill live"><span class="dot"></span>4 playing now</span></div>
+    <div class="sect live-t"><span class="dot"></span>Live now</div>
+    ${playerCard({ ini: 'MH', ring: '#4a86ff', c1: '#2a4370', name: 'Marcus Hale', sub: 'QB · HAR · Football', clock: '4:12 · 3rd', a: 'SUM', as: 13, h: 'HAR', hs: 24,
+      statsRows: stats([['19/27','C/ATT'],['246','YDS'],['3','TD'],['0','INT']]), f: fantasy('21.8','21.8','21.8'),
+      tags: '<span class="tag">O/U <b>44.5</b> · 7 to go</span><span class="tag">Spread <b>HAR -3</b> · covering</span>' })}
+    ${playerCard({ ini: 'DR', ring: '#ff6a2a', c1: '#5a2d1d', name: 'Dante Reyes', sub: 'WR · RIV · Football', clock: '1:47 · 3rd', a: 'RIV', as: 17, h: 'BAY', hs: 20,
+      statsRows: `<div class="xs caps muted" style="font-size:11px">Receiving</div>${stats([['8','REC'],['131','YDS'],['1','TD'],['11','TGT']])}`, f: fantasy('19.1','23.1','27.1') })}
+    ${playerCard({ ini: 'JW', ring: '#34d399', c1: '#14463a', name: 'Jalen Ward', sub: 'C · CAN · Basketball', clock: '6:02 · Q3', a: 'CAN', as: 71, h: 'PIN', hs: 66,
+      statsRows: stats([['24','PTS'],['13','REB'],['5','AST'],['2','BLK']]) })}
+  </div>${tabbar('watch')}</div>`,
+
+  // 2. Trending
+  2: () => {
+    const rows = [
+      ['TO','#ff6a2a','#5a2d1d','Theo Okafor','WR · OAK · Football','3 GP · 27 REC · 412 YDS · 4 TD', 98, '▲ 12'],
+      ['JW','#34d399','#14463a','Jalen Ward','C · CAN · Basketball','4 GP · 31.5 PTS · 14.2 REB', 94, '▲ 8'],
+      ['NV','#4a86ff','#2a4370','Nico Vasquez','F · LKS · Hockey','3 GP · 5 G · 3 A · +6', 91, '▲ 15'],
+      ['SK','#a78bfa','#33255c','Sam Kimura','SP · MTN · Baseball','2 GS · 14.0 IP · 21 K · 0.64 ERA', 88, 'New'],
+      ['AL','#fbbf24','#4d3a12','Andre Lowe','RB · NOR · Football','3 GP · 389 YDS · 5 TD', 86, '▲ 4'],
+      ['LM','#f472b6','#4d1d38','Leo Martins','FW · SUM · Soccer','3 GP · 4 G · 2 A', 83, '▲ 6'],
+      ['BC','#22d3ee','#12404d','Bree Collins','G · BAY · Basketball','4 GP · 27.3 PTS · 8.1 AST', 81, '▼ 2'],
+    ];
+    return `<div class="screen">${statusBar()}<div class="content">
+    <div><div class="title">Trending</div><div class="md muted" style="margin-top:2px">This week's hottest players, every sport</div></div>
+    <div class="row gap6"><span class="chip on">All</span><span class="chip">🏈 Football</span><span class="chip">🏀 Basketball</span><span class="chip">⚾ Baseball</span></div>
+    <div class="card" style="gap:6px;padding:12px 14px"><div class="sm"><b>How we rank:</b> <span class="muted">our trend score weighs each player's week against their own season, the stakes of their games and the buzz around them.</span></div></div>
+    <div class="card" style="padding:4px 14px;gap:0">
+      ${rows.map(([ini, ring, c1, n, sub, line, sc, mv], i) => `<div class="row gap10" style="padding:11px 0;${i ? 'border-top:1px solid var(--border)' : ''}">
+        <span class="b muted" style="width:16px;text-align:right">${i + 1}</span>${av(ini, ring, c1)}
+        <div class="grow"><div class="md b">${n} <span class="xs muted" style="font-weight:600">${sub}</span></div><div class="xs muted" style="margin-top:3px">${line}</div></div>
+        <div class="col" style="align-items:flex-end"><span class="lg h acc">${sc}</span><span class="xs b ${mv.startsWith('▼') ? 'loss' : 'win'}">${mv}</span></div></div>`).join('')}
+    </div></div>${tabbar('tracker')}</div>`;
+  },
+
+  // 3. Alerts (lock screen)
+  3: () => `<div class="screen lock">${statusBar(true)}
+    <div class="clock"><div class="d">Sunday, December 13</div><div class="t">1:24</div></div>
+    <div class="activity" style="margin-top:30px">
+      <div class="row between"><div class="row gap8"><div class="appicon" style="width:24px;height:24px;border-radius:6px">${ICON}</div><span class="sm b">StatLine · Live</span></div><span class="sm b live-t"><span class="dot"></span> 4:12 · 3rd</span></div>
+      <div class="row between"><div class="row gap8">${team('SUM', 'lg')}<span class="xl h">13</span></div><span class="sm muted b">Marcus Hale · 246 YDS · 3 TD</span><div class="row gap8"><span class="xl h">24</span>${team('HAR', 'lg')}</div></div>
+      <div class="fantasy" style="justify-content:center">FANTASY <span class="v">21.8</span><span class="k">PPR</span></div>
+    </div>
+    <div class="col gap8" style="margin-top:14px">
+      ${[
+        ['Touchdown! Marcus Hale', 'now', '14-yard pass to the end zone. 3 TD, 246 YDS so far · SUM 13, HAR 24'],
+        ['Big night: Jalen Ward', '4m ago', '24 PTS and 13 REB with a quarter to play.'],
+        ['Close finish', '9m ago', 'Dante Reyes and RIV trail BAY 17-20 with 1:47 left in the 3rd.'],
+        ['Starting soon', '25m ago', 'Sam Kimura takes the mound for MTN in 30 minutes.'],
+      ].map(([a, w, b]) => `<div class="notif"><div class="appicon">${ICON}</div><div class="grow"><div class="t1">${a}<span>${w}</span></div><div class="t2">${b}</div></div></div>`).join('')}
+    </div></div>`,
+
+  // 4. Player profile + radar
+  4: () => {
+    const axes = ['PTS', 'REB', 'AST', 'FG%', '3P%', 'FT%', 'STL', 'MIN'];
+    const season = [0.92, 0.95, 0.7, 0.88, 0.62, 0.8, 0.66, 0.84];
+    const career = [0.78, 0.82, 0.62, 0.8, 0.55, 0.84, 0.58, 0.8];
+    const cx = 190, cy = 160, R = 120;
+    const pt = (i, r) => { const a = -Math.PI / 2 + (i * 2 * Math.PI) / axes.length; return [cx + Math.cos(a) * R * r, cy + Math.sin(a) * R * r]; };
+    const poly = (v) => v.map((r, i) => pt(i, r).join(',')).join(' ');
+    const rings = [0.25, 0.5, 0.75, 1].map((r) => `<polygon points="${poly(axes.map(() => r))}" fill="none" stroke="#253552" stroke-width="1"/>`).join('');
+    const spokes = axes.map((_, i) => { const [x, y] = pt(i, 1); return `<line x1="${cx}" y1="${cy}" x2="${x}" y2="${y}" stroke="#253552"/>`; }).join('');
+    const labels = axes.map((l, i) => { const [x, y] = pt(i, 1.17); return `<text x="${x}" y="${y + 4}" text-anchor="middle" font-size="11" font-weight="700" fill="#8e9bb3">${l}</text>`; }).join('');
+    return `<div class="screen">${statusBar()}<div class="content">
+    <div class="row between"><span class="pill" style="width:40px;height:40px;justify-content:center;padding:0;font-size:20px">‹</span><span class="lg b">Jalen Ward</span><span style="width:40px"></span></div>
+    <div class="card" style="border-top:3px solid var(--accent)"><div class="row gap12">${av('JW', '#34d399', '#14463a', 'big')}
+      <div class="grow"><div class="sm muted">Canyon · Basketball</div><div class="xl h" style="margin-top:2px">Jalen Ward</div><div class="sm muted">C · #21 · 7 ft 0 in</div>
+      <div class="row gap8" style="margin-top:8px"><span class="pill" style="border-color:var(--accent);color:var(--accent);background:var(--accent-soft)">✓ Tracking</span><span class="pill">🔔 Alerts on</span></div></div></div></div>
+    <div class="card"><div class="caps muted">This season</div>
+      <div class="tiles">${[['27.4','PTS','4th'],['12.8','REB','2nd'],['6.1','AST','11th'],['58.2','FG%','3rd']].map(([v,k,r]) => `<div class="tile"><div class="v">${v}</div><div class="k">${k}</div><div class="r">${r}</div></div>`).join('')}</div></div>
+    <div class="card"><div class="caps muted">Radar · season vs career</div>
+      <svg width="380" height="320" viewBox="0 0 380 320" style="align-self:center">${rings}${spokes}
+        <polygon points="${poly(career)}" fill="rgba(255,106,42,.18)" stroke="#ff6a2a" stroke-width="2.5"/>
+        <polygon points="${poly(season)}" fill="rgba(74,134,255,.22)" stroke="#4a86ff" stroke-width="2.5"/>
+        ${season.map((r, i) => { const [x, y] = pt(i, r); return `<circle cx="${x}" cy="${y}" r="3.5" fill="#4a86ff"/>`; }).join('')}${labels}</svg>
+      <div class="legend"><span><i style="background:#4a86ff"></i>This season</span><span><i style="background:#ff6a2a"></i>Career</span></div></div>
+  </div>${tabbar('tracker')}</div>`;
+  },
+
+  // 5. Games + box score
+  5: () => `<div class="screen">${statusBar()}<div class="content">
+    <div class="row between"><span class="pill" style="width:40px;height:40px;justify-content:center;padding:0;font-size:20px">‹</span><span class="lg b">SUM @ HAR</span><span style="width:40px"></span></div>
+    <div class="card live"><div class="row between">
+      <div class="col" style="align-items:center;gap:4px">${team('SUM', 'lg')}<span class="sm b">SUM</span><span class="xs muted">8-4</span></div><span style="font-size:44px" class="h muted">13</span>
+      <div class="col" style="align-items:center"><span class="md b live-t"><span class="dot"></span> 4:12 · 3rd</span><span class="xs muted" style="margin-top:3px">Football</span></div>
+      <span style="font-size:44px" class="h">24</span><div class="col" style="align-items:center;gap:4px">${team('HAR', 'lg')}<span class="sm b">HAR</span><span class="xs muted">9-3</span></div></div>
+      <table class="box" style="margin-top:4px"><tr><th></th><th>1</th><th>2</th><th>3</th><th>4</th><th>T</th></tr>
+        <tr><td class="b">SUM</td><td>3</td><td>7</td><td>3</td><td class="dim">–</td><td class="b">13</td></tr>
+        <tr><td class="b">HAR</td><td>7</td><td>10</td><td>7</td><td class="dim">–</td><td class="b">24</td></tr></table>
+      <div class="row gap6" style="justify-content:center;flex-wrap:wrap"><span class="tag">Total <b>37</b></span><span class="tag">O/U <b>44.5</b> · 7 to go</span><span class="tag">Win chance <b>HAR 81%</b></span></div></div>
+    <div class="card"><div class="row between"><span class="md b">Passing</span><span class="seg"><span>SUM</span><span class="on">HAR</span></span></div>
+      <table class="box"><tr><th>Player</th><th>C/ATT</th><th>YDS</th><th>TD</th><th>INT</th><th>FPTS</th></tr>
+        <tr class="hl"><td><b>M. Hale</b> <span class="acc xs b">● Tracking</span></td><td>19/27</td><td>246</td><td>3</td><td>0</td><td class="acc b">21.8</td></tr></table>
+      <div class="row between" style="margin-top:4px"><span class="md b">Receiving</span></div>
+      <table class="box"><tr><th>Player</th><th>REC</th><th>YDS</th><th>TD</th><th>TGT</th><th>FPTS</th></tr>
+        <tr><td><b>C. Ibarra</b> <span class="acc xs b">+ Track</span></td><td>6</td><td>98</td><td>2</td><td>8</td><td class="acc b">27.8</td></tr>
+        <tr><td><b>K. Bishop</b> <span class="acc xs b">+ Track</span></td><td>5</td><td>71</td><td>1</td><td>7</td><td class="acc b">18.1</td></tr>
+        <tr><td><b>R. Dunn</b> <span class="acc xs b">+ Track</span></td><td>4</td><td>44</td><td>0</td><td>6</td><td class="acc b">8.4</td></tr></table></div>
+    <div class="card" style="gap:6px"><div class="row gap8"><span class="dot" style="background:var(--warn)"></span><span class="md b">On the field</span></div><div class="sm muted">1st &amp; 10 at SUM 34 · Drive: 7 plays, 52 yards, 3:40</div></div>
+  </div>${tabbar('games')}</div>`,
+
+  // 6. Make it yours: league settings + compact view
+  6: () => {
+    const leagues = [['🏈','Pro Football',1],['🏀','Pro Basketball',1],['🏈','College Football',1],['⚾','Pro Baseball',1],['⚾','Double-A Baseball',0],['🏒','Pro Hockey',1],['🏀','College Basketball',1],['⚽','Soccer',0]];
+    return `<div class="screen">${statusBar()}<div class="content">
+    <div class="row between"><div class="title">Games</div><span class="pill" style="width:44px;height:44px;justify-content:center;padding:0;border-color:var(--accent);color:var(--accent)"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></span></div>
+    <div class="sheet"><div class="row between"><span class="xl h">Sports</span><span class="sm muted">6 of 8 shown</span></div>
+      <div class="sm muted" style="margin:6px 0 4px">Hide what you don't follow and put your favorites first.</div>
+      ${leagues.map(([e, n, on], i) => `<div class="lrow"><span class="lg">${e}</span><span class="grow md b">${n}</span><span class="arrows"><span class="${i === 0 ? 'x' : ''}">↑</span><span class="${i === leagues.length - 1 ? 'x' : ''}">↓</span></span><span class="sw ${on ? '' : 'off'}"></span></div>`).join('')}
+      <div class="row between" style="margin-top:12px"><span class="md b acc">Reset</span><span class="md b acc">Done</span></div></div>
+    <div class="row between"><span class="md b">Cards</span><span class="seg"><span class="on">Compact</span><span>Full</span></span></div>
+    <div class="card" style="padding:4px 14px;gap:0">${[['MH','#4a86ff','#2a4370','Marcus Hale','19/27 · 246 YDS · 3 TD','21.8'],['DR','#ff6a2a','#5a2d1d','Dante Reyes','8 REC · 131 YDS · 1 TD','27.1'],['JW','#34d399','#14463a','Jalen Ward','24 PTS · 13 REB · 5 AST','']].map(([i,r,c,n,l,f],k) => `<div class="row gap10" style="padding:10px 0;${k ? 'border-top:1px solid var(--border)' : ''}">${av(i,r,c)}<div class="grow"><div class="md b">${n}</div><div class="sm muted">${l}</div></div>${f ? `<span class="md h acc">${f}<span class="xs muted"> PPR</span></span>` : '<span class="sm b live-t">● Live</span>'}</div>`).join('')}</div>
+  </div>${tabbar('games')}</div>`;
+  },
+};
+
+const CAPS = {
+  1: ['Player Watch', 'Follow players,<br>not teams', 'Every athlete you pick in one live feed, with stat lines and fantasy points updating as they play.'],
+  2: ['Trending', 'Find who’s hot<br>before everyone else', 'Our own trend score ranks the best weeks in every sport, measured against each player’s season.'],
+  3: ['Alerts', 'Never miss<br>a big moment', 'Scores, huge stat lines, close finishes and game starts for just your players, plus Live Activities.'],
+  4: ['Profiles', 'Season vs career<br>at a glance', 'A radar chart shows if a player is beating their own track record, with ranks for every stat.'],
+  5: ['Box scores', 'Every game,<br>every stat', 'Live box scores with fantasy points per player. Track anyone straight from the box score.'],
+  6: ['Your way', 'Built around<br>what you follow', 'Hide sports you don’t watch, put favorites first, and pick compact or full cards.'],
+};
+
+const screen = screens[S]();
+document.getElementById('root').innerHTML = MODE === 'bare' ? screen : `<div class="slide">
+  <div class="cap"><div class="kicker">${CAPS[S][0]}</div><h1>${CAPS[S][1]}</h1><p>${CAPS[S][2]}</p></div>
+  <div class="device"><div class="island"></div>${screen}</div></div>`;
+</script>
+</body>
+</html>
