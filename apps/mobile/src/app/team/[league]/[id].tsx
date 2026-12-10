@@ -8,6 +8,7 @@ import { FollowButton } from '@/components/follow-button';
 import { Collapsible } from '@/components/game-flow';
 import { PressLink } from '@/components/press-link';
 import { Screen } from '@/components/screen';
+import { TeamBell } from '@/components/team-bell';
 import { TrendingList } from '@/components/trending-list';
 import { Button, ErrorState, LiveDot, Row, s, SectionTitle, Spinner, T } from '@/components/ui';
 import { api } from '@/lib/api';
@@ -29,7 +30,7 @@ export default function TeamScreen() {
         <Spinner label="Loading team" shape="player" />
       ) : (
         <Screen stacked onRefresh={refresh}>
-          <TeamHeader d={sched.data} />
+          <TeamHeader league={league} d={sched.data} />
           <TeamTrending league={league} d={sched.data} />
           <Schedule league={league} d={sched.data} />
           <TeamRoster league={league} d={sched.data} />
@@ -46,7 +47,7 @@ function wl(games: TeamScheduleGame[]): string {
   return t ? `${w}-${l}-${t}` : `${w}-${l}`;
 }
 
-function TeamHeader({ d }: { d: TeamSchedule }) {
+function TeamHeader({ league, d }: { league: string; d: TeamSchedule }) {
   const played = d.games.filter((g) => g.result);
   const last = played.slice(-10);
   // Current streak: W3, L2 …
@@ -79,6 +80,7 @@ function TeamHeader({ d }: { d: TeamSchedule }) {
             </T>
           ) : null}
         </View>
+        <TeamBell league={league} team={d.team} />
       </Row>
       {played.length ? (
         <Row style={{ justifyContent: 'space-between' }}>

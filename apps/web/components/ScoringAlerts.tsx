@@ -3,10 +3,12 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useWatchlist } from "@player-radar/shared/react";
-import type { TodayGame } from "@player-radar/shared";
+import type { ScoreboardGame, TodayGame } from "@player-radar/shared";
 import { newScores, scoringCounts, useAlertsEnabled, type ScoreCounts } from "@/lib/alerts";
+import { api } from "@/lib/api";
+import { useFollowedTeams } from "@/lib/followed-teams";
 import { gameHref } from "@/lib/links";
-import { Avatar } from "./Avatar";
+import { Avatar, TeamLogo } from "./Avatar";
 
 const POLL_MS = 30_000;
 const SEEN_KEY = "statline.alerts.seen";
@@ -16,7 +18,16 @@ interface Toast {
   title: string;
   body: string;
   href: string;
-  game: TodayGame;
+  /** A player alert shows their photo; a team alert its logo. */
+  player?: TodayGame["player"];
+  logo?: string;
+}
+
+const STARTED_KEY = "statline.alerts.teamGames";
+
+/** Today as YYYYMMDD in the viewer's time zone. */
+function ymd(d = new Date()) {
+  return `${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, "0")}${String(d.getDate()).padStart(2, "0")}`;
 }
 
 function scoreLine(g: TodayGame) {
@@ -74,7 +85,7 @@ export function ScoringAlerts() {
             title,
             body: `${scoreLine(g)} · ${g.statusText}`,
             href: gameHref({ sport: g.player.sport, league: g.player.league, eventId: g.eventId }, g.player.id),
-            game: g,
+            player: g.player,
           });
         }
       }
@@ -93,6 +104,62 @@ export function ScoringAlerts() {
     };
   }, [enabled, entries.length, loadToday]);
 
+  // Followed teams (bell on the team page): one alert when each of their games starts.
+  const teams = useFollowedTeams();
+  const teamKey = teams.map((t) => `${t.league}:${t.id}`).join(",");
+  useEffect(() => {
+    if (!enabled || !teams.length) return;
+    // Last state seen per game; a game seen for the first time only counts if it just started.
+    let states: Record<string, string> = {};
+    try {
+      states = JSON.parse(sessionStorage.getItem(STARTED_KEY) ?? "{}");
+    } catch {}
+    let stopped = false;
+    const check = async () => {
+      const leagues = [...new Set(teams.map((t) => t.league))];
+      let games: ScoreboardGame[];
+      try {
+        games = await api.scoreboard(ymd(), leagues);
+      } catch {
+        return;
+      }
+      if (stopped) return;
+      const fresh: Toast[] = [];
+      for (const g of games) {
+        const mine = teams.filter((t) => t.league === g.league && g.competitors.some((c) => c.id === t.id));
+        if (!mine.length) continue;
+        const before = states[g.id];
+        states[g.id] = g.state;
+        const justStarted = g.state === "in" && (before ? before === "pre" : Date.now() - Date.parse(g.date) < 10 * 60_000);
+        if (!justStarted) continue;
+        const away = g.competitors.find((c) => c.homeAway === "away") ?? g.competitors[0];
+        const home = g.competitors.find((c) => c.homeAway === "home") ?? g.competitors[1];
+        const names = mine.map((t) => g.competitors.find((c) => c.id === t.id)?.abbreviation ?? t.abbreviation ?? t.name);
+        fresh.push({
+          id: `team:${g.id}`,
+          title: `${names.join(" & ")} game is on`,
+          body: `${away?.abbreviation} @ ${home?.abbreviation} just started${g.broadcast ? ` on ${g.broadcast}` : ""}`,
+          href: gameHref({ sport: g.sport, league: g.league, eventId: g.eventId }),
+          logo: g.competitors.find((c) => c.id === mine[0].id)?.logo ?? mine[0].logo,
+        });
+      }
+      try {
+        sessionStorage.setItem(STARTED_KEY, JSON.stringify(states));
+      } catch {}
+      if (!fresh.length) return;
+      setToasts((t) => [...t, ...fresh].slice(-4));
+      for (const t of fresh) void notify(t);
+    };
+    void check();
+    const id = setInterval(check, POLL_MS);
+    return () => {
+      stopped = true;
+      clearInterval(id);
+    };
+    // teamKey stands in for `teams` (a new array with the same teams doesn't restart the poll).
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [enabled, teamKey]);
+
   // Each in-page alert closes itself after 8 seconds.
   useEffect(() => {
     if (!toasts.length) return;
@@ -105,7 +172,11 @@ export function ScoringAlerts() {
     <div className="score-toasts" role="status" aria-live="polite">
       {toasts.map((t) => (
         <Link key={t.id} href={t.href} className="score-toast" onClick={() => setToasts((all) => all.filter((x) => x.id !== t.id))}>
-          <Avatar name={t.game.player.name} src={t.game.player.headshot} color={t.game.player.team?.color} size={36} />
+          {t.player ? (
+            <Avatar name={t.player.name} src={t.player.headshot} color={t.player.team?.color} size={36} />
+          ) : (
+            <TeamLogo src={t.logo} alt="" size={36} />
+          )}
           <span>
             <strong>{t.title}</strong>
             <span className="muted small">{t.body}</span>

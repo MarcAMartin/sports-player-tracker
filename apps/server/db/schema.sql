@@ -62,6 +62,9 @@ CREATE TABLE IF NOT EXISTS push_devices (
   user_id     CHAR(32)      NULL,
   prefs       JSON          NOT NULL,
   players     JSON          NOT NULL,
+  -- Teams followed with the bell on the team page (added Dec 2026; for an older database:
+  -- ALTER TABLE push_devices ADD COLUMN teams JSON NULL AFTER players;)
+  teams       JSON          NULL,
   created_at  DATETIME(3)   NOT NULL,
   updated_at  DATETIME(3)   NOT NULL,
   PRIMARY KEY (token),

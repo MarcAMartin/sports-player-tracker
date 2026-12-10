@@ -9,6 +9,7 @@ import { Avatar, TeamLogo } from "@/components/Avatar";
 import { FollowButton } from "@/components/FollowButton";
 import { Fold } from "@/components/GameFlow";
 import { ErrorState, Spinner } from "@/components/States";
+import { TeamBell } from "@/components/TeamBell";
 import { TrendingList } from "@/components/TrendingList";
 import { api } from "@/lib/api";
 import { gameHref, playerHref } from "@/lib/links";
@@ -30,7 +31,7 @@ export function TeamView() {
       <button className="link back-link" onClick={() => (window.history.length > 1 ? router.back() : router.push("/games"))}>
         ← Back
       </button>
-      <TeamHeader d={d} />
+      <TeamHeader league={league} d={d} />
       <div className="team-stack">
         <TeamTrending league={league} d={d} />
         <Schedule league={league} d={d} />
@@ -47,7 +48,7 @@ function wl(games: TeamScheduleGame[]): string {
   return t ? `${w}-${l}-${t}` : `${w}-${l}`;
 }
 
-function TeamHeader({ d }: { d: TeamSchedule }) {
+function TeamHeader({ league, d }: { league: string; d: TeamSchedule }) {
   const played = d.games.filter((g) => g.result);
   const last = played.slice(-10);
   let streak = "";
@@ -73,6 +74,7 @@ function TeamHeader({ d }: { d: TeamSchedule }) {
           <p className="muted">{[d.record, d.standing].filter(Boolean).join(" · ")}</p>
           {d.season && <p className="dim small">{d.season} season</p>}
         </div>
+        <TeamBell league={league} team={d.team} />
       </div>
       {played.length > 0 && (
         <div className="team-facts">

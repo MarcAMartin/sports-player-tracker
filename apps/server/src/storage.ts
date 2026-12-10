@@ -1,5 +1,5 @@
 import path from 'node:path';
-import type { NotificationPrefs, PlayerSummary, User, WatchlistEntry } from '@player-radar/shared';
+import type { FollowedTeam, NotificationPrefs, PlayerSummary, User, WatchlistEntry } from '@player-radar/shared';
 import { JsonFile } from './store';
 import { Watchlists } from './watchlist';
 
@@ -52,6 +52,8 @@ export interface PushDevice {
   prefs: NotificationPrefs;
   /** The guest's tracked players (ignored when userId is set). */
   players: PlayerSummary[];
+  /** Teams followed on this device: an alert when each of their games starts. */
+  teams?: FollowedTeam[];
   updatedAt: string;
 }
 

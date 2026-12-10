@@ -7,6 +7,7 @@ import {
   sortLiveRows,
   toLiveRow,
   type LiveRow,
+  type FollowedTeam,
   type NotificationType,
   type PlayerSummary,
   type TodayStatLine,
@@ -164,6 +165,23 @@ export function gameAlerts(prev: GameSnap | undefined, cur: GameSnap, players: P
     out.push({ key: 'final', type: 'final', title: `Final: ${scoreLine(cur)}`, body: w ? `${w.abbr} wins${cur.detail && cur.detail !== 'Final' ? ` (${cur.detail})` : ''}` : 'Final' });
   }
   return out;
+}
+
+/**
+ * A followed team's game just started (bell on the team page). Seen live for the first time counts too,
+ * if it started in the last 10 minutes, so a restart right at tip-off still sends it.
+ */
+export function teamStartAlert(prev: GameSnap | undefined, cur: GameSnap, teams: FollowedTeam[], now = Date.now()): Alert | undefined {
+  if (cur.state !== 'in' || !teams.length) return undefined;
+  if (prev ? prev.state !== 'pre' : now - Date.parse(cur.date) > 10 * 60_000) return undefined;
+  const mine = teams.map((t) => cur.teams.find((x) => x.id === t.id)?.abbr ?? t.abbreviation ?? t.name);
+  const opp = cur.teams.find((x) => !teams.some((t) => t.id === x.id));
+  return {
+    key: 'teamstart',
+    type: 'gameStart',
+    title: `${mine.join(' & ')} game is on`,
+    body: `${matchup(cur)} just started${cur.broadcast ? ` on ${cur.broadcast}` : ''}${opp && mine.length === 1 ? ` · ${mine[0]} vs ${opp.abbr}` : ''}`,
+  };
 }
 
 // ---------------------------------------------------------------- injuries
@@ -325,6 +343,7 @@ const ordinal = (n: number) => `${n}${n % 10 === 1 && n % 100 !== 11 ? 'st' : n 
 interface Watcher {
   device: PushDevice;
   players: PlayerSummary[];
+  teams: FollowedTeam[];
 }
 
 export interface AlertWorker {
@@ -405,22 +424,31 @@ export function startAlertWorker({
         devices.map(async (device) => ({
           device,
           players: device.userId ? await storage.watchlists.list(device.userId).catch(() => []) : device.players,
+          teams: device.teams ?? [],
         })),
       );
 
       // league → teamId → (players, watchers)
-      const byLeague = new Map<string, { sport: string; teams: Map<string, { players: Map<string, PlayerSummary>; watchers: Map<Watcher, PlayerSummary[]> }> }>();
+      const byLeague = new Map<
+        string,
+        { sport: string; teams: Map<string, { players: Map<string, PlayerSummary>; watchers: Map<Watcher, PlayerSummary[]>; fans: Map<Watcher, FollowedTeam> }> }
+      >();
+      const teamSlot = (sport: string, league: string, teamId: string) => {
+        const L = byLeague.get(league) ?? { sport, teams: new Map() };
+        byLeague.set(league, L);
+        const T = L.teams.get(teamId) ?? { players: new Map(), watchers: new Map(), fans: new Map() };
+        L.teams.set(teamId, T);
+        return T;
+      };
       for (const w of watchers) {
         for (const p of w.players) {
           const teamId = await teamOf(p);
           if (!teamId) continue;
-          const L = byLeague.get(p.league) ?? { sport: p.sport, teams: new Map() };
-          byLeague.set(p.league, L);
-          const T = L.teams.get(teamId) ?? { players: new Map(), watchers: new Map() };
-          L.teams.set(teamId, T);
+          const T = teamSlot(p.sport, p.league, teamId);
           T.players.set(playerKey(p), p);
           T.watchers.set(w, [...(T.watchers.get(w) ?? []), p]);
         }
+        for (const t of w.teams) teamSlot(t.sport, t.league, t.id).fans.set(w, t);
       }
 
       const now = Date.now();
@@ -468,6 +496,14 @@ export function startAlertWorker({
               playerLevel.set(k, playerAlerts(p, cur, stats.get(sk), m, l));
               stats.set(sk, m);
             }
+          }
+
+          // Followed teams (bell on the team page): one alert when their game starts.
+          const fans = new Map<Watcher, FollowedTeam[]>();
+          for (const t of inGame) for (const [w, ft] of t.fans) fans.set(w, [...(fans.get(w) ?? []), ft]);
+          for (const [w, fts] of fans) {
+            const a = teamStartAlert(prev, cur, fts, now);
+            if (a) await deliver(w, cur, a);
           }
 
           for (const [w, ps] of viewers) {

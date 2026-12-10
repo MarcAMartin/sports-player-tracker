@@ -1174,6 +1174,13 @@ body { -webkit-tap-highlight-color: transparent; }
 .team-page { display: flex; flex-direction: column; gap: 14px; }
 .team-head { border-top: 3px solid var(--border); display: flex; flex-direction: column; gap: 14px; }
 .team-head-top { display: flex; align-items: center; gap: 16px; }
+.team-head-top > div:nth-child(2) { flex: 1; min-width: 0; }
+.team-bell-wrap { align-self: flex-start; display: flex; flex-direction: column; align-items: flex-end; gap: 6px; max-width: 260px; }
+.team-bell { display: inline-flex; align-items: center; gap: 7px; padding: 8px 14px; border-radius: 999px; border: 1px solid var(--border); background: var(--surface); color: var(--muted); font-weight: 700; cursor: pointer; }
+.team-bell:hover { border-color: var(--accent); color: var(--text); }
+.team-bell.on { border-color: var(--accent); color: var(--accent); background: var(--accent-soft, transparent); }
+.team-bell-note { text-align: right; margin: 0; }
+@media (max-width: 720px) { .team-bell { padding: 7px 11px; font-size: 0.85rem; } .team-bell-wrap { max-width: 160px; } }
 .team-head h1 { margin: 0 0 2px; font-size: 1.6rem; }
 .team-head p { margin: 0; }
 .team-facts { display: flex; justify-content: space-around; text-align: center; }

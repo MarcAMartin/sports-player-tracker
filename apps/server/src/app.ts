@@ -1,7 +1,7 @@
 import { touchActivity } from './activity';
 import cors from 'cors';
 import express, { type NextFunction, type Request, type Response } from 'express';
-import { DEFAULT_NOTIFICATION_PREFS, LEAGUES, NOTIFICATION_TYPES, findLeague, type FeedCard, type PlayerSummary, type ScheduleGame, type TimelineEvent, type TodayGame } from '@player-radar/shared';
+import { DEFAULT_NOTIFICATION_PREFS, LEAGUES, NOTIFICATION_TYPES, MAX_FOLLOWED_TEAMS, findLeague, type FeedCard, type FollowedTeam, type PlayerSummary, type ScheduleGame, type TimelineEvent, type TodayGame } from '@player-radar/shared';
 import { createLiveActivityStore, type LiveActivityStore } from './live-activity';
 import { createAuth, reviewAccountFromEnv, type ReviewAccount } from './auth';
 import { HttpError } from './errors';
@@ -54,6 +54,21 @@ export const MAX_GUEST_PLAYERS = 25;
 function isPlayer(p: unknown): p is PlayerSummary {
   const o = p as Partial<PlayerSummary> | null;
   return !!o && typeof o.id === 'string' && typeof o.sport === 'string' && typeof o.league === 'string' && typeof o.name === 'string';
+}
+
+/** Followed teams from a push registration: known leagues only, at most MAX_FOLLOWED_TEAMS. */
+function teamsFromBody(raw: unknown): FollowedTeam[] {
+  if (raw == null) return [];
+  if (!Array.isArray(raw)) throw new HttpError(400, 'teams must be a list');
+  if (raw.length > MAX_FOLLOWED_TEAMS) throw new HttpError(400, `Follow at most ${MAX_FOLLOWED_TEAMS} teams`);
+  const str = (v: unknown, max = 120) => (typeof v === 'string' && v.length <= max ? v : undefined);
+  return raw.flatMap((t: Record<string, unknown>) => {
+    const league = findLeague(str(t?.league) ?? '');
+    const id = str(t?.id, 40);
+    const name = str(t?.name);
+    if (!league || !id || !/^[A-Za-z0-9_-]+$/.test(id) || !name) return [];
+    return [{ league: league.key, sport: league.sport, id, name, abbreviation: str(t.abbreviation, 12), logo: str(t.logo, 300), color: str(t.color, 12) }];
+  });
 }
 
 function playersFromBody(body: unknown): PlayerSummary[] {
@@ -433,7 +448,8 @@ export function createApp({ dataDir, storage = createFileStorage(dataDir), corsO
     for (const t of NOTIFICATION_TYPES) if (typeof rawPrefs[t.key] === 'boolean') prefs[t.key] = rawPrefs[t.key] as boolean;
     // Signed-in devices follow the account's watchlist; guests send theirs.
     const players = req.user ? [] : playersFromBody({ players: b.players ?? [] });
-    await storage.push.upsert({ token, platform, env, userId: req.user?.id, prefs, players, updatedAt: new Date().toISOString() });
+    const teams = teamsFromBody(b.teams);
+    await storage.push.upsert({ token, platform, env, userId: req.user?.id, prefs, players, teams, updatedAt: new Date().toISOString() });
     res.json({ ok: true });
   });
   app.post('/api/live-activity/register', guestLimiter, async (req, res) => {

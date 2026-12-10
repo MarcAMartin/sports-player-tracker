@@ -5,6 +5,8 @@ import { useEffect, useRef, useSyncExternalStore } from 'react';
 import { AppState, Platform } from 'react-native';
 import { DEFAULT_NOTIFICATION_PREFS, NOTIFICATION_TYPES, type NotificationPrefs, type NotificationType, type PlayerSummary } from '@player-radar/shared';
 import { api } from './api';
+import { FOLLOWED_TEAMS_KEY, parseFollowedTeams } from './followed-teams';
+import { usePref } from './prefs';
 import { kv } from './storage';
 
 const PREFS_KEY = 'statline.notify.prefs';
@@ -112,6 +114,8 @@ export function usePushRegistration({ signedIn, guestPlayers }: { signedIn: bool
 
   const players = signedIn ? '' : JSON.stringify(guestPlayers.map((p) => [p.league, p.id]));
   const prefsKey = JSON.stringify(prefs);
+  // Teams followed with the bell on their team page (alert when each game starts).
+  const teamsRaw = usePref(FOLLOWED_TEAMS_KEY, '');
   useEffect(() => {
     if (Platform.OS !== 'ios' || permission !== 'granted') return;
     let cancelled = false;
@@ -126,6 +130,7 @@ export function usePushRegistration({ signedIn, guestPlayers }: { signedIn: bool
         env: __DEV__ ? 'sandbox' : 'production',
         prefs: JSON.parse(prefsKey) as NotificationPrefs,
         players: signedIn ? [] : guestPlayers,
+        teams: parseFollowedTeams(teamsRaw),
       });
     })().catch((e) => console.warn('Push registration failed:', (e as Error).message));
     return () => {
@@ -133,7 +138,7 @@ export function usePushRegistration({ signedIn, guestPlayers }: { signedIn: bool
     };
     // guestPlayers is captured through `players` so a new array with the same players doesn't re-register.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [permission, signedIn, players, prefsKey]);
+  }, [permission, signedIn, players, prefsKey, teamsRaw]);
 
   // Open the game when an alert is tapped (also when it launched the app).
   const last = Notifications.useLastNotificationResponse();

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { PlayerSummary } from '@player-radar/shared';
-import { gameAlerts, isLate, playerAlerts, statMap, toSnap, type GameSnap } from './alerts';
+import { gameAlerts, isLate, teamStartAlert, playerAlerts, statMap, toSnap, type GameSnap } from './alerts';
 
 const arch: PlayerSummary = { id: '4870906', sport: 'football', league: 'college-football', name: 'Arch Manning' };
 
@@ -120,4 +120,23 @@ test('athlete-record injury reports become game statuses (out always, questionab
   assert.equal(injuryForGame(q, '2026-12-06T18:00Z')?.severity, 'warn');
   assert.equal(injuryForGame(q, '2026-12-20T18:00Z'), undefined);
   assert.equal(injuryForGame(undefined, '2026-12-06T18:00Z'), undefined);
+});
+
+test('a followed team gets one alert when its game starts', () => {
+  const uga = { league: 'college-football', sport: 'football', id: '61', name: 'Georgia Bulldogs', abbreviation: 'UGA' };
+  const start = Date.parse('2026-12-05T21:00Z');
+  const pre = snap({ state: 'pre', period: 0 });
+  const on = snap({ state: 'in', period: 1, clock: 900, home: 0, away: 0 });
+  const a = teamStartAlert(pre, on, [uga], start + 60_000);
+  assert.equal(a?.key, 'teamstart');
+  assert.equal(a?.type, 'gameStart');
+  assert.equal(a?.title, 'UGA game is on');
+  assert.match(a!.body, /^TEX @ UGA just started on ABC/);
+  // Already live before (no repeat), not started yet, or a team nobody follows: nothing.
+  assert.equal(teamStartAlert(on, on, [uga], start + 120_000), undefined);
+  assert.equal(teamStartAlert(pre, pre, [uga], start), undefined);
+  assert.equal(teamStartAlert(pre, on, [], start), undefined);
+  // First look after a restart: only right after the start.
+  assert.ok(teamStartAlert(undefined, on, [uga], start + 5 * 60_000));
+  assert.equal(teamStartAlert(undefined, on, [uga], start + 30 * 60_000), undefined);
 });
