@@ -202,12 +202,7 @@ def serial_stamp(text, x, y, caption="STATLINE CERTIFIED ISSUE", foil_layer=Fals
     edge = numerals.replace('<path fill="url(#foil)"', '<path fill="#5A3F10" stroke="#5A3F10" stroke-width="0.35" stroke-linejoin="round"', 1)
     label_y = y - size * 0.78 - 3.2
     label = W700.text(caption, 4.3, x, label_y, "#C9D3E3", tracking=0.08, anchor="end")
-    # A soft dark panel so the hairline numerals read cleanly over the crowd.
-    pw = max(W700.width(caption, 4.3, 0.08), w) + 9
-    top, bottom = label_y - 6.5, y + 3.5
-    panel = (f'<rect x="{x - pw + 4.5:.2f}" y="{top:.2f}" width="{pw:.2f}" height="{bottom - top:.2f}" rx="3" '
-             f'fill="#060E1F" fill-opacity="0.72"/>')
-    return panel + label + edge + numerals
+    return label + edge + numerals
 
 
 def gold_text(font, text, size, x, y, anchor="start", outline=NAVY, foil_layer=False):
