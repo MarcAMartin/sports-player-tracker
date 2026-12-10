@@ -360,11 +360,13 @@ def back():
 
     # Stat table.
     ty = y + 45
-    cols = [("Year", x0 + 4, "start"), ("Club", x0 + 26, "start"), ("LGS", x0 + 86, "end"), ("PLAYERS", x0 + 115, "end"),
-            ("SCORES", x0 + 141, "end"), ("LOGS", x0 + 160, "end"), ("RADAR", x0 + 184, "end"), ("ALERTS", x0 + 211, "end")]
-    rows = [["2026", "iPhone", "7", "ALL", "LIVE", "YES", "YES", "YES"],
-            ["2026", "Android", "7", "ALL", "LIVE", "YES", "YES", "YES"],
-            ["2026", "Web", "7", "ALL", "LIVE", "YES", "YES", "—"]]
+    cols = [("Year", x0 + 4, "start"), ("Club", x0 + 26, "start"), ("LEAGUES", x0 + 86, "end"), ("PLAYERS", x0 + 115, "end"),
+            ("SCORES", x0 + 141, "end"), ("LOGS", x0 + 160, "end"), ("TRENDS", x0 + 190, "end"), ("ALERTS", x0 + 218, "end")]
+    # Real details, varied like a stat line: every player, live scores, last-10 game logs,
+    # the weekly top-25 Trending board, and push alerts on phones / browser alerts on the web.
+    rows = [["2026", "iPhone", "10", "ALL", "LIVE", "L10", "TOP 25", "PUSH"],
+            ["2026", "Android", "10", "ALL", "LIVE", "L10", "TOP 25", "PUSH"],
+            ["2026", "Web", "10", "ALL", "LIVE", "L10", "TOP 25", "WEB"]]
     row_h = 8.2
     table_h = 9 + row_h * (len(rows) + 1) + 3
     for ci in (3, 6):  # shaded columns, like the old stat backs
@@ -379,7 +381,7 @@ def back():
             body.append((W800 if name in ("Year", "Club") else W600).text(val, 5.8, cx, ry, INK, anchor=anchor))
     tot_y = ty + 9 + len(rows) * row_h
     body.append(f'<rect x="{x0 + 3}" y="{tot_y - 6.2}" width="{pw - 6}" height="0.7" fill="{INK}"/>')
-    for (name, cx, anchor), val in zip(cols, ["Pro Totals", "", "7", "ALL", "LIVE", "YES", "YES", "YES"]):
+    for (name, cx, anchor), val in zip(cols, ["Pro Totals", "", "10", "ALL", "24/7", "L10", "7 DAYS", "3 WAYS"]):
         body.append(W800.text(val, 5.8, cx, tot_y + 1, INK, anchor=anchor))
 
     # Big bottom panel: QR + pitch.
