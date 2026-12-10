@@ -153,7 +153,6 @@ export function GamesView() {
               game for the full box score.
             </p>
           </div>
-          {entries.length > 0 && <ViewToggle />}
         </section>
 
         <FilterBar
@@ -165,6 +164,7 @@ export function GamesView() {
           clear={clear}
           playerPicker
           shown={shown.length}
+          trailing={entries.length > 0 ? <ViewToggle /> : undefined}
         />
 
         {timeline.error && !timeline.data ? (
