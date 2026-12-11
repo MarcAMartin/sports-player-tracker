@@ -1,7 +1,7 @@
 import { touchActivity } from './activity';
 import cors from 'cors';
 import express, { type NextFunction, type Request, type Response } from 'express';
-import { DEFAULT_NOTIFICATION_PREFS, LEAGUES, NOTIFICATION_TYPES, MAX_FOLLOWED_TEAMS, findLeague, type FeedCard, type FollowedTeam, type PlayerSummary, type ScheduleGame, type TimelineEvent, type TodayGame } from '@player-radar/shared';
+import { DEFAULT_NOTIFICATION_PREFS, LEAGUES, NOTIFICATION_TYPES, MAX_FOLLOWED_GAMES, MAX_FOLLOWED_TEAMS, activeFollowedGames, findLeague, type FeedCard, type FollowedGame, type FollowedTeam, type PlayerSummary, type ScheduleGame, type TimelineEvent, type TodayGame } from '@player-radar/shared';
 import { createLiveActivityStore, type LiveActivityStore } from './live-activity';
 import { createAuth, reviewAccountFromEnv, type ReviewAccount } from './auth';
 import { HttpError } from './errors';
@@ -72,6 +72,23 @@ function teamsFromBody(raw: unknown): FollowedTeam[] {
     if (!league || !id || !/^[A-Za-z0-9_-]+$/.test(id) || !name) return [];
     return [{ league: league.key, sport: league.sport, id, name, abbreviation: str(t.abbreviation, 12), logo: str(t.logo, 300), color: str(t.color, 12) }];
   });
+}
+
+/** Followed games from a push registration: known leagues only, at most MAX_FOLLOWED_GAMES. */
+function gamesFromBody(raw: unknown): FollowedGame[] {
+  if (raw == null) return [];
+  if (!Array.isArray(raw)) throw new HttpError(400, 'games must be a list');
+  if (raw.length > MAX_FOLLOWED_GAMES) throw new HttpError(400, `Follow at most ${MAX_FOLLOWED_GAMES} games`);
+  const str = (v: unknown, max = 120) => (typeof v === 'string' && v.length <= max ? v : undefined);
+  return activeFollowedGames(
+    raw.flatMap((g: Record<string, unknown>) => {
+      const league = findLeague(str(g?.league) ?? '');
+      const eventId = str(g?.eventId, 40);
+      const date = str(g?.date, 40);
+      if (!league || !eventId || !/^[A-Za-z0-9_-]+$/.test(eventId) || !date || Number.isNaN(Date.parse(date))) return [];
+      return [{ league: league.key, sport: league.sport, eventId, name: str(g.name) ?? '', date }];
+    }),
+  );
 }
 
 function playersFromBody(body: unknown): PlayerSummary[] {
@@ -452,7 +469,8 @@ export function createApp({ dataDir, storage = createFileStorage(dataDir), corsO
     // Signed-in devices follow the account's watchlist; guests send theirs.
     const players = req.user ? [] : playersFromBody({ players: b.players ?? [] });
     const teams = teamsFromBody(b.teams);
-    await storage.push.upsert({ token, platform, env, userId: req.user?.id, prefs, players, teams, updatedAt: new Date().toISOString() });
+    const games = gamesFromBody(b.games);
+    await storage.push.upsert({ token, platform, env, userId: req.user?.id, prefs, players, teams, games, updatedAt: new Date().toISOString() });
     res.json({ ok: true });
   });
   app.post('/api/live-activity/register', guestLimiter, async (req, res) => {
@@ -482,7 +500,8 @@ export function createApp({ dataDir, storage = createFileStorage(dataDir), corsO
     for (const t of NOTIFICATION_TYPES) if (typeof rawPrefs[t.key] === 'boolean') prefs[t.key] = rawPrefs[t.key] as boolean;
     const players = req.user ? [] : playersFromBody({ players: b.players ?? [] });
     const teams = teamsFromBody(b.teams);
-    await storage.push.upsert({ token: webToken(sub.endpoint), platform: 'web', env: 'web', sub, userId: req.user?.id, prefs, players, teams, updatedAt: new Date().toISOString() });
+    const games = gamesFromBody(b.games);
+    await storage.push.upsert({ token: webToken(sub.endpoint), platform: 'web', env: 'web', sub, userId: req.user?.id, prefs, players, teams, games, updatedAt: new Date().toISOString() });
     res.json({ ok: true });
   });
   app.post('/api/webpush/unregister', guestLimiter, async (req, res) => {

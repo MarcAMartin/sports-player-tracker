@@ -87,7 +87,7 @@ export default function Settings() {
 
       <Section title="About">
         <T tone="muted" size="sm">
-          Player stats, game logs and schedules come from ESPN&apos;s public data feeds and refresh every few minutes. Betting lines are for information only.
+          Player stats, game logs and schedules come from public sports data feeds and refresh every few minutes. Betting lines are for information only.
         </T>
         <Row style={{ flexWrap: 'wrap' }}>
           <Button title="Privacy policy" size="sm" kind="ghost" onPress={() => WebBrowser.openBrowserAsync(`${SITE}/privacy`)} />

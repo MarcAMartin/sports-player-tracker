@@ -135,7 +135,7 @@ export function SettingsView() {
       <section className="card settings">
         <h2 className="section-title">About</h2>
         <p className="muted small">
-          Player stats, game logs and schedules come from ESPN&apos;s public data feeds and refresh every few minutes.
+          Player stats, game logs and schedules come from public sports data feeds and refresh every few minutes.
         </p>
       </section>
     </>

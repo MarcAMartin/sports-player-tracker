@@ -7,6 +7,7 @@ import type { ScoreboardGame, TodayGame } from "@player-radar/shared";
 import { newScores, scoringCounts, useAlertsEnabled, type ScoreCounts } from "@/lib/alerts";
 import { api } from "@/lib/api";
 import { useFollowedTeams } from "@/lib/followed-teams";
+import { useFollowedGames } from "@/lib/followed-games";
 import { useWebPush, webPushActive } from "@/lib/web-push";
 import { gameHref } from "@/lib/links";
 import { Avatar, TeamLogo } from "./Avatar";
@@ -107,11 +108,12 @@ export function ScoringAlerts() {
     };
   }, [enabled, entries.length, loadToday]);
 
-  // Followed teams (bell on the team page): one alert when each of their games starts.
+  // Followed teams (bell on the team page) and single games (bell on the match preview): one alert when each game starts.
   const teams = useFollowedTeams();
-  const teamKey = teams.map((t) => `${t.league}:${t.id}`).join(",");
+  const followedGames = useFollowedGames();
+  const teamKey = [...teams.map((t) => `${t.league}:${t.id}`), ...followedGames.map((g) => `g:${g.league}:${g.eventId}`)].join(",");
   useEffect(() => {
-    if (!enabled || !teams.length) return;
+    if (!enabled || (!teams.length && !followedGames.length)) return;
     // Last state seen per game; a game seen for the first time only counts if it just started.
     let states: Record<string, string> = {};
     try {
@@ -119,7 +121,7 @@ export function ScoringAlerts() {
     } catch {}
     let stopped = false;
     const check = async () => {
-      const leagues = [...new Set(teams.map((t) => t.league))];
+      const leagues = [...new Set([...teams.map((t) => t.league), ...followedGames.map((g) => g.league)])];
       let games: ScoreboardGame[];
       try {
         games = await api.scoreboard(ymd(), leagues);
@@ -130,7 +132,8 @@ export function ScoringAlerts() {
       const fresh: Toast[] = [];
       for (const g of games) {
         const mine = teams.filter((t) => t.league === g.league && g.competitors.some((c) => c.id === t.id));
-        if (!mine.length) continue;
+        const followed = followedGames.some((f) => f.league === g.league && f.eventId === g.eventId);
+        if (!mine.length && !followed) continue;
         const before = states[g.id];
         states[g.id] = g.state;
         const justStarted = g.state === "in" && (before ? before === "pre" : Date.now() - Date.parse(g.date) < 10 * 60_000);
@@ -138,12 +141,14 @@ export function ScoringAlerts() {
         const away = g.competitors.find((c) => c.homeAway === "away") ?? g.competitors[0];
         const home = g.competitors.find((c) => c.homeAway === "home") ?? g.competitors[1];
         const names = mine.map((t) => g.competitors.find((c) => c.id === t.id)?.abbreviation ?? t.abbreviation ?? t.name);
+        const matchup = `${away?.abbreviation} @ ${home?.abbreviation}`;
+        const on = g.broadcast ? ` on ${g.broadcast}` : "";
         fresh.push({
           id: `team:${g.id}`,
-          title: `${names.join(" & ")} game is on`,
-          body: `${away?.abbreviation} @ ${home?.abbreviation} just started${g.broadcast ? ` on ${g.broadcast}` : ""}`,
+          title: mine.length ? `${names.join(" & ")} game is on` : `${matchup} is on`,
+          body: mine.length ? `${matchup} just started${on}` : `The game you follow just started${on}`,
           href: gameHref({ sport: g.sport, league: g.league, eventId: g.eventId }),
-          logo: g.competitors.find((c) => c.id === mine[0].id)?.logo ?? mine[0].logo,
+          logo: mine.length ? (g.competitors.find((c) => c.id === mine[0].id)?.logo ?? mine[0].logo) : (home ?? away)?.logo,
         });
       }
       try {
@@ -159,7 +164,7 @@ export function ScoringAlerts() {
       stopped = true;
       clearInterval(id);
     };
-    // teamKey stands in for `teams` (a new array with the same teams doesn't restart the poll).
+    // teamKey stands in for `teams` and `followedGames` (new arrays with the same entries don't restart the poll).
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [enabled, teamKey]);
 

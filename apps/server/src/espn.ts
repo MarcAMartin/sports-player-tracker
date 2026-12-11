@@ -74,12 +74,18 @@ export async function getJson(url: string, timeoutMs = 10_000): Promise<Json> {
     });
   } catch (err) {
     console.error(`ESPN unreachable: ${url}`, (err as Error).cause ?? err);
-    throw new UpstreamError("Couldn't reach ESPN. Check the server's internet connection.", 502);
+    throw new UpstreamError("Couldn't load the latest sports data. Try again in a moment.", 502);
   }
   if (!res.ok) {
-    throw new UpstreamError(res.status === 404 ? 'Not found' : `ESPN request failed (${res.status})`, res.status === 404 ? 404 : 502);
+    throw new UpstreamError(res.status === 404 ? 'Not found' : `Sports data request failed (${res.status})`, res.status === 404 ? 404 : 502);
   }
-  return res.json();
+  // The timeout also covers reading the body: a slow or cut-off body is ESPN's fault, not a 500.
+  try {
+    return await res.json();
+  } catch (err) {
+    console.error(`ESPN body failed: ${url}`, (err as Error).name);
+    throw new UpstreamError("Couldn't load the latest sports data. Try again in a moment.", 502);
+  }
 }
 
 export function cached(url: string, ttlMs: number, timeoutMs?: number): Promise<Json> {

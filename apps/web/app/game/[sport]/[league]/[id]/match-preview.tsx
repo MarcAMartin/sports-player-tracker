@@ -10,6 +10,7 @@ import { api } from "@/lib/api";
 import { playerHref, teamHref } from "@/lib/links";
 import { TrendingList } from "@/components/TrendingList";
 import { Fold } from "@/components/GameFlow";
+import { GameBell } from "@/components/GameBell";
 
 /**
  * Full match preview for a game that hasn't started: win chances, the preview story, each
@@ -23,25 +24,24 @@ export function MatchPreview({ g }: { g: BoxScore }) {
   const colors = away && home ? matchupColors(away.team, home.team) : undefined;
   return (
     <div className="preview">
-      {(away && home && sides[0].pv?.winChance != null && sides[1].pv?.winChance != null) || p?.series || p?.broadcast ? (
-        <section className="card preview-odds">
-          {away && home && sides[0].pv?.winChance != null && sides[1].pv?.winChance != null && (
-            <WinChance away={away} home={home} a={sides[0].pv.winChance} h={sides[1].pv!.winChance!} />
+      <section className="card preview-odds">
+        <GameBell g={g} />
+        {away && home && sides[0].pv?.winChance != null && sides[1].pv?.winChance != null && (
+          <WinChance away={away} home={home} a={sides[0].pv.winChance} h={sides[1].pv!.winChance!} />
+        )}
+        <div className="preview-facts">
+          {p?.broadcast && (
+            <span>
+              <small>Watch</small> {p.broadcast}
+            </span>
           )}
-          <div className="preview-facts">
-            {p?.broadcast && (
-              <span>
-                <small>Watch</small> {p.broadcast}
-              </span>
-            )}
-            {p?.series && (
-              <span>
-                <small>Season series</small> {p.series}
-              </span>
-            )}
-          </div>
-        </section>
-      ) : null}
+          {p?.series && (
+            <span>
+              <small>Season series</small> {p.series}
+            </span>
+          )}
+        </div>
+      </section>
 
       {p?.headline && (
         <section className="card preview-story">
@@ -70,7 +70,7 @@ function WinChance({ away, home, a, h }: { away: BoxScoreTeam; home: BoxScoreTea
         <span>
           <b>{Math.round((a / total) * 100)}%</b> {away.team.abbreviation}
         </span>
-        <small className="muted">Win chance (ESPN)</small>
+        <small className="muted">Win chance</small>
         <span>
           {home.team.abbreviation} <b>{Math.round((h / total) * 100)}%</b>
         </span>

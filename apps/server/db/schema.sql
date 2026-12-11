@@ -65,6 +65,9 @@ CREATE TABLE IF NOT EXISTS push_devices (
   -- Teams followed with the bell on the team page (added Dec 2026; for an older database:
   -- ALTER TABLE push_devices ADD COLUMN teams JSON NULL AFTER players;)
   teams       JSON          NULL,
+  -- Single games followed with the bell on the match preview (added Dec 2026; for an older database:
+  -- ALTER TABLE push_devices ADD COLUMN games JSON NULL AFTER teams;)
+  games       JSON          NULL,
   -- A browser's Web Push subscription when platform = 'web' (added Dec 2026; for an older database:
   -- ALTER TABLE push_devices ADD COLUMN sub JSON NULL AFTER teams;)
   sub         JSON          NULL,

@@ -33,7 +33,7 @@ export default function SupportPage() {
       <h3>How often do stats update?</h3>
       <p>
         During live games, every 20 to 30 seconds; otherwise every couple of minutes, and whenever you come back to the
-        app. Stats come from ESPN&apos;s public feeds, so a play can take a moment to show up.
+        app. Stats come from public sports data feeds, so a play can take a moment to show up.
       </p>
 
       <h3>Which leagues are covered?</h3>

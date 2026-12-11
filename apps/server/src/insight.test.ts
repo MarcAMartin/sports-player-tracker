@@ -35,7 +35,7 @@ test('hot form plus fantasy adds reads as trending up', () => {
   assert.equal(i.label, 'Trending up');
   assert.match(i.text, /^Player is in year 2 with the Dallas Mavericks/);
   assert.match(i.text, /30\.0 PTS a game vs 20\.0 on the season, a clear uptick/);
-  assert.match(i.text, /adding Player: rostered in 80\.0% of ESPN leagues, up 4\.2/);
+  assert.match(i.text, /adding Player: rostered in 80\.0% of fantasy leagues, up 4\.2/);
 });
 
 test('a cold stretch and an injury read as cooling off', () => {

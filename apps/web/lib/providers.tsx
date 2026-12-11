@@ -56,7 +56,7 @@ function AuthGate({ children }: { children: ReactNode }) {
         <Nav />
         <div className="shell-main">
           <main className="container">{children}</main>
-          <footer className="footer">Data: ESPN public APIs</footer>
+          <footer className="footer">Data: public sports data feeds</footer>
         </div>
       </div>
       <WatchlistSync />

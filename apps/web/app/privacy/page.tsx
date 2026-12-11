@@ -77,9 +77,9 @@ export default function PrivacyPage() {
         <li><strong>Push delivery</strong>: alerts go through Apple Push Notification service, which receives the push token and the alert text.</li>
         <li><strong>Hosting</strong>: the website is served by Vercel and our API runs behind Cloudflare, which pass requests through to us.</li>
         <li>
-          <strong>Sports data</strong>: scores, stats, schedules and odds come from ESPN&apos;s public data feeds. Our
-          server fetches them; your personal information is not sent to ESPN. Player photos and team logos load from
-          ESPN&apos;s image servers.
+          <strong>Sports data</strong>: scores, stats, schedules and odds come from third-party public sports data feeds. Our
+          server fetches them; your personal information is not sent to them. Player photos and team logos load from
+          the data provider&apos;s image servers.
         </li>
       </ul>
       <p>We don&apos;t sell or rent your personal information, and we don&apos;t share it with anyone else, except if the law requires it.</p>

@@ -23,6 +23,7 @@ import { AdCard } from '@/components/ad-card';
 import { Avatar, TeamLogo } from '@/components/avatar';
 import { BetLine } from '@/components/bet-line';
 import { FollowButton } from '@/components/follow-button';
+import { GameBell } from '@/components/game-bell';
 import { FantasyLine } from '@/components/fantasy-line';
 import { CourtChart } from '@/components/court';
 import { Collapsible, FieldSituation, PlayByPlay, ScoringPlays } from '@/components/game-flow';
@@ -535,39 +536,38 @@ function MatchPreview({ g }: { g: BoxScore }) {
   const h = sides[1]?.pv?.winChance;
   return (
     <>
-      {(away && home && a != null && h != null) || p?.series || p?.broadcast ? (
-        <View style={s.card}>
-          {away && home && a != null && h != null && (
-            <View style={{ gap: 6 }}>
-              <Row style={{ justifyContent: 'space-between' }}>
-                <T size="sm">
-                  <T bold>{Math.round((a / (a + h || 100)) * 100)}%</T> {away.team.abbreviation}
-                </T>
-                <T size="xs" tone="dim">
-                  Win chance (ESPN)
-                </T>
-                <T size="sm">
-                  {home.team.abbreviation} <T bold>{Math.round((h / (a + h || 100)) * 100)}%</T>
-                </T>
-              </Row>
-              <View style={{ flexDirection: 'row', height: 8, borderRadius: 4, overflow: 'hidden', backgroundColor: c.sunken }}>
-                <View style={{ flex: a || 1, backgroundColor: matchupColors(away.team, home.team).away }} />
-                <View style={{ flex: h || 1, backgroundColor: matchupColors(away.team, home.team).home }} />
-              </View>
+      <View style={s.card}>
+        <GameBell g={g} />
+        {away && home && a != null && h != null && (
+          <View style={{ gap: 6 }}>
+            <Row style={{ justifyContent: 'space-between' }}>
+              <T size="sm">
+                <T bold>{Math.round((a / (a + h || 100)) * 100)}%</T> {away.team.abbreviation}
+              </T>
+              <T size="xs" tone="dim">
+                Win chance
+              </T>
+              <T size="sm">
+                {home.team.abbreviation} <T bold>{Math.round((h / (a + h || 100)) * 100)}%</T>
+              </T>
+            </Row>
+            <View style={{ flexDirection: 'row', height: 8, borderRadius: 4, overflow: 'hidden', backgroundColor: c.sunken }}>
+              <View style={{ flex: a || 1, backgroundColor: matchupColors(away.team, home.team).away }} />
+              <View style={{ flex: h || 1, backgroundColor: matchupColors(away.team, home.team).home }} />
             </View>
-          )}
-          {p?.broadcast ? (
-            <T size="sm" tone="muted">
-              Watch: <T size="sm">{p.broadcast}</T>
-            </T>
-          ) : null}
-          {p?.series ? (
-            <T size="sm" tone="muted">
-              Season series: <T size="sm">{p.series}</T>
-            </T>
-          ) : null}
-        </View>
-      ) : null}
+          </View>
+        )}
+        {p?.broadcast ? (
+          <T size="sm" tone="muted">
+            Watch: <T size="sm">{p.broadcast}</T>
+          </T>
+        ) : null}
+        {p?.series ? (
+          <T size="sm" tone="muted">
+            Season series: <T size="sm">{p.series}</T>
+          </T>
+        ) : null}
+      </View>
       {p?.headline ? (
         <View style={s.card}>
           <T bold size="lg">

@@ -3,9 +3,10 @@ import { IosAuthorizationStatus } from 'expo-notifications';
 import { router } from 'expo-router';
 import { useEffect, useRef, useSyncExternalStore } from 'react';
 import { AppState, Platform } from 'react-native';
-import { DEFAULT_NOTIFICATION_PREFS, NOTIFICATION_TYPES, type NotificationPrefs, type NotificationType, type PlayerSummary } from '@player-radar/shared';
+import { DEFAULT_NOTIFICATION_PREFS, NOTIFICATION_TYPES, activeFollowedGames, parseFollowedGames, type NotificationPrefs, type NotificationType, type PlayerSummary } from '@player-radar/shared';
 import { api } from './api';
 import { FOLLOWED_TEAMS_KEY, parseFollowedTeams } from './followed-teams';
+import { FOLLOWED_GAMES_KEY } from './followed-games';
 import { usePref } from './prefs';
 import { kv } from './storage';
 
@@ -116,6 +117,8 @@ export function usePushRegistration({ signedIn, guestPlayers }: { signedIn: bool
   const prefsKey = JSON.stringify(prefs);
   // Teams followed with the bell on their team page (alert when each game starts).
   const teamsRaw = usePref(FOLLOWED_TEAMS_KEY, '');
+  // Single games followed with the bell on their match preview.
+  const gamesRaw = usePref(FOLLOWED_GAMES_KEY, '');
   useEffect(() => {
     if (Platform.OS !== 'ios' || permission !== 'granted') return;
     let cancelled = false;
@@ -131,6 +134,7 @@ export function usePushRegistration({ signedIn, guestPlayers }: { signedIn: bool
         prefs: JSON.parse(prefsKey) as NotificationPrefs,
         players: signedIn ? [] : guestPlayers,
         teams: parseFollowedTeams(teamsRaw),
+        games: activeFollowedGames(parseFollowedGames(gamesRaw)),
       });
     })().catch((e) => console.warn('Push registration failed:', (e as Error).message));
     return () => {
@@ -138,7 +142,7 @@ export function usePushRegistration({ signedIn, guestPlayers }: { signedIn: bool
     };
     // guestPlayers is captured through `players` so a new array with the same players doesn't re-register.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [permission, signedIn, players, prefsKey, teamsRaw]);
+  }, [permission, signedIn, players, prefsKey, teamsRaw, gamesRaw]);
 
   // Open the game when an alert is tapped (also when it launched the app).
   const last = Notifications.useLastNotificationResponse();

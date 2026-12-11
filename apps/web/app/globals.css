@@ -1181,6 +1181,10 @@ body { -webkit-tap-highlight-color: transparent; }
 .team-bell.on { border-color: var(--accent); color: var(--accent); background: var(--accent-soft, transparent); }
 .team-bell-note { text-align: right; margin: 0; }
 @media (max-width: 720px) { .team-bell { padding: 7px 11px; font-size: 0.85rem; } .team-bell-wrap { max-width: 160px; } }
+.game-bell { display: flex; flex-direction: column; gap: 6px; }
+.game-bell-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.game-bell .team-bell-note { text-align: left; }
+.preview-facts:empty { display: none; }
 .team-head h1 { margin: 0 0 2px; font-size: 1.6rem; }
 .team-head p { margin: 0; }
 .team-facts { display: flex; justify-content: space-around; text-align: center; }

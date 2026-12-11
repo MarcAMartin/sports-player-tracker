@@ -1,5 +1,5 @@
 import path from 'node:path';
-import type { FollowedTeam, NotificationPrefs, PlayerSummary, User, WatchlistEntry } from '@player-radar/shared';
+import type { FollowedGame, FollowedTeam, NotificationPrefs, PlayerSummary, User, WatchlistEntry } from '@player-radar/shared';
 import { JsonFile } from './store';
 import { Watchlists } from './watchlist';
 import type { WebSubscription } from './webpush';
@@ -58,6 +58,8 @@ export interface PushDevice {
   players: PlayerSummary[];
   /** Teams followed on this device: an alert when each of their games starts. */
   teams?: FollowedTeam[];
+  /** Single games followed on this device: an alert when each starts. */
+  games?: FollowedGame[];
   updatedAt: string;
 }
 

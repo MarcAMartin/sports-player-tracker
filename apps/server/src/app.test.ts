@@ -257,3 +257,28 @@ test('toInjury maps ESPN statuses to red/yellow and ignores healthy players', as
   assert.equal(toInjury({ injuries: [{ status: 'Injured Reserve' }] })?.severity, 'out');
   assert.equal(toInjury({ injuries: [{ status: 'Doubtful' }] })?.severity, 'out');
 });
+
+test('push registration keeps followed games (valid, recent ones only)', async () => {
+  const token = 'a'.repeat(64);
+  const soon = new Date(Date.now() + 3600_000).toISOString();
+  const old = new Date(Date.now() - 3 * 24 * 3600_000).toISOString();
+  const res = await post('/api/push/register', {
+    token,
+    platform: 'ios',
+    env: 'sandbox',
+    prefs: {},
+    players: [],
+    games: [
+      { league: 'nba', sport: 'basketball', eventId: '401909456', name: 'SA @ BOS', date: soon },
+      { league: 'nba', sport: 'basketball', eventId: '1', name: 'old', date: old },
+      { league: 'nope', sport: 'x', eventId: '2', name: 'bad league', date: soon },
+      { league: 'nba', sport: 'basketball', eventId: '../x', name: 'bad id', date: soon },
+    ],
+  });
+  assert.equal(res.status, 200);
+  const { readFile } = await import('node:fs/promises');
+  const devices = JSON.parse(await readFile(path.join(dir, 'push-devices.json'), 'utf8'));
+  const d = devices.find((x: { token: string }) => x.token === token);
+  assert.deepEqual(d.games, [{ league: 'nba', sport: 'basketball', eventId: '401909456', name: 'SA @ BOS', date: soon }]);
+  assert.equal((await post('/api/push/register', { token, prefs: {}, players: [], games: 'x' })).status, 400);
+});

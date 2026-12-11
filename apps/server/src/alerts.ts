@@ -7,6 +7,8 @@ import {
   sortLiveRows,
   toLiveRow,
   type LiveRow,
+  activeFollowedGames,
+  type FollowedGame,
   type FollowedTeam,
   type NotificationType,
   type PlayerSummary,
@@ -185,6 +187,21 @@ export function teamStartAlert(prev: GameSnap | undefined, cur: GameSnap, teams:
   };
 }
 
+/**
+ * A single followed game just started (bell on the match preview). Same timing as teamStartAlert and the
+ * same key, so a device that follows both the game and one of its teams gets one alert.
+ */
+export function gameFollowAlert(prev: GameSnap | undefined, cur: GameSnap, now = Date.now()): Alert | undefined {
+  if (cur.state !== 'in') return undefined;
+  if (prev ? prev.state !== 'pre' : now - Date.parse(cur.date) > 10 * 60_000) return undefined;
+  return {
+    key: 'teamstart',
+    type: 'gameStart',
+    title: `${matchup(cur)} is on`,
+    body: `The game you follow just started${cur.broadcast ? ` on ${cur.broadcast}` : ''}`,
+  };
+}
+
 // ---------------------------------------------------------------- injuries
 
 /**
@@ -345,6 +362,7 @@ interface Watcher {
   device: PushDevice;
   players: PlayerSummary[];
   teams: FollowedTeam[];
+  games: FollowedGame[];
 }
 
 export interface AlertWorker {
@@ -432,17 +450,27 @@ export function startAlertWorker({
           device,
           players: device.userId ? await storage.watchlists.list(device.userId).catch(() => []) : device.players,
           teams: device.teams ?? [],
+          games: activeFollowedGames(device.games ?? []),
         })),
       );
 
       // league → teamId → (players, watchers)
       const byLeague = new Map<
         string,
-        { sport: string; teams: Map<string, { players: Map<string, PlayerSummary>; watchers: Map<Watcher, PlayerSummary[]>; fans: Map<Watcher, FollowedTeam> }> }
+        {
+          sport: string;
+          teams: Map<string, { players: Map<string, PlayerSummary>; watchers: Map<Watcher, PlayerSummary[]>; fans: Map<Watcher, FollowedTeam> }>;
+          /** eventId → watchers following that one game (bell on the match preview). */
+          games: Map<string, Set<Watcher>>;
+        }
       >();
-      const teamSlot = (sport: string, league: string, teamId: string) => {
-        const L = byLeague.get(league) ?? { sport, teams: new Map() };
+      const leagueSlot = (sport: string, league: string) => {
+        const L = byLeague.get(league) ?? { sport, teams: new Map(), games: new Map() };
         byLeague.set(league, L);
+        return L;
+      };
+      const teamSlot = (sport: string, league: string, teamId: string) => {
+        const L = leagueSlot(sport, league);
         const T = L.teams.get(teamId) ?? { players: new Map(), watchers: new Map(), fans: new Map() };
         L.teams.set(teamId, T);
         return T;
@@ -456,6 +484,10 @@ export function startAlertWorker({
           T.watchers.set(w, [...(T.watchers.get(w) ?? []), p]);
         }
         for (const t of w.teams) teamSlot(t.sport, t.league, t.id).fans.set(w, t);
+        for (const g of w.games) {
+          const G = leagueSlot(g.sport, g.league).games;
+          G.set(g.eventId, (G.get(g.eventId) ?? new Set()).add(w));
+        }
       }
 
       const now = Date.now();
@@ -471,7 +503,8 @@ export function startAlertWorker({
         for (const ev of events.values()) {
           const cur = toSnap(L.sport, league, ev);
           const inGame = cur.teams.map((t) => L.teams.get(t.id)).filter((t): t is NonNullable<typeof t> => !!t);
-          if (!inGame.length) continue;
+          const gameFans = L.games.get(cur.eventId);
+          if (!inGame.length && !gameFans) continue;
           const prev = games.get(cur.key)?.snap;
           games.set(cur.key, { snap: cur, seen: now });
           if (prev?.state === 'in' && cur.state === 'post') endedAt.set(cur.key, now);
@@ -510,6 +543,11 @@ export function startAlertWorker({
           for (const t of inGame) for (const [w, ft] of t.fans) fans.set(w, [...(fans.get(w) ?? []), ft]);
           for (const [w, fts] of fans) {
             const a = teamStartAlert(prev, cur, fts, now);
+            if (a) await deliver(w, cur, a);
+          }
+          // Followed single games (bell on the match preview): one alert when it starts.
+          for (const w of gameFans ?? []) {
+            const a = gameFollowAlert(prev, cur, now);
             if (a) await deliver(w, cur, a);
           }
 

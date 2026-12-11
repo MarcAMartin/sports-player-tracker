@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { PlayerSummary } from '@player-radar/shared';
-import { gameAlerts, isLate, teamStartAlert, playerAlerts, statMap, toSnap, type GameSnap } from './alerts';
+import { gameAlerts, isLate, teamStartAlert, gameFollowAlert, playerAlerts, statMap, toSnap, type GameSnap } from './alerts';
 
 const arch: PlayerSummary = { id: '4870906', sport: 'football', league: 'college-football', name: 'Arch Manning' };
 
@@ -139,4 +139,19 @@ test('a followed team gets one alert when its game starts', () => {
   // First look after a restart: only right after the start.
   assert.ok(teamStartAlert(undefined, on, [uga], start + 5 * 60_000));
   assert.equal(teamStartAlert(undefined, on, [uga], start + 30 * 60_000), undefined);
+});
+
+test('a followed game gets one alert when it starts, sharing the team alert key', () => {
+  const start = Date.parse('2026-12-05T21:00Z');
+  const pre = snap({ state: 'pre', period: 0 });
+  const on = snap({ state: 'in', period: 1, clock: 900, home: 0, away: 0 });
+  const a = gameFollowAlert(pre, on, start + 60_000);
+  assert.equal(a?.key, 'teamstart');
+  assert.equal(a?.type, 'gameStart');
+  assert.equal(a?.title, 'TEX @ UGA is on');
+  assert.match(a!.body, /just started on ABC/);
+  assert.equal(gameFollowAlert(on, on, start + 120_000), undefined);
+  assert.equal(gameFollowAlert(pre, pre, start), undefined);
+  assert.ok(gameFollowAlert(undefined, on, start + 5 * 60_000));
+  assert.equal(gameFollowAlert(undefined, on, start + 30 * 60_000), undefined);
 });

@@ -1,8 +1,9 @@
+import type { FollowedGame } from './followed-games';
 import type { PlayerSummary } from './types';
 
 /** The kinds of push alerts StatLine sends. Each one can be switched off in Settings. */
 export const NOTIFICATION_TYPES = [
-  { key: 'gameStart', label: 'Game about to start', description: '15 minutes before a game with one of your players, and when a team you follow starts a game' },
+  { key: 'gameStart', label: 'Game about to start', description: '15 minutes before a game with one of your players, and when a team or game you follow starts' },
   { key: 'playerScore', label: 'Your player scores', description: 'Touchdowns, goals and home runs by players you track' },
   { key: 'milestone', label: 'Big stat lines', description: '30-point games, 100-yard days, double-doubles, hat tricks…' },
   { key: 'bigPlay', label: 'Huge plays', description: 'Long plays and late go-ahead or tying scores' },
@@ -45,6 +46,8 @@ export interface PushRegistration {
   players: PlayerSummary[];
   /** Teams followed on this device (bell on the team page). */
   teams?: FollowedTeam[];
+  /** Single games followed on this device (bell on the match preview). */
+  games?: FollowedGame[];
 }
 
 /** What the website sends to get alerts through Web Push while no StatLine tab is open. */
@@ -55,6 +58,7 @@ export interface WebPushRegistration {
   /** The tracked players (guests). Signed-in browsers use the account's watchlist instead. */
   players: PlayerSummary[];
   teams?: FollowedTeam[];
+  games?: FollowedGame[];
 }
 
 /** The data payload on every StatLine push, used to open the right screen on tap. */

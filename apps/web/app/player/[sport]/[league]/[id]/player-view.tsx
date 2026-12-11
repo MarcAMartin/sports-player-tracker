@@ -65,7 +65,7 @@ export function PlayerView() {
             <FollowButton player={p} />
             {p.espnUrl && (
               <a className="btn ghost" href={p.espnUrl} target="_blank" rel="noreferrer">
-                {p.espnUrl.includes("milb.com") ? "MiLB" : "ESPN"} profile ↗
+                {p.espnUrl.includes("milb.com") ? "MiLB profile" : "Full profile"} ↗
               </a>
             )}
           </div>

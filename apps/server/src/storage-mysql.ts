@@ -43,6 +43,7 @@ interface PushRow extends RowDataPacket {
   prefs: unknown;
   players: unknown;
   teams: unknown;
+  games: unknown;
   sub: unknown;
   updated_at: Date;
 }
@@ -225,11 +226,11 @@ export function createMysqlStorage(databaseUrl: string): Storage & { check(): Pr
   const push: PushStore = {
     async upsert(d) {
       await pool.execute(
-        `INSERT INTO push_devices (token, platform, env, user_id, prefs, players, teams, sub, created_at, updated_at)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        `INSERT INTO push_devices (token, platform, env, user_id, prefs, players, teams, games, sub, created_at, updated_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
          ON DUPLICATE KEY UPDATE platform = VALUES(platform), env = VALUES(env), user_id = VALUES(user_id),
-           prefs = VALUES(prefs), players = VALUES(players), teams = VALUES(teams), sub = VALUES(sub), updated_at = VALUES(updated_at)`,
-        [d.token, d.platform, d.env, d.userId ?? null, JSON.stringify(d.prefs), JSON.stringify(d.players), JSON.stringify(d.teams ?? []), d.sub ? JSON.stringify(d.sub) : null, new Date(), new Date(d.updatedAt)],
+           prefs = VALUES(prefs), players = VALUES(players), teams = VALUES(teams), games = VALUES(games), sub = VALUES(sub), updated_at = VALUES(updated_at)`,
+        [d.token, d.platform, d.env, d.userId ?? null, JSON.stringify(d.prefs), JSON.stringify(d.players), JSON.stringify(d.teams ?? []), JSON.stringify(d.games ?? []), d.sub ? JSON.stringify(d.sub) : null, new Date(), new Date(d.updatedAt)],
       );
     },
     async remove(token) {
@@ -246,6 +247,7 @@ export function createMysqlStorage(databaseUrl: string): Storage & { check(): Pr
           prefs: json(r.prefs, {} as PushDevice['prefs']),
           players: json(r.players, []),
           teams: json(r.teams, []),
+          games: json(r.games, []),
           sub: json<WebSubscription | undefined>(r.sub, undefined),
           updatedAt: r.updated_at.toISOString(),
         }),

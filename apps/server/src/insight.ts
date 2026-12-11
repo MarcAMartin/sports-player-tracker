@@ -144,10 +144,10 @@ export function buildInsight(input: InsightInput): PlayerInsight {
   const d7 = input.fantasy?.last7Days;
   if (own != null && d7 != null && Math.abs(d7) >= 1) {
     score += d7 > 0 ? 1 : -1;
-    sentences.push(`Fantasy managers are ${d7 > 0 ? 'adding' : 'dropping'} ${last}: rostered in ${own.toFixed(1)}% of ESPN leagues, ${d7 > 0 ? 'up' : 'down'} ${Math.abs(d7).toFixed(1)} this week.`);
+    sentences.push(`Fantasy managers are ${d7 > 0 ? 'adding' : 'dropping'} ${last}: rostered in ${own.toFixed(1)}% of fantasy leagues, ${d7 > 0 ? 'up' : 'down'} ${Math.abs(d7).toFixed(1)} this week.`);
   }
   const { headline, weekCount } = pickHeadline(input.news, last, now);
-  if (headline) sentences.push(weekCount >= 3 ? `A busy news week (${weekCount} ESPN stories), led by "${headline}".` : `In the news: "${headline}".`);
+  if (headline) sentences.push(weekCount >= 3 ? `A busy news week (${weekCount} stories), led by "${headline}".` : `In the news: "${headline}".`);
 
   // 4. Injury.
   if (p.injury) {

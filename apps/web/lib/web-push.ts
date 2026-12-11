@@ -2,9 +2,11 @@
 
 import { useEffect, useSyncExternalStore } from "react";
 import { useAuth, useWatchlist } from "@player-radar/shared/react";
+import { activeFollowedGames } from "@player-radar/shared";
 import { api } from "./api";
 import { ALERTS_EVENT, useAlertsEnabled } from "./alerts";
 import { useFollowedTeams } from "./followed-teams";
+import { useFollowedGames } from "./followed-games";
 
 let active = false;
 
@@ -50,7 +52,7 @@ const sameKey = (a: ArrayBuffer | null | undefined, b: Uint8Array) => {
 
 /**
  * Website push: while alerts are on and notifications are allowed, subscribes this browser and
- * registers it with the server (with a guest's tracked players and the followed teams), again
+ * registers it with the server (with a guest's tracked players and the followed teams and games), again
  * whenever those change. Turning alerts off unsubscribes. Browsers without Web Push (iOS Safari
  * outside a home-screen app) keep the alerts that show while a tab is open.
  */
@@ -60,9 +62,11 @@ export function useWebPush() {
   const { status } = useAuth();
   const { entries } = useWatchlist();
   const teams = useFollowedTeams();
+  const games = useFollowedGames();
   const signedIn = status === "signedIn";
   const playersKey = signedIn ? "" : JSON.stringify(entries.map((p) => [p.league, p.id]));
   const teamsKey = teams.map((t) => `${t.league}:${t.id}`).join(",");
+  const gamesKey = games.map((g) => `${g.league}:${g.eventId}`).join(",");
 
   useEffect(() => {
     if (!webPushSupported()) return;
@@ -97,7 +101,7 @@ export function useWebPush() {
       }
       if (cancelled) return;
       const json = sub.toJSON() as { endpoint: string; keys: { p256dh: string; auth: string } };
-      await api.registerWebPush({ subscription: json, players: signedIn ? [] : entries, teams });
+      await api.registerWebPush({ subscription: json, players: signedIn ? [] : entries, teams, games: activeFollowedGames(games) });
       active = true;
     })().catch((e) => {
       active = false;
@@ -106,7 +110,7 @@ export function useWebPush() {
     return () => {
       cancelled = true;
     };
-    // entries/teams are captured through playersKey/teamsKey so equal lists don't re-register.
+    // entries/teams/games are captured through playersKey/teamsKey/gamesKey so equal lists don't re-register.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [enabled, permission, signedIn, playersKey, teamsKey]);
+  }, [enabled, permission, signedIn, playersKey, teamsKey, gamesKey]);
 }
