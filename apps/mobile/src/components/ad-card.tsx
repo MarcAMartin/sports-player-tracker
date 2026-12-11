@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react';
 import { Image, Platform, Text, View } from 'react-native';
-import { getTrackingPermissionsAsync, requestTrackingPermissionsAsync } from 'expo-tracking-transparency';
 import mobileAds, { MaxAdContentRating, NativeAd, NativeAdView, NativeAsset, NativeAssetType, TestIds } from 'react-native-google-mobile-ads';
 import { Row, s, T } from '@/components/ui';
 import { c } from '@/lib/theme';
+import { askTracking } from '@/lib/tracking';
 
 /**
  * The AdMob "Game page native" unit (Apps > StatLine > Ad units). Dev builds use Google's test unit so we never
@@ -15,15 +15,11 @@ const unitId = __DEV__ ? TestIds.NATIVE : GAME_NATIVE_ID;
 /** Sports words sent with every request so the auction leans to sports advertisers (other categories are blocked in the AdMob console). */
 const KEYWORDS = ['sports', 'nfl', 'nba', 'mlb', 'nhl', 'football', 'basketball', 'baseball', 'hockey', 'soccer', 'fantasy sports', 'sportswear', 'tickets'];
 
-/** Asks for tracking once (Apple requires it before personalised ads), then starts the SDK. Shared by every ad. */
+/** Waits for the launch-time tracking prompt (Apple requires it before personalised ads), then starts the SDK. Shared by every ad. */
 let ready: Promise<boolean> | null = null;
 function start(): Promise<boolean> {
   ready ??= (async () => {
-    let granted = false;
-    try {
-      const current = await getTrackingPermissionsAsync();
-      granted = current.granted || (current.canAskAgain && (await requestTrackingPermissionsAsync()).granted);
-    } catch {}
+    const granted = await askTracking();
     await mobileAds().setRequestConfiguration({ maxAdContentRating: MaxAdContentRating.G, tagForChildDirectedTreatment: false });
     await mobileAds().initialize();
     return granted;

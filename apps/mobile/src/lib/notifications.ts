@@ -9,6 +9,7 @@ import { FOLLOWED_TEAMS_KEY, parseFollowedTeams } from './followed-teams';
 import { FOLLOWED_GAMES_KEY } from './followed-games';
 import { usePref } from './prefs';
 import { kv } from './storage';
+import { askTracking } from './tracking';
 
 const PREFS_KEY = 'statline.notify.prefs';
 const TOKEN_KEY = 'statline.notify.token';
@@ -110,7 +111,11 @@ export function usePushRegistration({ signedIn, guestPlayers }: { signedIn: bool
   useEffect(() => {
     if (Platform.OS === 'web' || permission !== 'undetermined' || asked.current) return;
     asked.current = true;
-    void askPermission().then(setPermission).catch(() => {});
+    // After the tracking prompt: iOS shows one system prompt at a time and drops the other.
+    void askTracking()
+      .then(askPermission)
+      .then(setPermission)
+      .catch(() => {});
   }, [permission, setPermission]);
 
   const players = signedIn ? '' : JSON.stringify(guestPlayers.map((p) => [p.league, p.id]));

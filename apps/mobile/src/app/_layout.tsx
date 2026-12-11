@@ -11,6 +11,7 @@ import { api, guestWatchlist, session, sessionStorage } from '@/lib/api';
 import { useLiveSurfaces } from '@/lib/live';
 import { unregisterPush, usePushRegistration } from '@/lib/notifications';
 import { usePref } from '@/lib/prefs';
+import { askTracking } from '@/lib/tracking';
 import { APPEARANCE_KEY, APPEARANCES, applyScheme, c, storedAppearance, type AppearancePref } from '@/lib/theme';
 
 void SplashScreen.preventAutoHideAsync().catch(() => {});
@@ -62,7 +63,10 @@ function Gate({ scheme }: { scheme: 'dark' | 'light' }) {
   'use no memo';
   const { status, user } = useAuth();
   useEffect(() => {
-    if (status !== 'loading') void SplashScreen.hideAsync().catch(() => {});
+    if (status === 'loading') return;
+    void SplashScreen.hideAsync().catch(() => {});
+    // The tracking prompt, first thing on a fresh install (before the ad SDK or notifications ask).
+    void askTracking();
     // Back at the login screen: this phone shouldn't keep getting the last account's alerts.
     if (status === 'signedOut') void unregisterPush();
   }, [status]);
