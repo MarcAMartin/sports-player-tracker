@@ -496,6 +496,7 @@ body { -webkit-tap-highlight-color: transparent; }
 .sb-status { display: inline-flex; align-items: center; gap: 6px; font-weight: 700; white-space: nowrap; }
 .sb-status.in { color: var(--loss); }
 .sb-foot { margin: 0; text-align: center; }
+.sb-watch { margin: 0; text-align: center; font-weight: 600; }
 .linescore { max-width: 640px; margin: 0 auto; }
 .linescore td b { color: var(--text); }
 .seg { display: flex; gap: 6px; padding: 4px; border-radius: 999px; background: var(--surface-raised); margin-bottom: 14px; }

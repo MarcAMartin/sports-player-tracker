@@ -331,6 +331,12 @@ function Scoreboard({ g }: { g: BoxScore }) {
           .filter(Boolean)
           .join(" · ")}
       </p>
+      {/* Before the game the preview card says where to watch; once it's on, it's here. */}
+      {g.state === "in" && g.broadcast && (
+        <p className="small sb-watch">
+          <span className="muted">Watch:</span> {g.broadcast}
+        </p>
+      )}
     </section>
   );
 }

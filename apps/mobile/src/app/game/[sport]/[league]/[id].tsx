@@ -330,6 +330,15 @@ function Scoreboard({ g }: { g: BoxScore }) {
           {[g.state !== 'pre' ? formatGameDate(g.date) : null, g.venue].filter(Boolean).join(' · ')}
         </T>
       ) : null}
+      {/* Before the game the preview card says where to watch; once it's on, it's here. */}
+      {g.state === 'in' && g.broadcast ? (
+        <T size="sm" style={{ textAlign: 'center' }}>
+          <T size="sm" tone="muted">
+            Watch:{' '}
+          </T>
+          {g.broadcast}
+        </T>
+      ) : null}
     </View>
   );
 }

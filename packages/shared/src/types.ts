@@ -448,6 +448,8 @@ export interface BoxScore {
   statusText: string;
   date: string;
   venue?: string;
+  /** Where to watch, e.g. "ESPN, NBA League Pass". */
+  broadcast?: string;
   /** Away team first, then home. */
   teams: BoxScoreTeam[];
   odds?: GameOdds;

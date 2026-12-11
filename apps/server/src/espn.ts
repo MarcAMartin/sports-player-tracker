@@ -1013,6 +1013,7 @@ export function toBoxScore(summary: Json, sport: string, league: string, eventId
     statusText: st.shortDetail ?? st.detail ?? st.description ?? '',
     date: comp.date ?? summary?.header?.date ?? '',
     venue: summary?.gameInfo?.venue?.fullName,
+    broadcast: broadcasts(summary),
     teams,
     odds: toOdds(summary?.pickcenter?.[0], comp.competitors),
     url: summary?.header?.links?.[0]?.href,
@@ -1184,6 +1185,16 @@ export function toSituation(summary: Json): FootballSituation | undefined {
   };
 }
 
+/** Where to watch, from a game summary: "ESPN, NBA League Pass" (networks once each). */
+function broadcasts(summary: Json): string | undefined {
+  const header: Json[] = summary?.header?.competitions?.[0]?.broadcasts ?? [];
+  const names = [
+    ...header.flatMap((b: Json) => b.media?.shortName ?? b.names ?? []),
+    ...(summary?.broadcasts ?? []).map((b: Json) => b.media?.shortName ?? b.station),
+  ].filter((n): n is string => typeof n === 'string' && !!n);
+  return [...new Set(names)].join(', ') || undefined;
+}
+
 /** Match preview from a pre-game summary: leaders, injuries, form, win chances, series, headline. */
 function toPreview(summary: Json, sport: string, league: string, teams: BoxScoreTeam[]): GamePreview {
   const comp = summary?.header?.competitions?.[0] ?? {};
@@ -1207,7 +1218,7 @@ function toPreview(summary: Json, sport: string, league: string, teams: BoxScore
     headline: summary?.article?.headline,
     description: summary?.article?.description,
     series: summary?.seasonseries?.[0]?.summary,
-    broadcast: [...new Set<string>((summary?.broadcasts ?? []).map((b: Json) => b.media?.shortName ?? b.station).filter(Boolean))].join(', ') || undefined,
+    broadcast: broadcasts(summary),
     teams: teams.map((t) => {
       const id = t.team.id;
       const c = (comp.competitors ?? []).find((x: Json) => String(x.team?.id ?? x.id) === id);
