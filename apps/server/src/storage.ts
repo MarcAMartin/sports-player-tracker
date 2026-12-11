@@ -2,6 +2,7 @@ import path from 'node:path';
 import type { FollowedTeam, NotificationPrefs, PlayerSummary, User, WatchlistEntry } from '@player-radar/shared';
 import { JsonFile } from './store';
 import { Watchlists } from './watchlist';
+import type { WebSubscription } from './webpush';
 
 export interface StoredUser extends User {
   passwordHash: string;
@@ -42,11 +43,14 @@ export interface WatchlistStore {
   all(): Promise<WatchlistEntry[]>;
 }
 
-/** A phone registered for push alerts. */
+/** A phone (or browser) registered for push alerts. */
 export interface PushDevice {
+  /** APNs/FCM token, or webToken(endpoint) for a browser. */
   token: string;
-  platform: 'ios' | 'android';
-  env: 'sandbox' | 'production';
+  platform: 'ios' | 'android' | 'web';
+  env: 'sandbox' | 'production' | 'web';
+  /** A browser's push subscription (platform 'web'). */
+  sub?: WebSubscription;
   /** Set when the device is signed in: alerts follow the account's watchlist. */
   userId?: string;
   prefs: NotificationPrefs;

@@ -7,6 +7,7 @@ import type { ScoreboardGame, TodayGame } from "@player-radar/shared";
 import { newScores, scoringCounts, useAlertsEnabled, type ScoreCounts } from "@/lib/alerts";
 import { api } from "@/lib/api";
 import { useFollowedTeams } from "@/lib/followed-teams";
+import { useWebPush, webPushActive } from "@/lib/web-push";
 import { gameHref } from "@/lib/links";
 import { Avatar, TeamLogo } from "./Avatar";
 
@@ -46,6 +47,8 @@ function scoreLine(g: TodayGame) {
  */
 export function ScoringAlerts() {
   const enabled = useAlertsEnabled();
+  // Website push: the server sends alerts to this browser even with StatLine closed.
+  useWebPush();
   const { entries, loadToday } = useWatchlist();
   const [toasts, setToasts] = useState<Toast[]>([]);
   // Last counts per game; a game seen for the first time only sets the baseline.
@@ -189,6 +192,8 @@ export function ScoringAlerts() {
 
 async function notify(t: Toast) {
   if (!("Notification" in window) || Notification.permission !== "granted") return;
+  // Subscribed to website push: the server's push shows the system notification instead.
+  if (webPushActive()) return;
   const options: NotificationOptions = { body: t.body, icon: "/icon-192.png", badge: "/icon-192.png", tag: t.id, data: { url: t.href } };
   try {
     // Phones only show notifications through a service worker.

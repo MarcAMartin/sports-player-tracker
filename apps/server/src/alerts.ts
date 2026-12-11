@@ -14,6 +14,7 @@ import {
 } from '@player-radar/shared';
 import type { PushMessage, PushSender } from './apns';
 import type { LiveActivityStore } from './live-activity';
+import type { WebPushSender } from './webpush';
 import { athleteLines, cached, getPlayer, injuryNotes, sameAthlete, scoreboardDates, SITE, type InjuryNote } from './espn';
 
 export { injuryNotes, sameAthlete } from './espn';
@@ -361,6 +362,7 @@ export function startAlertWorker({
   sender,
   dataDir,
   live,
+  web,
   intervalMs = 30_000,
   log = console.log,
 }: {
@@ -369,6 +371,8 @@ export function startAlertWorker({
   dataDir: string;
   /** Drives each phone's "Your players live" Live Activity from the same game scan. */
   live?: LiveActivityStore;
+  /** Sends to browsers registered for website push (platform 'web'). */
+  web?: WebPushSender;
   intervalMs?: number;
   log?: (msg: string) => void;
 }): AlertWorker {
@@ -405,12 +409,15 @@ export function startAlertWorker({
       collapseId: a.collapse ? `${g.key}:${a.key}` : undefined,
       data: { type: a.type, path: `/game/${g.sport}/${g.league}/${g.eventId}` },
     };
-    const res = await sender.send(w.device.env, w.device.token, msg);
+    const d = w.device;
+    const isWeb = d.platform === 'web';
+    if (isWeb && (!web || !d.sub)) return;
+    const res = isWeb ? await web!.send(d.sub!, msg) : await sender.send(d.env === 'sandbox' ? 'sandbox' : 'production', d.token, msg);
     if (res.gone) {
-      log(`push: forgetting dead token ${w.device.token.slice(0, 8)}… (${res.reason})`);
-      await storage.push.remove(w.device.token);
+      log(`push: forgetting dead ${isWeb ? 'browser' : 'token'} ${d.token.slice(0, 12)}… (${res.reason})`);
+      await storage.push.remove(d.token);
     } else if (!res.ok) {
-      log(`push: APNs ${res.status} ${res.reason ?? ''} for ${w.device.token.slice(0, 8)}…`);
+      log(`push: ${isWeb ? 'web push' : 'APNs'} ${res.status} ${res.reason ?? ''} for ${d.token.slice(0, 12)}…`);
     }
   }
 
@@ -515,7 +522,7 @@ export function startAlertWorker({
 
             // Live Activity rows: live games, and finals for 20 minutes after they end.
             const ended = endedAt.get(cur.key);
-            if (live && (cur.state === 'in' || (cur.state === 'post' && ended && now - ended < 20 * 60_000))) {
+            if (live && w.device.platform !== 'web' && (cur.state === 'in' || (cur.state === 'post' && ended && now - ended < 20 * 60_000))) {
               const rows = liveRows.get(w) ?? [];
               for (const p of ps) {
                 rows.push(
@@ -539,7 +546,9 @@ export function startAlertWorker({
 
       if (live) {
         for (const w of watchers) {
-          await live.sync(sender, w.device, sortLiveRows(liveRows.get(w) ?? []), now).catch((err) => log(`live activity: ${(err as Error).message}`));
+          const d = w.device;
+          if (d.platform === 'web' || d.env === 'web') continue;
+          await live.sync(sender, { ...d, env: d.env },  sortLiveRows(liveRows.get(w) ?? []), now).catch((err) => log(`live activity: ${(err as Error).message}`));
         }
       }
       for (const [k, t] of endedAt) if (now - t > 24 * 3600_000) endedAt.delete(k);

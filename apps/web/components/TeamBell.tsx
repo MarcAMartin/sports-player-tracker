@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { findLeague, type TeamRef } from "@player-radar/shared";
 import { notificationsSupported, setAlertsEnabled } from "@/lib/alerts";
+import { webPushSupported } from "@/lib/web-push";
 import { isFollowedTeam, toggleFollowedTeam, useFollowedTeams } from "@/lib/followed-teams";
 
 function Bell({ on }: { on: boolean }) {
@@ -15,8 +16,9 @@ function Bell({ on }: { on: boolean }) {
 }
 
 /**
- * Follow a team: an alert in this browser when each of its games starts (while StatLine is open,
- * like the scoring alerts). Turning it on also turns alerts on and asks for notification permission.
+ * Follow a team: an alert in this browser when each of its games starts (pushed by the server where
+ * the browser supports Web Push, else while StatLine is open). Turning it on also turns alerts on and
+ * asks for notification permission.
  */
 export function TeamBell({ league, team }: { league: string; team: TeamRef }) {
   const on = isFollowedTeam(useFollowedTeams(), league, team.id);
@@ -29,7 +31,7 @@ export function TeamBell({ league, team }: { league: string; team: TeamRef }) {
     const perm = await setAlertsEnabled(true);
     setNote(
       perm === "granted"
-        ? `You'll get an alert when each ${team.abbreviation ?? team.name} game starts, while StatLine is open in this browser.`
+        ? `You'll get an alert when each ${team.abbreviation ?? team.name} game starts${webPushSupported() ? "" : ", while StatLine is open in this browser"}.`
         : perm === "denied" || !notificationsSupported()
           ? "Notifications are blocked for this site, so game-start alerts will only show inside StatLine."
           : undefined,

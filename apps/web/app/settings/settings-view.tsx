@@ -160,8 +160,9 @@ function AlertsSettings() {
         </button>
       </div>
       <p className="muted small">
-        Get an alert when a player you track scores: touchdowns, home runs, goals, and 20, 30 and 40-point games. Alerts come while
-        StatLine is open in a tab or as an app on your home screen.
+        Get an alert when a player you track scores (touchdowns, home runs, goals, big stat lines), when their games start, get close or
+        end, and when a team you follow starts a game. Alerts arrive even when StatLine is closed, in browsers that support web push
+        (on iPhone, add StatLine to your home screen first).
       </p>
       {on && current === "denied" && (
         <p className="small warn-text">Notifications are blocked for this site in your browser settings, so alerts will only show inside StatLine.</p>

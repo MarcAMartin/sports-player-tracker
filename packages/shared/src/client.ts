@@ -28,7 +28,7 @@ import type {
   TeamRef,
   WatchlistEntry,
 } from './types';
-import type { LiveActivityRegistration, PushRegistration } from './notifications';
+import type { LiveActivityRegistration, PushRegistration, WebPushRegistration } from './notifications';
 
 export interface ApiClientOptions {
   baseUrl: string;
@@ -176,6 +176,11 @@ export function createApiClient({ baseUrl, getToken, onUnauthorized, timeoutMs =
     registerLiveActivity: (body: LiveActivityRegistration) =>
       request<{ ok: true }>('/api/live-activity/register', { method: 'POST', body: JSON.stringify(body) }),
     unregisterPush: (token: string) => request<{ ok: true }>('/api/push/unregister', { method: 'POST', body: JSON.stringify({ token }) }),
+    /** The VAPID key browsers subscribe with (null when website push is off on the server). */
+    webPushKey: () => request<{ key: string | null }>('/api/webpush/key'),
+    /** Register (or update) this browser for website push alerts. */
+    registerWebPush: (body: WebPushRegistration) => request<{ ok: true }>('/api/webpush/register', { method: 'POST', body: JSON.stringify(body) }),
+    unregisterWebPush: (endpoint: string) => request<{ ok: true }>('/api/webpush/unregister', { method: 'POST', body: JSON.stringify({ endpoint }) }),
 
     auth: {
       signup: (body: { name: string; email: string; password: string }) =>

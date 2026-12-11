@@ -65,6 +65,9 @@ CREATE TABLE IF NOT EXISTS push_devices (
   -- Teams followed with the bell on the team page (added Dec 2026; for an older database:
   -- ALTER TABLE push_devices ADD COLUMN teams JSON NULL AFTER players;)
   teams       JSON          NULL,
+  -- A browser's Web Push subscription when platform = 'web' (added Dec 2026; for an older database:
+  -- ALTER TABLE push_devices ADD COLUMN sub JSON NULL AFTER teams;)
+  sub         JSON          NULL,
   created_at  DATETIME(3)   NOT NULL,
   updated_at  DATETIME(3)   NOT NULL,
   PRIMARY KEY (token),

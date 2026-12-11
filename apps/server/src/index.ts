@@ -3,6 +3,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { startAlertWorker } from './alerts';
 import { createApns } from './apns';
+import { createWebPush } from './webpush';
 import { createLiveActivityStore } from './live-activity';
 import { createApp } from './app';
 import { warmTrending } from './trending';
@@ -33,9 +34,11 @@ if (storage) {
 const dataDir = process.env.DATA_DIR || path.resolve(here, '..', 'data');
 const store = storage ?? createFileStorage(dataDir);
 const liveActivities = createLiveActivityStore(dataDir);
+const webPush = createWebPush();
 const app = createApp({
   dataDir,
   liveActivities,
+  webPushKey: webPush.publicKey,
   storage: store,
   mailer: createMailer(),
   corsOrigins: process.env.CORS_ORIGINS?.split(',').map((s) => s.trim()).filter(Boolean),
@@ -64,8 +67,9 @@ startCbbIndex(dataDir);
 
 // Push alerts: checks tracked players' games every 30 s and sends through Apple (APNs).
 const apns = createApns();
-startAlertWorker({ storage: store, sender: apns, dataDir, live: liveActivities });
+startAlertWorker({ storage: store, sender: apns, dataDir, live: liveActivities, web: webPush });
 console.log(apns.live ? '   Push alerts: sending through APNs' : '   Push alerts: no APNs key set (APNS_KEY_PATH / APNS_KEY_ID / APNS_TEAM_ID), alerts are only logged');
+console.log(webPush.live ? '   Website push: on (VAPID)' : '   Website push: off (no VAPID_PUBLIC_KEY / VAPID_PRIVATE_KEY)');
 
 server.on('error', (err: NodeJS.ErrnoException) => {
   if (err.code === 'EADDRINUSE') console.error(`❌ Port ${port} is already in use. Stop the other process or set PORT in apps/server/.env.`);

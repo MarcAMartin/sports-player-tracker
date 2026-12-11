@@ -11,6 +11,7 @@ import { getInsight } from './insight';
 import { getTeamTrending, getTrending } from './trending';
 import { getBrackets, getLeagueMonth, getStandings } from './league';
 import { createFileStorage, type Storage } from './storage';
+import { parseSubscription, webToken } from './webpush';
 
 export interface AppOptions {
   /** Where the JSON files go when no `storage` is given. */
@@ -25,6 +26,8 @@ export interface AppOptions {
   review?: ReviewAccount;
   /** Live Activity tokens per phone (shared with the alert worker). Defaults to a file in dataDir. */
   liveActivities?: LiveActivityStore;
+  /** The VAPID public key browsers subscribe with; website push is off without it. */
+  webPushKey?: string;
 }
 
 const VERSION = '0.2.0';
@@ -220,7 +223,7 @@ async function buildSchedule(list: PlayerSummary[], limit = 30): Promise<Schedul
   return [...games.values()].sort((a, b) => a.date.localeCompare(b.date)).slice(0, limit);
 }
 
-export function createApp({ dataDir, storage = createFileStorage(dataDir), corsOrigins, mailer = createMailer(), log = true, review = reviewAccountFromEnv(), liveActivities = createLiveActivityStore(dataDir) }: AppOptions) {
+export function createApp({ dataDir, storage = createFileStorage(dataDir), corsOrigins, mailer = createMailer(), log = true, review = reviewAccountFromEnv(), liveActivities = createLiveActivityStore(dataDir), webPushKey }: AppOptions) {
   const app = express();
   const { watchlists } = storage;
   const auth = createAuth(storage, mailer, review);
@@ -463,6 +466,28 @@ export function createApp({ dataDir, storage = createFileStorage(dataDir), corsO
     } catch (err) {
       throw new HttpError(400, (err as Error).message);
     }
+    res.json({ ok: true });
+  });
+  // ---- Website push (Web Push / VAPID): alerts reach a browser with no StatLine tab open.
+  app.get('/api/webpush/key', (_req, res) => {
+    res.json({ key: webPushKey ?? null });
+  });
+  app.post('/api/webpush/register', guestLimiter, auth.optionalUser, async (req, res) => {
+    if (!webPushKey) throw new HttpError(503, 'Website push is not set up on this server');
+    const b = (req.body ?? {}) as Record<string, unknown>;
+    const sub = parseSubscription(b.subscription);
+    if (!sub) throw new HttpError(400, 'A valid push subscription is required');
+    const rawPrefs = (b.prefs ?? {}) as Record<string, unknown>;
+    const prefs = { ...DEFAULT_NOTIFICATION_PREFS };
+    for (const t of NOTIFICATION_TYPES) if (typeof rawPrefs[t.key] === 'boolean') prefs[t.key] = rawPrefs[t.key] as boolean;
+    const players = req.user ? [] : playersFromBody({ players: b.players ?? [] });
+    const teams = teamsFromBody(b.teams);
+    await storage.push.upsert({ token: webToken(sub.endpoint), platform: 'web', env: 'web', sub, userId: req.user?.id, prefs, players, teams, updatedAt: new Date().toISOString() });
+    res.json({ ok: true });
+  });
+  app.post('/api/webpush/unregister', guestLimiter, async (req, res) => {
+    const endpoint = typeof req.body?.endpoint === 'string' ? req.body.endpoint : '';
+    if (endpoint) await storage.push.remove(webToken(endpoint));
     res.json({ ok: true });
   });
   app.post('/api/push/unregister', guestLimiter, async (req, res) => {

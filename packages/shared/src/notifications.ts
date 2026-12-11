@@ -47,6 +47,16 @@ export interface PushRegistration {
   teams?: FollowedTeam[];
 }
 
+/** What the website sends to get alerts through Web Push while no StatLine tab is open. */
+export interface WebPushRegistration {
+  /** PushSubscription.toJSON() from the browser. */
+  subscription: { endpoint: string; keys: { p256dh: string; auth: string } };
+  prefs?: Partial<NotificationPrefs>;
+  /** The tracked players (guests). Signed-in browsers use the account's watchlist instead. */
+  players: PlayerSummary[];
+  teams?: FollowedTeam[];
+}
+
 /** The data payload on every StatLine push, used to open the right screen on tap. */
 export interface PushData {
   type: NotificationType;

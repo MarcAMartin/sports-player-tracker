@@ -6,7 +6,9 @@ import type { TodayGame } from "@player-radar/shared";
 // ---------------------------------------------------------------- the on/off setting
 
 const KEY = "statline.alerts";
-const EVENT = "statline:alerts";
+/** Fired when alerts are switched (and again once the notification permission is answered). */
+export const ALERTS_EVENT = "statline:alerts";
+const EVENT = ALERTS_EVENT;
 
 function read(): boolean {
   try {
@@ -42,7 +44,11 @@ export async function setAlertsEnabled(on: boolean): Promise<NotificationPermiss
   if (!on) return notificationsSupported() ? Notification.permission : "unsupported";
   if ("serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js").catch(() => {});
   if (!notificationsSupported()) return "unsupported";
-  if (Notification.permission === "default") return Notification.requestPermission();
+  if (Notification.permission === "default") {
+    const answer = await Notification.requestPermission();
+    window.dispatchEvent(new Event(EVENT));
+    return answer;
+  }
   return Notification.permission;
 }
 
