@@ -1,4 +1,5 @@
 import { PressLink } from './press-link';
+import { ShimmerOutline } from './refresh-shimmer';
 import { View } from 'react-native';
 import { formatGameDate, leagueLabel, liveLine, type TodayGame } from '@player-radar/shared';
 import { gameHref } from '@/lib/links';
@@ -138,6 +139,7 @@ export function TodayCard({ g, showPlayer = true, compact = false }: { g: TodayG
         )}
         {player.sport === 'football' && g.state !== 'pre' && <FantasyLine stats={g.stats} live={live} />}
         <BetLine game={g} small={compact} />
+        <ShimmerOutline />
       </PressLink>
   );
 }

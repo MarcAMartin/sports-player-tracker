@@ -5,13 +5,17 @@ import { Row, T } from './ui';
 
 const ago = (ms: number) => {
   const s = Math.max(0, Math.round(ms / 1000));
-  return s < 5 ? 'just now' : s < 60 ? `${s}s ago` : `${Math.floor(s / 60)}m ago`;
+  if (s < 5) return 'just now';
+  if (s < 60) return `${s}s ago`;
+  if (s < 3600) return `${Math.floor(s / 60)}m ago`;
+  return s < 86_400 ? `${Math.floor(s / 3600)}h ago` : `${Math.floor(s / 86_400)}d ago`;
 };
 const every = (ms: number) => (ms < 60_000 ? `${Math.round(ms / 1000)}s` : `${Math.round(ms / 60_000)} min`);
 
 /**
  * "Auto-refreshing every 20s · Updated 8s ago": a small line so it's clear, while a game is on,
- * that the stats keep themselves current. Shows "Refreshing…" with a spinner while a request runs.
+ * that the stats keep themselves current. Shows "Refreshing…" with a spinner while a request runs,
+ * and how old the stats on screen are when that's more than a minute (a cold launch shows last session's).
  */
 export function RefreshNote({ interval, updatedAt, loading }: { interval: number | null; updatedAt?: number; loading?: boolean }) {
   const [now, setNow] = useState(() => Date.now());
@@ -29,7 +33,7 @@ export function RefreshNote({ interval, updatedAt, loading }: { interval: number
       )}
       <T size="xs" tone="muted">
         {loading ? 'Refreshing…' : interval ? `Auto-refreshing every ${every(interval)}` : 'Pull down to refresh'}
-        {updatedAt && !loading ? ` · Updated ${ago(now - updatedAt)}` : ''}
+        {updatedAt && (!loading || now - updatedAt > 60_000) ? ` · Updated ${ago(now - updatedAt)}` : ''}
       </T>
     </Row>
   );

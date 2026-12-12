@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   boxScore,
   fantasyPoints,
@@ -17,7 +17,7 @@ import {
   type TodayGame,
   type GameLines,
 } from "@player-radar/shared";
-import { useAsync, useWatchlist } from "@player-radar/shared/react";
+import { useAsync, useAuth, useWatchlist } from "@player-radar/shared/react";
 import { Avatar, TeamLogo } from "@/components/Avatar";
 import { Empty, ErrorState, LogoLoader } from "@/components/States";
 import { BetLine } from "@/components/BetLine";
@@ -30,10 +30,18 @@ import { matchesFilter, useFilter } from "@/lib/use-filter";
 import { ViewToggle } from "@/components/ViewToggle";
 import { RefreshNote } from "@/components/RefreshNote";
 import { useViewMode } from "@/lib/use-view-mode";
+import { loadSnapshot, saveSnapshot, type WatchSnapshot } from "@/lib/watch-snapshot";
 
 export function GamesView() {
-  const { entries, revision, ready, loadTimeline, loadToday, loadSchedule, isFollowing } =
+  const { entries: savedEntries, revision, ready, loadTimeline, loadToday, loadSchedule } =
     useWatchlist();
+  const owner = useAuth().user?.id ?? "guest";
+  // The last Player Watch this browser showed: painted right away on a fresh visit, until the
+  // new data arrives (read after mount, since the server render has no localStorage).
+  const [cached, setCached] = useState<WatchSnapshot>();
+  useEffect(() => setCached(loadSnapshot(owner)), [owner]);
+  const entries = ready || !cached ? savedEntries : cached.entries;
+  const followed = useMemo(() => new Set(entries.map(playerKey)), [entries]);
   const timeline = useAsync(() => loadTimeline(), [revision], {
     keepPrevious: true,
   });
@@ -55,8 +63,23 @@ export function GamesView() {
     [revision, dayKey],
     { keepPrevious: true },
   );
+  const timelineData = timeline.data ?? cached?.timeline;
+  // A saved copy of today's games is only worth showing if it's from the last few hours.
+  const todayData =
+    today.data ?? (cached && Date.now() - cached.at < 6 * 3_600_000 ? cached.today : undefined);
   // Drop a removed player's games right away, before the refreshed data arrives.
-  const todayGames = (today.data ?? []).filter((g) => isFollowing(g.player));
+  const todayGames = (todayData ?? []).filter((g) => followed.has(playerKey(g.player)));
+
+  // Save what's on screen for the next visit (at most once a minute: live games refresh every 20 s).
+  const savedAt = useRef(0);
+  const savedToday = useRef(false);
+  useEffect(() => {
+    if (!ready || !timeline.data) return;
+    if (Date.now() - savedAt.current < 60_000 && (savedToday.current || !today.data)) return;
+    savedAt.current = Date.now();
+    savedToday.current = !!today.data;
+    saveSnapshot({ owner, at: Date.now(), entries: savedEntries, timeline: timeline.data, today: today.data });
+  }, [ready, owner, savedEntries, timeline.data, today.data]);
   const anyLive = todayGames.some((g) => g.state === "in");
   const reloadToday = today.reload;
 
@@ -95,8 +118,8 @@ export function GamesView() {
   }, [reload]);
 
   const groups = useMemo(
-    () => groupByPlayer(entries, timeline.data ?? []),
-    [entries, timeline.data],
+    () => groupByPlayer(entries, timelineData ?? []),
+    [entries, timelineData],
   );
   const inLeague = (p: PlayerSummary) => matchesFilter(filter, p);
   const live = todayGames.filter((g) => g.state === "in" && inLeague(g.player));
@@ -141,8 +164,23 @@ export function GamesView() {
         lastPlayed(b) - lastPlayed(a),
     );
 
+  // Refreshing what's on screen: "Refreshing…" in the note. The saved copy from last visit also
+  // gets shimmering card outlines until fresh data replaces it (routine refreshes don't).
+  const refreshing = (today.loading && !!todayData) || (timeline.loading && !!timelineData);
+  const stale =
+    (today.loading && !today.data && !!todayData) ||
+    (timeline.loading && !timeline.data && !!timelineData);
+  const note = (
+    <RefreshNote
+      interval={every}
+      updatedAt={today.updatedAt ?? (todayData ? cached?.at : undefined)}
+      loading={refreshing}
+      onRefresh={reloadToday}
+    />
+  );
+
   return (
-    <div className={`games-layout ${compact ? "compact" : ""}`}>
+    <div className={`games-layout ${compact ? "compact" : ""} ${stale ? "is-refreshing" : ""}`}>
       <div className="games-main">
         <section className="page-head">
           <div>
@@ -168,9 +206,9 @@ export function GamesView() {
           trailing={entries.length > 0 ? <ViewToggle /> : undefined}
         />
 
-        {timeline.error && !timeline.data ? (
+        {timeline.error && !timelineData ? (
           <ErrorState error={timeline.error} onRetry={reload} />
-        ) : !ready || (timeline.loading && !timeline.data) ? (
+        ) : !timelineData && (!ready || timeline.loading) ? (
           <LogoLoader />
         ) : entries.length === 0 ? (
           <>
@@ -193,9 +231,9 @@ export function GamesView() {
           </Empty>
         ) : (
           <>
-            {live.length === 0 && <RefreshNote interval={every} updatedAt={today.updatedAt} loading={today.loading && !!today.data} onRefresh={reloadToday} />}
+            {live.length === 0 && note}
             {live.length > 0 && (
-              <TodaySection title="Live now" live note={<RefreshNote interval={every} updatedAt={today.updatedAt} loading={today.loading && !!today.data} onRefresh={reloadToday} />}>
+              <TodaySection title="Live now" live note={note}>
                 <LeagueGroups items={live} league={(g) => g.player.league} group={shouldGroupByLeague(filter, false)} order={filter.leagues} render={(g) => <TodayCard key={g.id} g={g} log={logs.get(playerKey(g.player))} />} />
               </TodaySection>
             )}

@@ -1,4 +1,5 @@
 import { PressLink } from './press-link';
+import { ShimmerOutline } from './refresh-shimmer';
 import { useState } from 'react';
 import { Pressable, View } from 'react-native';
 import {
@@ -216,6 +217,7 @@ function CompactRow({
         </T>
       </Pressable>
       <UntrackButton player={player} />
+      <ShimmerOutline />
     </View>
   );
 }

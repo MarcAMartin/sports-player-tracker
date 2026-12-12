@@ -10,6 +10,7 @@ import { TodayCard } from '@/components/today-card';
 import { TopGames } from '@/components/top-games';
 import { Button, Empty, ErrorState, LiveDot, Row, SectionTitle, Spinner, T } from '@/components/ui';
 import { RefreshNote } from '@/components/refresh-note';
+import { RefreshShimmer } from '@/components/refresh-shimmer';
 import { useRefresh } from '@/lib/use-refresh';
 import { loadSnapshot, saveSnapshot } from '@/lib/watch-snapshot';
 import { c } from '@/lib/theme';
@@ -115,7 +116,14 @@ export default function PlayerWatch() {
 
   // Pull to refresh keeps the spinner up until both requests are back.
   const refresh = () => Promise.all([today.refresh(), timeline.refresh()]);
-  const note = <RefreshNote interval={every} updatedAt={today.updatedAt} loading={today.loading && !!today.data} />;
+  // Refreshing what's already on screen: either fresh data being re-fetched, or (on a cold launch)
+  // the saved copy from last time while the first requests are out.
+  const refreshing = (today.loading && !!todayData) || (timeline.loading && !!timelineData);
+  // Only the saved copy gets the shimmering outlines: routine 20 s refreshes just update the note.
+  const stale = (today.loading && !today.data && !!todayData) || (timeline.loading && !timeline.data && !!timelineData);
+  const note = (
+    <RefreshNote interval={every} updatedAt={today.updatedAt ?? (todayData ? cached?.at : undefined)} loading={refreshing} />
+  );
 
   return (
     <Screen
@@ -140,7 +148,7 @@ export default function PlayerWatch() {
           <TopGames />
         </>
       ) : (
-        <>
+        <RefreshShimmer active={stale}>
           {entries.length > 1 && (
             <PlayerFilterBar screen="watch" players={allGroups.map((g) => g.player)} filter={filter} update={update} clear={clear} shown={groups.length} sort={false} />
           )}
@@ -179,7 +187,7 @@ export default function PlayerWatch() {
             />
           </Section>
           )}
-        </>
+        </RefreshShimmer>
       )}
     </Screen>
   );
