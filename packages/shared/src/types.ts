@@ -555,6 +555,8 @@ export interface Standings {
   columns: StandingsColumn[];
   /** conferenceId: the top-level conference a table belongs to (college), for the conference filter. */
   groups: { name: string; conferenceId?: string; rows: StandingsRow[] }[];
+  /** NFL: the same teams by division (AFC East …), place in the division as `seed`. */
+  divisions?: { name: string; rows: StandingsRow[] }[];
   /** College: every conference, for the filter chips (short = "SEC", "Big Ten"). */
   conferences?: { id: string; name: string; short: string }[];
   /** College: the AP Top 25 (or the first poll ESPN lists). */

@@ -9,6 +9,7 @@ import { FieldSituation, ScoringPlays } from "@/components/GameFlow";
 import { CareerStats } from "@/components/CareerStats";
 import { PlayerGames } from "@/components/PlayerGames";
 import { PlayerInsight } from "@/components/PlayerInsight";
+import { AdSlot } from "@/components/AdSlot";
 import { InjuryBanner } from "@/components/InjuryBanner";
 import { LeaderboardDialog } from "@/components/Leaderboard";
 import { RadarChart } from "@/components/RadarChart";
@@ -102,6 +103,8 @@ export function PlayerView() {
         </section>
       )}
 
+      {/* Sponsored slot above the StatLine insight, as in the app. */}
+      <AdSlot />
       <PlayerInsight player={p} />
 
       {board?.key === pageKey && <LeaderboardDialog player={p} stat={board.stat} onClose={() => setBoard(null)} />}

@@ -42,6 +42,7 @@ export function LeagueView() {
   const asked = search.get("tab");
   const tab: Tab = asked === "schedule" || asked === "brackets" ? asked : "standings";
   const [filter, setFilter] = useState<Filter>("all");
+  const [byConf, setByConf] = useState(false);
   const table = useAsync(() => api.standings(league?.key ?? ""), [league?.key]);
   const brackets = useAsync(() => api.brackets(league?.key ?? ""), [league?.key]);
   const hasBrackets = !!brackets.data?.length;
@@ -82,6 +83,16 @@ export function LeagueView() {
           ))}
         </div>
       ) : null}
+      {current === "standings" && table.data?.divisions?.length ? (
+        <div className="lg-filters" role="toolbar" aria-label="Group by">
+          <button className={`chip ${!byConf ? "active" : ""}`} onClick={() => setByConf(false)}>
+            Division
+          </button>
+          <button className={`chip ${byConf ? "active" : ""}`} onClick={() => setByConf(true)}>
+            Conference
+          </button>
+        </div>
+      ) : null}
       {current === "standings" ? (
         table.error ? (
           <ErrorState error={table.error} onRetry={table.reload} />
@@ -90,7 +101,15 @@ export function LeagueView() {
         ) : filter === "top25" && table.data.poll ? (
           <PollTable poll={table.data.poll} league={league.key} />
         ) : (
-          <StandingsTables d={filter === "all" ? table.data : { ...table.data, groups: table.data.groups.filter((g) => g.conferenceId === filter) }} />
+          <StandingsTables
+            d={
+              table.data.divisions?.length && !byConf
+                ? { ...table.data, groups: table.data.divisions }
+                : filter === "all"
+                  ? table.data
+                  : { ...table.data, groups: table.data.groups.filter((g) => g.conferenceId === filter) }
+            }
+          />
         )
       ) : current === "schedule" ? (
         <ScheduleTab league={league.key} sport={league.sport} filter={filter} />

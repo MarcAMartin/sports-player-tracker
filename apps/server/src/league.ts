@@ -149,6 +149,9 @@ async function getPoll(l: League): Promise<Standings['poll']> {
 }
 
 
+/** Leagues whose standings also come by division. */
+const DIVISION_LEAGUES = new Set(['nfl']);
+
 export async function getStandings(l: League): Promise<Standings> {
   if (isAA(l.key)) return aaStandings();
   // College baseball splits by conference only when asked, and is empty between seasons (then: last season's).
@@ -157,7 +160,7 @@ export async function getStandings(l: League): Promise<Standings> {
     : await cached(`https://site.api.espn.com/apis/v2/sports/${seg(l.sport)}/${seg(l.key)}/standings`, 15 * MINUTE);
   const college = isCollege(l);
   const columns = (college && COLLEGE_COLUMNS[l.sport]) || COLUMNS[l.sport] || COLUMNS.basketball;
-  const groups = tables(data).map(({ name, conferenceId, entries }) => {
+  const toGroups = (d: Json, byRecord = false) => tables(d).map(({ name, conferenceId, entries }) => {
     const rows: StandingsRow[] = entries.map((e: Json) => {
       // College standings repeat each stat for home / road / conference splits: the first is the season's.
       const stat = new Map<string, string>();
@@ -183,19 +186,28 @@ export async function getStandings(l: League): Promise<Standings> {
     rows.sort((a, b) => {
       const x = a as StandingsRow & { _pct: number };
       const y = b as StandingsRow & { _pct: number };
+      // Division tables order by record (the seeds are conference-wide), ties by seed.
+      if (byRecord && x._pct !== y._pct) return y._pct - x._pct;
       if (x.seed && y.seed) return x.seed - y.seed;
       return y._pct - x._pct;
     });
     const out = rows.map(({ _pct, ...r }: StandingsRow & { _pct?: number }) => r);
-    if (isCbb(l.key)) out.forEach((r, i) => (r.seed = i + 1));
+    if (isCbb(l.key) || byRecord) out.forEach((r, i) => (r.seed = i + 1));
     return { name, conferenceId: college ? conferenceId : undefined, rows: out };
   });
+  const groups = toGroups(data);
+  // NFL: the division tables too (AFC East …), for the Conference / Division switch.
+  const divisions = DIVISION_LEAGUES.has(l.key)
+    ? await cached(`https://site.api.espn.com/apis/v2/sports/${seg(l.sport)}/${seg(l.key)}/standings?level=3`, 15 * MINUTE)
+        .then((d) => toGroups(d, true))
+        .catch(() => undefined)
+    : undefined;
   if (!groups.length) throw new HttpError(404, 'No standings for this league');
   const conferences = college
     ? (data?.children ?? []).map((c: Json) => ({ id: String(c.id), name: c.name ?? '', short: confShort(c.name ?? '') }))
     : undefined;
   const poll = college ? await getPoll(l).catch(() => undefined) : undefined;
-  return { league: l.key, season: data?.season?.displayName ?? data?.children?.[0]?.standings?.seasonDisplayName, columns, groups, conferences, poll };
+  return { league: l.key, season: data?.season?.displayName ?? data?.children?.[0]?.standings?.seasonDisplayName, columns, groups, divisions: divisions?.length ? divisions : undefined, conferences, poll };
 }
 
 // ---------------------------------------------------------------- schedule

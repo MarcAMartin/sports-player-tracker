@@ -10,6 +10,7 @@ import { PressLink } from '@/components/press-link';
 import { Screen } from '@/components/screen';
 import { TeamBell } from '@/components/team-bell';
 import { TrendingList } from '@/components/trending-list';
+import { AdCard } from '@/components/ad-card';
 import { Button, ErrorState, LiveDot, Row, s, SectionTitle, Spinner, T } from '@/components/ui';
 import { api } from '@/lib/api';
 import { gameHref, playerHref } from '@/lib/links';
@@ -31,6 +32,8 @@ export default function TeamScreen() {
       ) : (
         <Screen stacked onRefresh={refresh}>
           <TeamHeader league={league} d={sched.data} />
+          {/* Sponsored card under the team header. */}
+          <AdCard contentUrl={`https://www.mystatline.com/team/${league}/${sched.data.team.id}`} />
           <TeamTrending league={league} d={sched.data} />
           <Schedule league={league} d={sched.data} />
           <TeamRoster league={league} d={sched.data} />

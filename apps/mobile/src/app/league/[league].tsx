@@ -41,6 +41,7 @@ export default function LeagueScreen() {
   const league = findLeague(params.league);
   const [tab, setTab] = useState<Tab>(params.tab === 'schedule' || params.tab === 'brackets' ? params.tab : 'standings');
   const [filter, setFilter] = useState<Filter>('all');
+  const [byConf, setByConf] = useState(false);
   const key = league?.key ?? '';
   const table = useAsync(() => api.standings(key), [key]);
   const brackets = useAsync(() => api.brackets(key), [key]);
@@ -70,6 +71,12 @@ export default function LeagueScreen() {
             ))}
           </ScrollView>
         ) : null}
+        {current === 'standings' && table.data?.divisions?.length ? (
+          <Row gap={6}>
+            <Chip label="Division" active={!byConf} onPress={() => setByConf(false)} />
+            <Chip label="Conference" active={byConf} onPress={() => setByConf(true)} />
+          </Row>
+        ) : null}
         {current === 'standings' ? (
           table.error ? (
             <ErrorState error={table.error} onRetry={table.reload} />
@@ -78,7 +85,15 @@ export default function LeagueScreen() {
           ) : filter === 'top25' && table.data.poll ? (
             <PollTable poll={table.data.poll} league={league.key} />
           ) : (
-            <StandingsTables d={filter === 'all' ? table.data : { ...table.data, groups: table.data.groups.filter((g) => g.conferenceId === filter) }} />
+            <StandingsTables
+              d={
+                table.data.divisions?.length && !byConf
+                  ? { ...table.data, groups: table.data.divisions }
+                  : filter === 'all'
+                    ? table.data
+                    : { ...table.data, groups: table.data.groups.filter((g) => g.conferenceId === filter) }
+              }
+            />
           )
         ) : current === 'schedule' ? (
           <ScheduleTab league={league.key} sport={league.sport} filter={filter} />

@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { AdSlot } from "@/components/AdSlot";
 import { useParams, useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 import { findLeague, formatGameDate, teamColor, type TeamSchedule, type TeamScheduleGame } from "@player-radar/shared";
@@ -32,6 +33,8 @@ export function TeamView() {
         ← Back
       </button>
       <TeamHeader league={league} d={d} />
+      {/* Sponsored slot under the team header, as in the app. */}
+      <AdSlot />
       <div className="team-stack">
         <TeamTrending league={league} d={d} />
         <Schedule league={league} d={d} />

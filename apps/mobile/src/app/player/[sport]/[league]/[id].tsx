@@ -9,6 +9,7 @@ import { BetLine } from '@/components/bet-line';
 import { CareerStats } from '@/components/career-stats';
 import { FollowButton } from '@/components/follow-button';
 import { FieldSituation, ScoringPlays } from '@/components/game-flow';
+import { AdCard } from '@/components/ad-card';
 import { PlayerInsight } from '@/components/player-insight';
 import { RadarChart } from '@/components/radar-chart';
 import { Screen } from '@/components/screen';
@@ -130,6 +131,8 @@ export default function PlayerScreen() {
           </View>
         )}
 
+        {/* Sponsored card above the StatLine insight. */}
+        <AdCard contentUrl={`https://www.mystatline.com/player/${p.sport}/${p.league}/${p.id}`} />
         <PlayerInsight player={p} />
 
         {buildRadar(p.stats) && (
