@@ -312,7 +312,7 @@ def front(parallel="base", one_of_one=False):
     body.append(f'<rect x="{fx}" y="{py}" width="{fw}" height="12" fill="{plate}"/>')
     body.append(f'<rect x="{fx}" y="{py - 0.6}" width="{fw}" height="2.6" fill="{frame}"/>')
     body.append(W900.text("www.mystatline.com", 21, W / 2, py + 25, WARM_WHITE, tracking=0.0, anchor="middle", max_w=fw - 20))
-    body.append(W700.text("SPORTS APP • COLLECTOR-FORWARD", 9.4, W / 2, py + 38, "#EAF0F2", tracking=0.04, anchor="middle", max_w=fw - 20))
+    body.append(W700.text("CARD SCANNER TO TRACK PLAYERS", 9.4, W / 2, py + 38, "#EAF0F2", tracking=0.04, anchor="middle", max_w=fw - 20))
 
     foil = ""
     if one_of_one:
