@@ -247,8 +247,8 @@ export function createApp({ dataDir, storage = createFileStorage(dataDir), corsO
 
   app.disable('x-powered-by');
   app.set('trust proxy', 'loopback');
-  // Text only: no player photos or team logos (third-party, branded images) go out to any client, old app builds included.
-  app.set('json replacer', (key: string, value: unknown) => (key === 'headshot' || key === 'logo' ? undefined : value));
+  // Text only: no player photos, team logos or links out to the data provider go out to any client, old app builds included.
+  app.set('json replacer', (key: string, value: unknown) => (key === 'headshot' || key === 'logo' || key === 'espnUrl' ? undefined : value));
   if (log) {
     app.use((req, res, next) => {
       const start = Date.now();

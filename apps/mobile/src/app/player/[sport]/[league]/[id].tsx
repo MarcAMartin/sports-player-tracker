@@ -1,6 +1,5 @@
 import { Stack, useLocalSearchParams } from 'expo-router';
 import { PressLink } from '@/components/press-link';
-import * as WebBrowser from 'expo-web-browser';
 import { useState } from 'react';
 import { View } from 'react-native';
 import { buildRadar, describeGame, experienceLabel, formatGameDate, rookieSeason, leagueLabel, primaryStatIndex, teamColor, type GameLog, type PlayerDetail, type PlayerSummary } from '@player-radar/shared';
@@ -14,7 +13,7 @@ import { PlayerInsight } from '@/components/player-insight';
 import { RadarChart } from '@/components/radar-chart';
 import { Screen } from '@/components/screen';
 import { Table } from '@/components/table';
-import { Button, ErrorState, Row, s, Seg, SectionTitle, Spinner, T } from '@/components/ui';
+import { ErrorState, Row, s, Seg, SectionTitle, Spinner, T } from '@/components/ui';
 import { api } from '@/lib/api';
 import { gameHref, leadersHref } from '@/lib/links';
 import { c } from '@/lib/theme';
@@ -71,7 +70,6 @@ export default function PlayerScreen() {
             </T>
             <Row>
               <FollowButton player={p} />
-              {p.espnUrl ? <Button title={p.espnUrl.includes('milb.com') ? 'MiLB ↗' : 'Profile ↗'} size="sm" kind="ghost" onPress={() => WebBrowser.openBrowserAsync(p.espnUrl!)} /> : null}
             </Row>
           </View>
         </View>

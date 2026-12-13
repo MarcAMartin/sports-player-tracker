@@ -63,11 +63,6 @@ export function PlayerView() {
           <p className="muted">{[p.position, p.jersey && `#${p.jersey}`].filter(Boolean).join(" · ")}</p>
           <div className="hero-actions">
             <FollowButton player={p} />
-            {p.espnUrl && (
-              <a className="btn ghost" href={p.espnUrl} target="_blank" rel="noreferrer">
-                {p.espnUrl.includes("milb.com") ? "MiLB profile" : "Full profile"} ↗
-              </a>
-            )}
           </div>
         </div>
       </header>
@@ -122,7 +117,7 @@ export function PlayerView() {
         <section className="card">
           <h2 className="section-title">{p.gameLabel ?? "Game"}</h2>
           {p.game ? (
-            <a className="game-card" href={p.game.url} target="_blank" rel="noreferrer">
+            <a className="game-card" href={`/game/${p.sport}/${p.league}/${p.game.id}`}>
               <div className="game-teams">
                 {p.game.competitors.map((c) => (
                   <div key={c.abbreviation ?? c.name} className={`game-team ${c.winner ? "winner" : ""}`}>
