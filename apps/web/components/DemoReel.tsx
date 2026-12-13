@@ -14,11 +14,9 @@ import { Avatar } from "./Avatar";
 const SCENE_TICKS = 50; // 5 s per scene at 100 ms a tick
 const SCENES = ["Track", "Live", "Radar"] as const;
 
-const HEAD = "https://a.espncdn.com/i/headshots";
-const LOGO = "https://a.espncdn.com/i/teamlogos";
-const FLAGG = { name: "Cooper Flagg", short: "C. Flagg", team: "DAL", meta: "Mavericks · F #32", headshot: `${HEAD}/nba/players/full/5041939.png`, color: "0064B1" };
-const LEBRON = { name: "LeBron James", short: "L. James", team: "PHI", meta: "76ers · F #23", headshot: `${HEAD}/nba/players/full/1966.png`, color: "006BB6" };
-const CLARK = { name: "Caitlin Clark", short: "C. Clark", team: "IND", meta: "Fever · G #22", headshot: `${HEAD}/wnba/players/full/4433403.png`, color: "0C2340" };
+const FLAGG = { name: "Cooper Flagg", short: "C. Flagg", team: "DAL", meta: "Mavericks · F #32", color: "0064B1" };
+const LEBRON = { name: "LeBron James", short: "L. James", team: "PHI", meta: "76ers · F #23", color: "006BB6" };
+const CLARK = { name: "Caitlin Clark", short: "C. Clark", team: "IND", meta: "Fever · G #22", color: "0C2340" };
 
 const clamp = (v: number, lo = 0, hi = 1) => Math.min(hi, Math.max(lo, v));
 /** Interpolates a whole number from a to b as p goes 0 to 1. */
@@ -85,7 +83,7 @@ function TrackScene({ p }: { p: number }) {
         {typed && p < 27 && <span className="demo-caret" />}
       </div>
       <div className={`demo-result ${showResult ? "in" : ""}`}>
-        <Avatar name={FLAGG.name} src={FLAGG.headshot} color={FLAGG.color} size={40} />
+        <Avatar name={FLAGG.name} color={FLAGG.color} size={40} />
         <div className="demo-grow">
           <strong>{FLAGG.name}</strong>
           <span className="muted">NBA · {FLAGG.meta}</span>
@@ -106,7 +104,7 @@ function TrackScene({ p }: { p: number }) {
 function RosterChip({ pl, fresh }: { pl: typeof FLAGG; fresh?: boolean }) {
   return (
     <div className={`demo-chip ${fresh ? "fresh" : ""}`}>
-      <Avatar name={pl.name} src={pl.headshot} color={pl.color} size={28} />
+      <Avatar name={pl.name} color={pl.color} size={28} />
       <span>{pl.short}</span>
     </div>
   );
@@ -135,7 +133,7 @@ function LiveScene({ p }: { p: number }) {
         <div className={`demo-toast ${p >= 18 && p < 34 ? "in" : ""}`}>🔥 Flagg hits a 3 · 21 PTS</div>
       </div>
       <div className="demo-game compact">
-        <Avatar name={CLARK.name} src={CLARK.headshot} color={CLARK.color} size={36} />
+        <Avatar name={CLARK.name} color={CLARK.color} size={36} />
         <div className="demo-grow">
           <strong>{CLARK.name}</strong>
           <span className="muted">Last game · W 92–85 vs LV</span>
@@ -148,11 +146,9 @@ function LiveScene({ p }: { p: number }) {
   );
 }
 
-function Team({ abbr, league, score, right }: { abbr: string; league: string; score: number; right?: boolean }) {
+function Team({ abbr, score, right }: { abbr: string; league: string; score: number; right?: boolean }) {
   return (
     <div className={`demo-team ${right ? "right" : ""}`}>
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src={`${LOGO}/${league}/500/${abbr.toLowerCase()}.png`} alt="" width={34} height={34} />
       <span className="demo-abbr">{abbr}</span>
       <span className="demo-pts">{score}</span>
     </div>
@@ -162,7 +158,7 @@ function Team({ abbr, league, score, right }: { abbr: string; league: string; sc
 function StatLine({ pl, pts, reb, ast, hot }: { pl: typeof FLAGG; pts: number; reb: number; ast: number; hot?: boolean }) {
   return (
     <div className={`demo-statline ${hot ? "hot" : ""}`}>
-      <Avatar name={pl.name} src={pl.headshot} color={pl.color} size={32} />
+      <Avatar name={pl.name} color={pl.color} size={32} />
       <span className="demo-grow">
         <strong>{pl.short}</strong> <span className="muted">{pl.team}</span>
       </span>
@@ -196,7 +192,7 @@ function RadarScene({ p }: { p: number }) {
   return (
     <div className="demo-scene">
       <div className="demo-player">
-        <Avatar name={CLARK.name} src={CLARK.headshot} color={CLARK.color} size={48} />
+        <Avatar name={CLARK.name} color={CLARK.color} size={48} />
         <div className="demo-grow">
           <strong>{CLARK.name}</strong>
           <span className="muted">WNBA · {CLARK.meta}</span>
