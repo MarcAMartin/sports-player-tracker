@@ -34,7 +34,7 @@ function filterBrackets(list: Bracket[], f: Filter): Bracket[] {
 const TAB_LABEL: Record<Tab, string> = { standings: "Standings", schedule: "Schedule", brackets: "Brackets" };
 
 /** A league: standings, the month's schedule, and any knockout (NBA Cup, playoffs, March Madness, bowls) in its own tab. */
-export function LeagueView() {
+export function LeagueView({ initial }: { initial?: Standings }) {
   const { league: key } = useParams<{ league: string }>();
   const search = useSearchParams();
   const router = useRouter();
@@ -43,7 +43,7 @@ export function LeagueView() {
   const tab: Tab = asked === "schedule" || asked === "brackets" ? asked : "standings";
   const [filter, setFilter] = useState<Filter>("all");
   const [byConf, setByConf] = useState(false);
-  const table = useAsync(() => api.standings(league?.key ?? ""), [league?.key]);
+  const table = useAsync(() => api.standings(league?.key ?? ""), [league?.key], { initial });
   const brackets = useAsync(() => api.brackets(league?.key ?? ""), [league?.key]);
   const hasBrackets = !!brackets.data?.length;
   const current: Tab = tab === "brackets" && brackets.data && !hasBrackets ? "standings" : tab;

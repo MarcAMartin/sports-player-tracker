@@ -16,10 +16,10 @@ import { api } from "@/lib/api";
 import { gameHref, playerHref } from "@/lib/links";
 
 /** One team: record and form, the week's trending players, the season schedule with results, the roster. */
-export function TeamView() {
+export function TeamView({ initial }: { initial?: TeamSchedule }) {
   const { league, id } = useParams<{ league: string; id: string }>();
   const router = useRouter();
-  const sched = useAsync(() => api.teamSchedule(league, id), [league, id], { keepPrevious: true });
+  const sched = useAsync(() => api.teamSchedule(league, id), [league, id], { keepPrevious: true, initial });
   useEffect(() => {
     if (sched.data) document.title = `${sched.data.team.name} · StatLine`;
   }, [sched.data]);

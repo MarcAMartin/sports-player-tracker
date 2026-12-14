@@ -1,7 +1,10 @@
-import { GamesView } from "./games-view";
+import { HomeSwitch } from "./home-switch";
+import { Landing } from "./landing";
 
-export const metadata = { title: { absolute: "Player Watch · StatLine" } };
+export const metadata = {
+  title: { absolute: "StatLine - Sports Player Tracker: live stats, scores and game logs" },
+};
 
-export default function GamesPage() {
-  return <GamesView />;
+export default function HomePage() {
+  return <HomeSwitch landing={<Landing />} />;
 }

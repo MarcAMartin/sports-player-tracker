@@ -21,15 +21,16 @@ interface Settled<T> {
 /**
  * Minimal data-fetching hook. Re-runs when `deps` change and ignores stale responses.
  * On `reload()` (or always, with `keepPrevious`) the previous data stays visible until the new response arrives.
+ * `initial` (e.g. data a server page already fetched) shows at once for the first deps and is then refreshed in the background.
  */
 export function useAsync<T>(
   fn: () => Promise<T>,
   deps: unknown[],
-  { keepPrevious = false }: { keepPrevious?: boolean } = {},
+  { keepPrevious = false, initial }: { keepPrevious?: boolean; initial?: T } = {},
 ): AsyncState<T> {
   const base = JSON.stringify(deps);
   const [tick, setTick] = useState(0);
-  const [settled, setSettled] = useState<Settled<T>>({ key: "" });
+  const [settled, setSettled] = useState<Settled<T>>(() => (initial === undefined ? { key: "" } : { key: `${base}#0`, data: initial }));
   const key = `${base}#${tick}`;
   const waiters = useRef<(() => void)[]>([]);
 

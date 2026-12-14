@@ -19,6 +19,15 @@ export function Providers({ children }: { children: ReactNode }) {
 
 const PUBLIC_PATHS = ["/privacy", "/support"];
 
+/**
+ * Pages anyone can read without signing in (and that search and ad crawlers must see): the home page (a landing page
+ * when signed out), games, leagues, teams, players and box scores. They render in the server's HTML, before the
+ * browser knows who is signed in. Only the tracker and settings need an account or guest mode.
+ */
+function isOpenPath(path: string) {
+  return path === "/" || path === "/games" || path === "/browse" || /^\/(player|team|game|league)\//.test(path);
+}
+
 /** Sends signed-out visitors to /login and signed-in users away from it. Guests can go anywhere. */
 function AuthGate({ children }: { children: ReactNode }) {
   const { status, user } = useAuth();
@@ -28,13 +37,15 @@ function AuthGate({ children }: { children: ReactNode }) {
   // The privacy policy and support pages are public (app stores and reviewers link to them).
   const isPublic = PUBLIC_PATHS.includes(path);
 
+  const open = isOpenPath(path);
+
   useEffect(() => {
-    if (status === "signedOut" && !onLogin && !isPublic) router.replace("/login");
+    if (status === "signedOut" && !onLogin && !isPublic && !open) router.replace("/login");
     if (status === "signedIn" && onLogin) router.replace("/");
-  }, [status, onLogin, isPublic, router]);
+  }, [status, onLogin, isPublic, open, router]);
 
   if (isPublic) return <>{children}</>;
-  if (status === "loading" || (status === "signedOut" && !onLogin) || (status === "signedIn" && onLogin)) {
+  if ((!open && (status === "loading" || status === "signedOut") && !onLogin) || (status === "signedIn" && onLogin)) {
     return (
       <main className="container">
         <Spinner />
@@ -49,7 +60,8 @@ function AuthGate({ children }: { children: ReactNode }) {
     <WatchlistProvider
       key={user?.id ?? "guest"}
       api={api}
-      local={status === "guest" ? guestWatchlist : undefined}
+      // Not signed in (guest, signed out, or not known yet while the page first renders): the list lives in this browser.
+      local={status !== "signedIn" ? guestWatchlist : undefined}
       carryOver={status === "signedIn" ? guestWatchlist : undefined}
     >
       <div className="shell">

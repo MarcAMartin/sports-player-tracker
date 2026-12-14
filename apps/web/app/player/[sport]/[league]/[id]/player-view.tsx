@@ -2,7 +2,7 @@
 
 import { useParams } from "next/navigation";
 import { useEffect, useState } from "react";
-import { buildRadar, describeGame, leagueLabel, teamColor, type PlayerDetail, type StatHighlight, experienceLabel, rookieSeason } from "@player-radar/shared";
+import { buildRadar, describeGame, leagueLabel, teamColor, type GameLog, type PlayerDetail, type StatHighlight, experienceLabel, rookieSeason } from "@player-radar/shared";
 import { Avatar, TeamLogo } from "@/components/Avatar";
 import { FollowButton } from "@/components/FollowButton";
 import { FieldSituation, ScoringPlays } from "@/components/GameFlow";
@@ -18,11 +18,11 @@ import { ErrorState, Spinner } from "@/components/States";
 import { api } from "@/lib/api";
 import { useAsync } from "@player-radar/shared/react";
 
-export function PlayerView() {
+export function PlayerView({ initial, initialLog }: { initial?: PlayerDetail; initialLog?: GameLog }) {
   const { sport, league, id } = useParams<{ sport: string; league: string; id: string }>();
   const ref = { sport, league, id };
-  const player = useAsync(() => api.player(ref), [sport, league, id]);
-  const log = useAsync(() => api.gamelog(ref).catch(() => null), [sport, league, id]);
+  const player = useAsync(() => api.player(ref), [sport, league, id], { initial });
+  const log = useAsync(() => api.gamelog(ref).catch(() => null), [sport, league, id], { initial: initialLog });
   // The stat tile whose leaderboard is open, for this player only (opening a row lands on another).
   const [board, setBoard] = useState<{ key: string; stat: StatHighlight } | null>(null);
   const pageKey = `${sport}/${league}/${id}`;

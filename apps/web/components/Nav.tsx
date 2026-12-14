@@ -50,6 +50,8 @@ export function Nav() {
   const tabs = TABS.filter((t) => !(hideGames && t.href === "/games")).map((t) => (t.href === "/tracker" && ready && entries.length === 0 ? { ...t, label: "Add Player" } : t));
   const { user, status } = useAuth();
   const guest = status === "guest";
+  // Reading a public page without an account.
+  const visitor = status === "signedOut";
 
   return (
     <>
@@ -75,10 +77,10 @@ export function Nav() {
             </span>
           </Link>
         )}
-        {guest && (
+        {(guest || visitor) && (
           <div className="sidebar-user guest">
             <span className="sidebar-user-text">
-              <strong>Browsing as guest</strong>
+              <strong>{guest ? "Browsing as guest" : "Track your players"}</strong>
               <span className="muted">Sign in to sync your players</span>
             </span>
             <Link href="/login" className="btn small primary">
@@ -95,7 +97,7 @@ export function Nav() {
             {initials(user.name)}
           </Link>
         )}
-        {guest && (
+        {(guest || visitor) && (
           <Link href="/login" className="btn small primary">
             Sign in
           </Link>

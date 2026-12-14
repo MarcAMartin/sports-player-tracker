@@ -1296,3 +1296,20 @@ body { -webkit-tap-highlight-color: transparent; }
 .insight-chevron { color: var(--muted); font-size: 1.2rem; transition: transform 0.15s; }
 .insight[open] .insight-chevron { transform: rotate(90deg); }
 .insight-text { margin: 12px 0 0; line-height: 1.55; }
+
+/* Public landing page (signed-out visitors at /). `has-session` is set before paint for returning users. */
+.landing { display: flex; flex-direction: column; gap: 18px; }
+.landing h2 { margin: 0; font-size: 1.15rem; }
+.landing h3 { margin: 0 0 6px; font-size: 1rem; }
+.landing-hero { display: flex; flex-direction: column; gap: 12px; padding: 12px 0; }
+.landing-hero h1 { margin: 0; font-size: clamp(1.8rem, 5vw, 2.6rem); line-height: 1.1; }
+.landing-hero .accent { color: var(--accent); }
+.landing-actions { display: flex; gap: 10px; flex-wrap: wrap; }
+.landing-features { display: grid; gap: 12px; margin: 0; }
+.landing-features dt { font-weight: 700; }
+.landing-features dd { margin: 2px 0 0; }
+.landing-league ul, .landing-leagues { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 4px; }
+.landing a:not(.btn) { color: var(--accent); }
+.landing-wait { display: none; }
+html.has-session .landing { display: none; }
+html.has-session .landing-wait { display: block; }

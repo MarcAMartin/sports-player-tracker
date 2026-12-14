@@ -10,7 +10,7 @@ const THEME_COLOR: Record<Theme, string> = { dark: "#0A1222", light: "#F3F6FB" }
  * Runs in <head> before the page paints so a saved light theme never flashes dark.
  * Dark is the default for anyone who hasn't picked.
  */
-export const themeBootScript = `(function(){try{var t=localStorage.getItem(${JSON.stringify(KEY)});if(t==="light"){document.documentElement.dataset.theme="light";var m=document.querySelector('meta[name="theme-color"]');if(m)m.setAttribute("content",${JSON.stringify(THEME_COLOR.light)});}}catch(e){}})();`;
+export const themeBootScript = `(function(){try{if(localStorage.getItem("player-radar.session"))document.documentElement.classList.add("has-session");}catch(e){}try{var t=localStorage.getItem(${JSON.stringify(KEY)});if(t==="light"){document.documentElement.dataset.theme="light";var m=document.querySelector('meta[name="theme-color"]');if(m)m.setAttribute("content",${JSON.stringify(THEME_COLOR.light)});}}catch(e){}})();`;
 
 export function getTheme(): Theme {
   if (typeof document === "undefined") return "dark";

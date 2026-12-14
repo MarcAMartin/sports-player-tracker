@@ -59,7 +59,7 @@ function periodLabels(sport: string, n: number): string[] {
   });
 }
 
-export function GameView() {
+export function GameView({ initial }: { initial?: BoxScore }) {
   const { sport, league, id } = useParams<{
     sport: string;
     league: string;
@@ -77,7 +77,7 @@ export function GameView() {
   const game = useAsync(
     () => api.boxScore({ sport, league, eventId: id }),
     [sport, league, id],
-    { keepPrevious: true },
+    { keepPrevious: true, initial },
   );
   const { reload } = game;
   const live = game.data?.state === "in";
