@@ -25,7 +25,7 @@ const PUBLIC_PATHS = ["/privacy", "/support"];
  * browser knows who is signed in. Only the tracker and settings need an account or guest mode.
  */
 function isOpenPath(path: string) {
-  return path === "/" || path === "/games" || path === "/browse" || /^\/(player|team|game|league)\//.test(path);
+  return path === "/" || path === "/index" || path === "/games" || path === "/browse" || /^\/(player|team|game|league)\//.test(path);
 }
 
 /** Sends signed-out visitors to /login and signed-in users away from it. Guests can go anywhere. */
