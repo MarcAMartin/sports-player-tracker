@@ -8,6 +8,7 @@ import { useAuth, useWatchlist } from '@player-radar/shared/react';
 import { Screen } from '@/components/screen';
 import { Button, Row, s, Seg, T } from '@/components/ui';
 import { api, clearDeviceData } from '@/lib/api';
+import { showAdPrivacyOptions, usePrivacyOptionsRequired } from '@/lib/consent';
 import { askPermission, setNotificationPref, useNotificationPrefs, usePermission } from '@/lib/notifications';
 import { GAMES_TAB_KEY, setPref, usePref } from '@/lib/prefs';
 import { APPEARANCE_KEY, APPEARANCES, c, setAppearance, themed, type AppearancePref } from '@/lib/theme';
@@ -21,6 +22,7 @@ export default function Settings() {
   const [name, setName] = useState(user?.name ?? '');
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState<string>();
+  const adPrivacy = usePrivacyOptionsRequired();
 
   const save = async () => {
     setSaving(true);
@@ -92,6 +94,7 @@ export default function Settings() {
         <Row style={{ flexWrap: 'wrap' }}>
           <Button title="Privacy policy" size="sm" kind="ghost" onPress={() => WebBrowser.openBrowserAsync(`${SITE}/privacy`)} />
           <Button title="Support" size="sm" kind="ghost" onPress={() => WebBrowser.openBrowserAsync(`${SITE}/support`)} />
+          {adPrivacy && <Button title="Ad privacy choices" size="sm" kind="ghost" onPress={() => void showAdPrivacyOptions()} />}
         </Row>
         <T tone="dim" size="xs">
           StatLine {Constants.expoConfig?.version ?? ''}

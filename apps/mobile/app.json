@@ -59,7 +59,7 @@
     },
     "android": {
       "package": "com.mystatline.app",
-      "versionCode": 6,
+      "versionCode": 7,
       "adaptiveIcon": {
         "backgroundColor": "#0A1222",
         "foregroundImage": "./assets/images/android-icon-foreground.png",

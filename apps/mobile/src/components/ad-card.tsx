@@ -3,6 +3,7 @@ import { Image, Platform, Text, View } from 'react-native';
 import mobileAds, { MaxAdContentRating, NativeAd, NativeAdView, NativeAsset, NativeAssetType, TestIds } from 'react-native-google-mobile-ads';
 import { Row, s, T } from '@/components/ui';
 import { c } from '@/lib/theme';
+import { gatherAdConsent } from '@/lib/consent';
 import { askTracking } from '@/lib/tracking';
 
 /**
@@ -16,13 +17,16 @@ const unitId = __DEV__ || !GAME_NATIVE_ID ? TestIds.NATIVE : GAME_NATIVE_ID;
 const KEYWORDS = ['sports', 'nfl', 'nba', 'mlb', 'nhl', 'football', 'basketball', 'baseball', 'hockey', 'soccer', 'fantasy sports', 'sportswear', 'tickets'];
 
 /**
- * Waits for the launch-time tracking prompt (Apple requires it before personalised ads), then starts the SDK. Shared by
- * every ad. Android has no such prompt and asks no consent yet, so it gets non-personalised ads.
+ * Waits for the launch-time prompts (Google's EU consent form, then Apple's tracking prompt) and starts the SDK. Shared
+ * by every ad. Resolves to null when consent rules out ads, else to whether ads may be personalised: on iOS that's the
+ * tracking answer; on Android the consent form's own signal decides, so the app doesn't restrict it.
  */
-let ready: Promise<boolean> | null = null;
-function start(): Promise<boolean> {
+let ready: Promise<boolean | null> | null = null;
+function start(): Promise<boolean | null> {
   ready ??= (async () => {
-    const granted = await askTracking();
+    const tracking = await askTracking();
+    if (!(await gatherAdConsent())) return null;
+    const granted = Platform.OS === 'android' || tracking;
     await mobileAds().setRequestConfiguration({ maxAdContentRating: MaxAdContentRating.G, tagForChildDirectedTreatment: false });
     await mobileAds().initialize();
     return granted;
@@ -39,8 +43,9 @@ export function AdCard({ contentUrl }: { contentUrl?: string }) {
     let live = true;
     let loaded: NativeAd | null = null;
     start()
-      .then((tracking) => NativeAd.createForAdRequest(unitId, { keywords: KEYWORDS, contentUrl, requestNonPersonalizedAdsOnly: !tracking }))
+      .then((personal) => (personal === null ? null : NativeAd.createForAdRequest(unitId, { keywords: KEYWORDS, contentUrl, requestNonPersonalizedAdsOnly: !personal })))
       .then((a) => {
+        if (!a) return;
         loaded = a;
         if (live) setAd(a);
         else a.destroy();
