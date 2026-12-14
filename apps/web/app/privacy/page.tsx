@@ -90,7 +90,7 @@ export default function PrivacyPage() {
         preferences in app storage. On the website, Google AdSense sets advertising cookies on game, player and team pages (see above); StatLine itself doesn&apos;t use tracking cookies.
       </p>
 
-      <h2>Keeping it and deleting it</h2>
+      <h2 id="delete-account">Keeping it and deleting it</h2>
       <p>
         We keep your account data until you delete your account. Go to <strong>Settings → Delete account</strong> in
         the app or on mystatline.com/settings and confirm with your password: your account, tracked players and every
