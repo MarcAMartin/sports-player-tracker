@@ -59,7 +59,7 @@
     },
     "android": {
       "package": "com.mystatline.app",
-      "versionCode": 4,
+      "versionCode": 5,
       "adaptiveIcon": {
         "backgroundColor": "#0A1222",
         "foregroundImage": "./assets/images/android-icon-foreground.png",
@@ -144,7 +144,7 @@
         "react-native-google-mobile-ads",
         {
           "iosAppId": "ca-app-pub-4690839898779017~2607854485",
-          "androidAppId": "ca-app-pub-3940256099942544~3347511713",
+          "androidAppId": "ca-app-pub-4690839898779017~4547438333",
           "delayAppMeasurementInit": true,
           "skAdNetworkItems": ["cstr6suwn9.skadnetwork"],
           "userTrackingUsageDescription": "StatLine uses this to show you more relevant sports ads. Ads appear either way."

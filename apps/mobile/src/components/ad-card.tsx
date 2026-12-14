@@ -6,16 +6,19 @@ import { c } from '@/lib/theme';
 import { askTracking } from '@/lib/tracking';
 
 /**
- * The AdMob "Game page native" unit (Apps > StatLine > Ad units). Dev builds use Google's test unit so we never
- * click our own ads; real ads only serve once AdMob has reviewed the app after it's live on the App Store.
+ * The AdMob "Game page native" units (Apps > StatLine iOS / Android > Ad units). Dev builds use Google's test unit
+ * so we never click our own ads; real ads only serve once AdMob has reviewed each app after it's live in its store.
  */
-const GAME_NATIVE_ID = 'ca-app-pub-4690839898779017/5182046933';
-const unitId = __DEV__ ? TestIds.NATIVE : GAME_NATIVE_ID;
+const GAME_NATIVE_ID = Platform.select({ ios: 'ca-app-pub-4690839898779017/5182046933', android: 'ca-app-pub-4690839898779017/3314247716' });
+const unitId = __DEV__ || !GAME_NATIVE_ID ? TestIds.NATIVE : GAME_NATIVE_ID;
 
 /** Sports words sent with every request so the auction leans to sports advertisers (other categories are blocked in the AdMob console). */
 const KEYWORDS = ['sports', 'nfl', 'nba', 'mlb', 'nhl', 'football', 'basketball', 'baseball', 'hockey', 'soccer', 'fantasy sports', 'sportswear', 'tickets'];
 
-/** Waits for the launch-time tracking prompt (Apple requires it before personalised ads), then starts the SDK. Shared by every ad. */
+/**
+ * Waits for the launch-time tracking prompt (Apple requires it before personalised ads), then starts the SDK. Shared by
+ * every ad. Android has no such prompt and asks no consent yet, so it gets non-personalised ads.
+ */
 let ready: Promise<boolean> | null = null;
 function start(): Promise<boolean> {
   ready ??= (async () => {
@@ -32,7 +35,7 @@ export function AdCard({ contentUrl }: { contentUrl?: string }) {
   const [ad, setAd] = useState<NativeAd | null>(null);
 
   useEffect(() => {
-    if (Platform.OS !== 'ios') return;
+    if (Platform.OS !== 'ios' && Platform.OS !== 'android') return;
     let live = true;
     let loaded: NativeAd | null = null;
     start()
