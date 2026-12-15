@@ -1,4 +1,4 @@
-import { WORDMARK_BOX, WORDMARK_STROKES } from "./wordmark-strokes";
+import { WORDMARK_BOX, WORDMARK_STROKES } from "@player-radar/shared";
 
 const PAD = 40;
 const TOTAL_LEN = WORDMARK_STROKES.reduce((sum, l) => sum + l.len, 0);

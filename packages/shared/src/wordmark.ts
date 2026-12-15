@@ -1,10 +1,14 @@
 /**
- * "StatLine" as single pen strokes, one path per letter in writing order, for the hand-written
- * loader (WrittenWordmark.tsx). `len` is each letter's stroke length, so the pen keeps an even pace.
+ * "StatLine" as single pen strokes, one path per letter in writing order, for the signed loaders
+ * (web components/WrittenWordmark.tsx, mobile components/logo-loader.tsx). `len` is each letter's
+ * stroke length, so the pen keeps an even pace.
  *
  * Letter shapes: EMS Allure (Sheldon B. Michaels, SVG conversion Windell H. Oskay), a single-stroke
  * derivative of Allura by Rob Leuschke / TypeSETit. SIL Open Font License 1.1.
  */
+/** The promo card's orange, as on the app's launch screen (assets/brand/wordmark-script.svg). */
+export const WORDMARK_COLOR = '#E86A34';
+
 export const WORDMARK_BOX = { x: 19, y: 79, w: 3554, h: 932 };
 
 export const WORDMARK_STROKES: { ch: string; d: string; len: number }[] = [

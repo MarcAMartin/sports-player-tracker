@@ -11,3 +11,4 @@ export * from './live';
 export * from './trending';
 export * from './impact';
 export * from './followed-games';
+export * from './wordmark';

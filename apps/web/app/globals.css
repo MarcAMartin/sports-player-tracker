@@ -1315,9 +1315,10 @@ body { -webkit-tap-highlight-color: transparent; }
 html.has-session .landing { display: none; }
 html.has-session .landing-wait { display: block; }
 
-/* Signed "StatLine" (components/WrittenWordmark.tsx), tilted 30deg up to the right, in the share card's orange. */
+/* Signed "StatLine" (components/WrittenWordmark.tsx), tilted 30deg up to the right, in the promo card's orange
+   (WORDMARK_COLOR in packages/shared/src/wordmark.ts, same as the app's launch screen). */
 .written-mark { display: block; flex-shrink: 0; overflow: visible; transform: rotate(-30deg); }
-.written-ink path { fill: none; stroke: var(--accent2); stroke-width: 44; stroke-linecap: round; stroke-linejoin: round; }
+.written-ink path { fill: none; stroke: #e86a34; stroke-width: 44; stroke-linecap: round; stroke-linejoin: round; }
 .shell .logo-loader { inset: 0 0 0 248px; }
 @media (max-width: 720px) { .shell .logo-loader { inset: calc(57px + env(safe-area-inset-top)) 0 calc(70px + env(safe-area-inset-bottom)) 0; } }
 .shell .logo-loader.inline { inset: auto; }
