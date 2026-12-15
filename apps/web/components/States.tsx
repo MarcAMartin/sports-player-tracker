@@ -1,9 +1,9 @@
 "use client";
 
-import { HeroMark } from "@/components/Logo";
+import { WrittenWordmark } from "@/components/WrittenWordmark";
 import { PageSkeleton, type SkeletonShape } from "./PageSkeleton";
 
-/** A page loading: the logo animation with skeleton cards under it. `label` is for screen readers. */
+/** A page loading: the signed "StatLine" with skeleton cards under it. `label` is for screen readers. */
 export function Spinner({ label = "Loading", shape = "list" }: { label?: string; shape?: SkeletonShape }) {
   return (
     <div className="page-loading" role="status" aria-label={label}>
@@ -49,16 +49,14 @@ export function SkeletonCards({ count = 3 }: { count?: number }) {
   );
 }
 
-/** The logo's stat line (same points as Logo.tsx), walked by the loader's dot. */
-
 /**
- * First-load animation: the StatLine logo's line, with its dot climbing from the bottom to the top,
- * red turning green, then the stadium lights blinking on (same as the app's LogoLoader and the brand page).
+ * Loading animation: "StatLine" signed with a pen in the card's orange, tilted up to the right,
+ * centred in the content view; it signs, holds, fades and signs again until the page is ready.
  */
 export function LogoLoader({ inline = false }: { inline?: boolean }) {
   return (
     <div className={`logo-loader${inline ? " inline" : ""}`} role="progressbar" aria-label="Loading">
-      <HeroMark height={92} cycle={3} climb={1.4} />
+      <WrittenWordmark height={80} write={1.8} cycle={3} />
     </div>
   );
 }

@@ -1122,7 +1122,8 @@ body { -webkit-tap-highlight-color: transparent; }
 }
 
 /* First-load logo animation (components/States.tsx LogoLoader). */
-/* Centred in the window (the page header stays visible above it). */
+/* Centred in the content view: right of the sidebar, or between the top bar and tab bar on phones
+   (rules at the end of the file). Pages without the app shell centre it in the window. */
 .logo-loader { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; pointer-events: none; z-index: 1; }
 
 /* "Auto-refreshing every 20s · Updated 8s ago" under Live now, on Tracker, Games and live box scores. */
@@ -1313,3 +1314,10 @@ body { -webkit-tap-highlight-color: transparent; }
 .landing-wait { display: none; }
 html.has-session .landing { display: none; }
 html.has-session .landing-wait { display: block; }
+
+/* Signed "StatLine" (components/WrittenWordmark.tsx), tilted 30deg up to the right, in the share card's orange. */
+.written-mark { display: block; flex-shrink: 0; overflow: visible; transform: rotate(-30deg); }
+.written-ink path { fill: none; stroke: var(--accent2); stroke-width: 44; stroke-linecap: round; stroke-linejoin: round; }
+.shell .logo-loader { inset: 0 0 0 248px; }
+@media (max-width: 720px) { .shell .logo-loader { inset: calc(57px + env(safe-area-inset-top)) 0 calc(70px + env(safe-area-inset-bottom)) 0; } }
+.shell .logo-loader.inline { inset: auto; }
