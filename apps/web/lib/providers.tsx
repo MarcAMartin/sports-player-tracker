@@ -5,6 +5,7 @@ import { useEffect, type ReactNode } from "react";
 import { AuthProvider, WatchlistProvider, useAuth, useWatchlist } from "@player-radar/shared/react";
 import { Nav } from "@/components/Nav";
 import { InstallPrompt } from "@/components/InstallPrompt";
+import { AdBlockNotice } from "@/components/AdBlockNotice";
 import { ScoringAlerts } from "@/components/ScoringAlerts";
 import { Spinner } from "@/components/States";
 import { api, browserStorage, guestWatchlist, session } from "./api";
@@ -74,6 +75,7 @@ function AuthGate({ children }: { children: ReactNode }) {
       <WatchlistSync />
       <ScoringAlerts />
       <InstallPrompt />
+      <AdBlockNotice />
     </WatchlistProvider>
   );
 }

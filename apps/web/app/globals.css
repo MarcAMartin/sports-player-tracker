@@ -912,6 +912,7 @@ body { -webkit-tap-highlight-color: transparent; }
 .install-steps { margin: 0; font-size: 0.84rem; padding: 8px 10px; border-radius: 10px; background: var(--surface); border: 1px solid var(--border); }
 .install-actions { display: flex; justify-content: flex-end; gap: 8px; }
 .install-actions .btn.ghost { align-self: auto; }
+@media (min-width: 861px) { .adblock-sheet { left: auto; right: 20px; bottom: 20px; width: 380px; } }
 
 /* Games title: one line, shrinks with the column width. */
 .games-head { container-type: inline-size; width: 100%; }
