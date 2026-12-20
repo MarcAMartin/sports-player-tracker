@@ -113,6 +113,19 @@ Guests: the tracked list stays on the device and is only sent to the server to l
 
 These answers match `ios.privacyManifests` in `app.json` (email, name, other user content; no tracking).
 
+### 2.0.0 Card Scanner: what to change in App Store Connect → App Privacy
+
+How the scanner handles images: the camera preview runs on the phone; about once a second the app takes a 1080p still into its temporary folder, Apple Vision (`VNRecognizeTextRequest`, on-device) reads the text inside the card outline, and the file is deleted straight after (`modules/card-text/ios/CardTextModule.swift`, `deleteAfter`). No image is uploaded, saved to Photos, cached or sent to any third party. Only the name text that was read goes to `GET /api/search?q=…`, the same request as typing a name.
+
+Under Apple's definitions, data processed only on the device and never sent off it is not "collected". So:
+
+- **Photos or Videos: leave unchecked** (not collected). Nothing to add for camera images.
+- **Search History**: unchanged from before. The scanner sends the name it read to the player search like typed text. The server doesn't store searches with an account or device; the API's request log (PM2) writes the URL with the query and no user or IP. If App Privacy currently says Search History isn't collected, it can stay that way.
+- **No new data types, purposes or tracking.** The "Data Not Linked to You" and "Data Linked to You" sections stay as they are.
+- Nothing changes in the Privacy Manifest (`ios.privacyManifests`): the camera is not a required-reason API, and no new data type is collected.
+- Privacy policy (www.mystatline.com/privacy) now has a "Card Scanner" section saying this (updated December 20, 2026).
+- Review notes: add "Card Scanner (Tracker → Card Scanner, or Settings → Card Scanner in tab bar): point the camera at any sports card; the name is read on device. Without a card, tap 'Can't scan it? Type a name'."
+
 ## Google Play "Data safety" answers
 
 - Does your app collect or share user data? **Yes, collects; does not share.**
@@ -124,7 +137,8 @@ These answers match `ios.privacyManifests` in `app.json` (email, name, other use
 ## Permissions
 
 - **Notifications** (iOS): asked once on first launch with Apple's standard prompt. iOS has no usage-description string for notifications, so there's nothing to write in Info.plist; what push needs is the `aps-environment` entitlement (added by the `expo-notifications` plugin) and the Push Notifications capability on the App ID. Each alert type can be switched off in Settings → Notifications.
-- No other permissions: no location, camera, contacts, photos or Face ID (the unused `NSFaceIDUsageDescription` from `expo-secure-store` is turned off with `faceIDPermission: false`). Android blocks storage, overlay and microphone permissions in `app.json`.
+- **Camera** (iOS, from 2.0.0): asked the first time the Card Scanner opens. `NSCameraUsageDescription` (set by the `expo-camera` plugin in `app.json`): "StatLine uses the camera to scan a sports card and read the player's name, so you can find and track that player. The card is read on your iPhone; the picture is never uploaded or saved." No microphone permission (`microphonePermission: false`). Android blocks `CAMERA` in `app.json` until the Android scanner (ML Kit) lands.
+- No other permissions: no location, contacts, photos or Face ID (the unused `NSFaceIDUsageDescription` from `expo-secure-store` is turned off with `faceIDPermission: false`). Android blocks storage, overlay and microphone permissions in `app.json`.
 
 ## Review notes (paste into App Review information)
 

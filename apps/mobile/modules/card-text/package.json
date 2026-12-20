@@ -1,0 +1,10 @@
+{
+  "name": "card-text",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Reads the text on a sports card on the device (Apple Vision). Nothing leaves the phone.",
+  "main": "index.ts",
+  "license": "UNLICENSED",
+  "author": "StatLine",
+  "homepage": "https://www.mystatline.com"
+}

@@ -119,3 +119,14 @@ export function LogoMark({ color, size = 16 }: { color: string; size?: number })
     </Svg>
   );
 }
+
+/** Card Scanner: a card inside scan corners. */
+export function ScanIcon({ color, size = 24 }: { color: string; size?: number }) {
+  return (
+    <Svg {...base} width={size} height={size} stroke={color}>
+      <Path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2" />
+      <Rect x="8.5" y="6.5" width="7" height="11" rx="1.2" />
+      <Path d="M10.5 14.5h3" />
+    </Svg>
+  );
+}

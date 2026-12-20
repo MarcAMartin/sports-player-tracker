@@ -17,6 +17,9 @@ const dark = {
   hairline: 'rgba(255,255,255,0.12)',
   /** Selected segment in a segmented control. */
   segActive: palette.surfaceRaised,
+  /** Card Scanner accent: the scan button outline and the card frame. */
+  gold: '#E9C46A',
+  goldSoft: 'rgba(233,196,106,0.14)',
 };
 
 type Palette = { [K in keyof typeof dark]: string };
@@ -42,6 +45,8 @@ const light: Palette = {
   sunken: 'rgba(13,24,40,0.06)',
   hairline: 'rgba(13,24,40,0.14)',
   segActive: '#FFFFFF',
+  gold: '#A87A12',
+  goldSoft: 'rgba(168,122,18,0.12)',
 };
 
 export type AppearancePref = 'dark' | 'light' | 'system';

@@ -94,6 +94,7 @@ function Gate({ scheme }: { scheme: 'dark' | 'light' }) {
           <Stack.Screen name="player/[sport]/[league]/[id]" options={{ title: 'Player' }} />
           <Stack.Screen name="leaders/[sport]/[league]/[stat]" options={{ title: 'Leaders' }} />
           <Stack.Screen name="trending" options={{ title: 'Trending' }} />
+          <Stack.Screen name="scanner" options={{ headerShown: false, presentation: 'fullScreenModal', animation: 'slide_from_bottom', contentStyle: { backgroundColor: '#05080F' }, statusBarStyle: 'light' }} />
           <Stack.Screen name="team/[league]/[id]" options={{ title: 'Team' }} />
           <Stack.Screen name="league/[league]" options={{ title: 'League' }} />
         </Stack.Protected>

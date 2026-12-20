@@ -6,11 +6,12 @@ import { FeedCard } from '@/components/feed-card';
 import { PlayerSearch } from '@/components/player-search';
 import { Screen } from '@/components/screen';
 import { TopGames } from '@/components/top-games';
+import { ScannerButton } from '@/components/scanner-button';
 import { TrendingButton } from '@/components/trending-button';
 import { LeagueGroups, matchesPlayerFilter, PlayerFilterBar, shouldGroupByLeague, sortPlayers, usePlayerFilter } from '@/components/player-filter';
 import { Button, Empty, ErrorState, LiveDot, Row, s, Spinner, T } from '@/components/ui';
 import { ViewToggle } from '@/components/view-toggle';
-import { useViewMode } from '@/lib/prefs';
+import { useScannerTab, useViewMode } from '@/lib/prefs';
 import { useRefresh } from '@/lib/use-refresh';
 
 /** Search + track players, and one card per tracked player. */
@@ -18,6 +19,8 @@ export default function Tracker() {
   const { entries, revision, ready, mode, loadFeed, isFollowing } = useWatchlist();
   const feed = useAsync(() => loadFeed(), [revision], { keepPrevious: true });
   const compact = useViewMode() === 'list';
+  // The scanner sits in the tab bar instead when Settings says so.
+  const scannerTab = useScannerTab();
   const { filter, update, clear } = usePlayerFilter('tracker');
   const order = new Map(entries.map((e, i) => [playerKey(e), i]));
   const tracked = (feed.data ?? [])
@@ -59,7 +62,12 @@ export default function Tracker() {
           'Search for athletes to start tracking them.'
         )
       }
-      right={<TrendingButton />}
+      right={
+        <Row gap={6}>
+          {!scannerTab && <ScannerButton />}
+          <TrendingButton />
+        </Row>
+      }
       onRefresh={feed.refresh}
     >
       <PlayerSearch />

@@ -39,6 +39,10 @@ export const useViewMode = () => usePref<ViewMode>(VIEW_KEY, 'list', ['list', 'c
 /** Settings → Tabs: 'off' hides the Games tab (on by default). */
 export const GAMES_TAB_KEY = 'statline.tabs.games';
 
+/** Settings → Card Scanner: 'on' moves the scanner from the Tracker header into the tab bar (off by default). */
+export const SCANNER_TAB_KEY = 'statline.tabs.scanner';
+export const useScannerTab = () => usePref(SCANNER_TAB_KEY, 'off', ['on', 'off']) === 'on';
+
 /** Games → cog: leagues hidden on the Games tab, as comma-separated league keys ('' = all shown). */
 export const HIDDEN_LEAGUES_KEY = 'statline.hiddenLeagues';
 export const parseHiddenLeagues = (raw: string) => (raw ? raw.split(',').filter(Boolean) : []);

@@ -10,7 +10,7 @@ import { Button, Row, s, Seg, T } from '@/components/ui';
 import { api, clearDeviceData } from '@/lib/api';
 import { showAdPrivacyOptions, usePrivacyOptionsRequired } from '@/lib/consent';
 import { askPermission, setNotificationPref, useNotificationPrefs, usePermission } from '@/lib/notifications';
-import { GAMES_TAB_KEY, setPref, usePref } from '@/lib/prefs';
+import { GAMES_TAB_KEY, SCANNER_TAB_KEY, setPref, usePref, useScannerTab } from '@/lib/prefs';
 import { APPEARANCE_KEY, APPEARANCES, c, setAppearance, themed, type AppearancePref } from '@/lib/theme';
 
 const SITE = 'https://www.mystatline.com';
@@ -81,6 +81,8 @@ export default function Settings() {
 
       <TabSettings />
 
+      <ScannerSettings />
+
       <AppearanceSettings />
 
       {Platform.OS === 'ios' && <NotificationSettings />}
@@ -122,6 +124,26 @@ function TabSettings() {
           </T>
         </View>
         <Switch value={!on} onValueChange={(v) => setPref(GAMES_TAB_KEY, v ? 'off' : 'on')} trackColor={{ true: c.accent, false: c.sunken }} accessibilityLabel="Disable the Games tab" />
+      </Row>
+    </Section>
+  );
+}
+
+/** Card Scanner: in the Tracker header (default) or its own tab. */
+function ScannerSettings() {
+  const inTab = useScannerTab();
+  return (
+    <Section title="Card Scanner">
+      <Row style={{ justifyContent: 'space-between', gap: 12 }}>
+        <View style={{ flex: 1, gap: 2 }}>
+          <T size="sm" bold>
+            Card Scanner in tab bar
+          </T>
+          <T size="xs" tone="muted">
+            Gives the scanner its own tab instead of the button on Tracker. Cards are read on your phone; pictures are never uploaded or saved.
+          </T>
+        </View>
+        <Switch value={inTab} onValueChange={(v) => setPref(SCANNER_TAB_KEY, v ? 'on' : 'off')} trackColor={{ true: c.accent, false: c.sunken }} accessibilityLabel="Card Scanner in tab bar" />
       </Row>
     </Section>
   );

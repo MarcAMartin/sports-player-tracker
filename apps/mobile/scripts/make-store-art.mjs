@@ -17,7 +17,7 @@ const medium = join(big, 'medium-6.3');
 const bare = join(art, 'bare');
 const CHROME = process.env.CHROME ?? '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
 
-export const SLIDES = ['01-player-watch', '02-trending', '03-alerts', '04-profile', '05-box-score', '06-your-way'];
+export const SLIDES = ['01-player-watch', '02-trending', '03-alerts', '04-profile', '05-box-score', '06-your-way', '07-card-scanner'];
 
 function shoot(s, mode, file) {
   const url = `${pathToFileURL(join(art, 'screens.html')).href}?s=${s}&mode=${mode}`;

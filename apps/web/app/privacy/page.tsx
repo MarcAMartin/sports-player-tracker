@@ -4,7 +4,7 @@ export const metadata = { title: "Privacy policy" };
 
 export default function PrivacyPage() {
   return (
-    <LegalPage title="Privacy policy" updated="December 8, 2026">
+    <LegalPage title="Privacy policy" updated="December 20, 2026">
       <p>
         StatLine (the website at mystatline.com and the StatLine apps for iPhone and Android) is made by The Micker
         Studios LLC (&ldquo;we&rdquo;). This policy explains what we collect, why, and the choices you have.
@@ -17,6 +17,7 @@ export default function PrivacyPage() {
         <li>Game, player and team pages each show one sponsored ad: from Google AdMob in the iPhone app and Google AdSense on the website. The app only tracks you for ads if you allow it when iOS asks.</li>
         <li>We never sell your account data, and your name and email are never shared with advertisers.</li>
         <li>You can delete your account and everything in it at any time, in the app or on the website.</li>
+        <li>The Card Scanner reads a sports card on your phone. Camera pictures are never uploaded or saved.</li>
       </ul>
 
       <h2>What we collect</h2>
@@ -32,6 +33,15 @@ export default function PrivacyPage() {
         so our server knows which games to watch for you. Signed-in devices are linked to your account. Turning
         notifications off in iOS Settings stops alerts; signing out or deleting your account removes the token.
       </p>
+      <h3>Card Scanner (iPhone app, optional)</h3>
+      <p>
+        The Card Scanner uses your camera to read the player&apos;s name printed on a sports card. Your phone reads
+        the text itself, using Apple&apos;s on-device text recognition, and only inside the card outline on screen.
+        Each picture is deleted as soon as it has been read: pictures are never uploaded to us or anyone else, and
+        never saved to your photos or our servers. The only thing that leaves your phone is the name it read, which
+        is sent to our player search just like a name you type. The camera is only on while the scanner is open, and
+        you can turn camera access off any time in iOS Settings → StatLine.
+      </p>
       <h3>With an account</h3>
       <ul>
         <li><strong>Name and email address</strong>, to identify your account and send you sign-in and password-reset codes.</li>
@@ -40,8 +50,9 @@ export default function PrivacyPage() {
         <li><strong>Your tracked players</strong> (player, team and when you added them).</li>
       </ul>
       <p>
-        We don&apos;t collect your location, contacts, photos or payment details. The app asks for notifications
-        (to send the alerts you choose) and, on iPhone, whether it may track you for ads (see below).
+        We don&apos;t collect your location, contacts, photos, camera pictures or payment details. The app asks for
+        notifications (to send the alerts you choose), the camera (only for the Card Scanner, above) and, on iPhone,
+        whether it may track you for ads (see below).
       </p>
       <h3>Ads in the iPhone app</h3>
       <p>
