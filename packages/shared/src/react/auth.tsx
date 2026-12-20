@@ -80,7 +80,11 @@ export function AuthProvider({
         }
       })
       .catch(() => {
-        if (live) void clear();
+        // Couldn't read the saved session (e.g. the phone's keychain is locked). Show signed out for
+        // now but keep what's saved, so the next launch can still restore it.
+        if (!live) return;
+        session.token = null;
+        setStatus('signedOut');
       });
     return () => {
       live = false;
