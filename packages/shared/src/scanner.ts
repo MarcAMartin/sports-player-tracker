@@ -109,8 +109,8 @@ function nameWords(text: string): { words: string[]; named: string[] } | undefin
 }
 
 /**
- * The lines most likely to be the player's name, best first. Big text near the top of the card that
- * looks like two or three words wins; brand names, positions and card words are skipped.
+ * The lines most likely to be the player's name, best first. Big text near the top or bottom of the
+ * card that looks like two or three words wins; brand names, positions and card words are skipped.
  */
 export function parseCardText(lines: ScannedLine[], max = 4): NameCandidate[] {
   const parts: ScannedLine[] = [];
@@ -130,7 +130,9 @@ export function parseCardText(lines: ScannedLine[], max = 4): NameCandidate[] {
     score += words.length === 2 ? 3 : words.length === 3 ? 2.2 : words.length === 4 ? 1 : 0.8;
     if (tallest > 0 && line.height) score += 3 * (line.height / tallest);
     score += 1.5 * (line.confidence ?? 0.8);
-    if (line.top != null) score += 0.5 * (1 - Math.abs(line.top - 0.15) * 1.2);
+    // Names sit in a band at the top or the bottom of the card; the middle is the photo (and the
+    // team script on a jersey).
+    if (line.top != null) score += 0.6 * Math.min(1, Math.abs(line.top - 0.5) * 2.2);
     // Names are printed all caps or in title case, rarely all lower case.
     if (words.every((w) => /^\p{Lu}/u.test(w))) score += 0.6;
     score += bonus;
@@ -145,7 +147,9 @@ export function parseCardText(lines: ScannedLine[], max = 4): NameCandidate[] {
     // First name over last name on two lines ("JALEN" / "BRUNSON").
     const next = parts[i + 1];
     const after = next && nameWords(next.text);
-    if (found.named.length === 1 && found.words.length === 1 && after?.words.length === 1) {
+    // (Not a line and the recognizer's other reading of the same line, which share a position.)
+    const sameSpot = next && next.top != null && next.top === line.top && next.height === line.height;
+    if (found.named.length === 1 && found.words.length === 1 && after?.words.length === 1 && !sameSpot) {
       add([...found.words, ...after.words], next.height && (line.height ?? 0) < next.height ? next : line, 0.4);
     }
   });
@@ -217,7 +221,8 @@ const key = (p: PlayerSummary) => `${p.league}:${p.id}`;
 
 /**
  * Find the player on a card. Searches the best few name candidates (all at once, so a scan stays
- * quick); when none match, tries the last name alone, which survives a misread first name.
+ * quick); when none match, tries the last and the first name alone, so one misread word (glare on a
+ * toploader, a condensed font) doesn't lose the card.
  */
 export async function matchCardText(
   lines: ScannedLine[],
@@ -232,16 +237,19 @@ export async function matchCardText(
     const found = await Promise.all(queries.map((q) => search(q).then((r) => ({ q, r }), () => ({ q, r: [] as PlayerSummary[] }))));
     for (const { q, r } of found) {
       // Score against the name read off the card, not the shortened query.
-      const read = candidates.find((c) => c.name === q)?.name ?? candidates.find((c) => normalizeName(c.name).endsWith(normalizeName(q)))?.name ?? q;
+      const word = normalizeName(q);
+      const read = candidates.find((c) => c.name === q)?.name ?? candidates.find((c) => normalizeName(c.name).split(' ').includes(word))?.name ?? q;
       scored.push(...rankCardResults(read, r, cardText));
     }
   };
-  await run(candidates.slice(0, opts.tries ?? 3).map((c) => c.name));
+  await run(candidates.slice(0, opts.tries ?? 4).map((c) => c.name));
   const best = () => [...scored].sort((a, b) => b.score - a.score)[0];
   if (!best() || best().score < threshold) {
-    const top = candidates[0];
-    const last = top?.name.split(' ').filter((w) => !SUFFIXES.has(normalizeName(w)));
-    if (last && last.length > 1 && normalizeName(last[last.length - 1]).length >= 3) await run([last[last.length - 1]]);
+    // The top name's last word, then its first: whichever was read right finds the player, and the
+    // full read name still has to be close (one slipped letter) to count as a match.
+    const words = candidates[0]?.name.split(' ').filter((w) => !SUFFIXES.has(normalizeName(w))) ?? [];
+    const single = words.length > 1 ? [words[words.length - 1], words[0]].filter((w) => normalizeName(w).length >= 3) : [];
+    if (single.length) await run(single);
   }
   const sorted = [...scored].sort((a, b) => b.score - a.score);
   const seen = new Set<string>();

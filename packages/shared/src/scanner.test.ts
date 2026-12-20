@@ -83,8 +83,33 @@ test('matches a card through the search, falling back to the last name', async (
 
   queries.length = 0;
   const misread = await matchCardText([{ text: 'JALFN BRUNSON', height: 0.07, confidence: 0.6 }], search);
-  assert.deepEqual(queries, ['Jalfn Brunson', 'Brunson']);
+  assert.deepEqual(queries, ['Jalfn Brunson', 'Brunson', 'Jalfn']);
   assert.equal(misread.match?.player.id, brunson.id);
+});
+
+/** A Bowman Chrome front in a toploader: the name small in a bar at the bottom, team script mid-card. */
+const ohtaniCard = (name: string): ScannedLine[] => [
+  { text: 'Chrome', confidence: 0.9, height: 0.03, top: 0.13 },
+  { text: 'Angeles', confidence: 0.5, height: 0.05, top: 0.3 },
+  { text: '17', confidence: 0.8, height: 0.04, top: 0.36 },
+  { text: 'DH/PITCHER', confidence: 0.8, height: 0.015, top: 0.82 },
+  { text: 'LOS ANGELES DODGERS', confidence: 0.7, height: 0.015, top: 0.82 },
+  { text: name, confidence: 0.6, height: 0.03, top: 0.85 },
+];
+
+test('a small name at the bottom of the card beats the team script and team line', async () => {
+  const ohtani = player('39832', 'Shohei Ohtani', { sport: 'baseball', league: 'mlb', jersey: '17', team: { id: '19', name: 'Los Angeles Dodgers', abbreviation: 'LAD' } });
+  assert.equal(parseCardText(ohtaniCard('SHOHEI OHTANI'))[0]?.name, 'Shohei Ohtani');
+  // Glare turns the last letter into an l: the first name alone still finds him.
+  const search = async (q: string) => (/^shohei( ohtani)?$/i.test(q) || /^ohtani$/i.test(q) ? [ohtani] : []);
+  const glare = await matchCardText(ohtaniCard('SHOHEI OHTANl'), search);
+  assert.equal(glare.match?.player.id, ohtani.id);
+  // The recognizer's second reading of a line isn't taken for a last name on the next line.
+  const alt = parseCardText([
+    { text: 'OHTANI', height: 0.03, top: 0.85, confidence: 0.6 },
+    { text: 'OHTANl', height: 0.03, top: 0.85, confidence: 0.4 },
+  ]);
+  assert.ok(!alt.some((c) => c.name.split(' ').length > 1));
 });
 
 test('no match: nothing forced, close names offered as alternatives', async () => {

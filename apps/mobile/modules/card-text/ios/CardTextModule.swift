@@ -27,7 +27,8 @@ public class CardTextModule: Module {
         request.recognitionLevel = .accurate
         // Names aren't dictionary words: correction turns "Wembanyama" into something else.
         request.usesLanguageCorrection = false
-        request.minimumTextHeight = 0.015
+        // Names on some cards sit in a thin bar (about 2% of the card's height).
+        request.minimumTextHeight = 0.01
         if let r = region, let x = r["x"], let y = r["y"], let w = r["width"], let h = r["height"] {
           // Vision's origin is the bottom left.
           let rect = CGRect(x: x, y: 1 - y - h, width: w, height: h)
@@ -41,16 +42,21 @@ public class CardTextModule: Module {
           promise.reject("E_CARD_TEXT", error.localizedDescription)
           return
         }
-        // Boxes are relative to the region of interest.
-        let lines: [[String: Any]] = (request.results ?? []).compactMap { observation in
-          guard let best = observation.topCandidates(1).first else { return nil }
+        // Boxes are relative to the region of interest. Each line also brings Vision's next readings
+        // (marked less sure), so glare or a condensed font that slips one letter still has a chance.
+        var lines: [[String: Any]] = []
+        for observation in request.results ?? [] {
           let box = observation.boundingBox
-          return [
-            "text": best.string,
-            "confidence": Double(best.confidence),
-            "height": Double(box.height),
-            "top": Double(1 - box.maxY),
-          ]
+          var seen = Set<String>()
+          for (i, candidate) in observation.topCandidates(3).enumerated() {
+            guard seen.insert(candidate.string).inserted else { continue }
+            lines.append([
+              "text": candidate.string,
+              "confidence": Double(candidate.confidence) * (i == 0 ? 1 : 0.7),
+              "height": Double(box.height),
+              "top": Double(1 - box.maxY),
+            ])
+          }
         }
         promise.resolve(lines)
       }

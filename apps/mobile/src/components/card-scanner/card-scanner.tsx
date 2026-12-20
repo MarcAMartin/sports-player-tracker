@@ -18,8 +18,13 @@ const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 /** One look at the card every ~0.9 s: quick enough to feel instant, light on battery. */
 const SCAN_EVERY = 900;
-/** Name-like text read this many times without a match: offer the name box. */
-const MISSES_BEFORE_TYPING = 2;
+/**
+ * Name-like text read this many times without a match, and at least this long after the scanner
+ * started looking: offer the name box. A real card has brand, set and team lines that look like
+ * names, and glare spoils some frames, so a couple of misses mean nothing yet.
+ */
+const MISSES_BEFORE_TYPING = 4;
+const LOOK_BEFORE_TYPING = 7000;
 /** Nothing readable for this long: offer the name box. */
 const IDLE_BEFORE_TYPING = 9000;
 
@@ -51,6 +56,8 @@ export function CardScanner({ onClose }: { onClose?: () => void }) {
   const [hint, setHint] = useState<string>();
   const [status, setStatus] = useState<string>();
   const [toast, setToast] = useState<string>();
+  // The keyboard's height while it's up: the name box moves above it.
+  const [keyboard, setKeyboard] = useState(0);
   // A just-added or just-closed player stays skipped for a moment, so the same card still in view
   // doesn't pop straight back up.
   const skip = useRef<{ key: string; until: number }>(undefined);
@@ -69,6 +76,12 @@ export function CardScanner({ onClose }: { onClose?: () => void }) {
   useEffect(() => {
     const sub = AppState.addEventListener('change', (s) => setForeground(s === 'active'));
     return () => sub.remove();
+  }, []);
+
+  useEffect(() => {
+    const show = Keyboard.addListener(Platform.OS === 'ios' ? 'keyboardWillShow' : 'keyboardDidShow', (e) => setKeyboard(e.endCoordinates.height));
+    const hide = Keyboard.addListener(Platform.OS === 'ios' ? 'keyboardWillHide' : 'keyboardDidHide', () => setKeyboard(0));
+    return () => (show.remove(), hide.remove());
   }, []);
 
   useEffect(() => {
@@ -97,7 +110,8 @@ export function CardScanner({ onClose }: { onClose?: () => void }) {
     if (!scanning) return;
     let cancelled = false;
     let misses = 0;
-    let lastSeen = Date.now();
+    const started = Date.now();
+    let lastSeen = started;
     const search = (q: string) => {
       const k = q.toLowerCase();
       let hit = searchCache.current.get(k);
@@ -145,20 +159,20 @@ export function CardScanner({ onClose }: { onClose?: () => void }) {
         return;
       }
       misses += 1;
-      if (misses >= MISSES_BEFORE_TYPING) {
+      if (misses >= MISSES_BEFORE_TYPING && Date.now() - started >= LOOK_BEFORE_TYPING) {
         setHint(names[0].name);
         setTyping(true);
       }
     };
     void (async () => {
       while (!cancelled) {
-        const started = Date.now();
+        const t = Date.now();
         try {
           await once();
         } catch {
           setStatus(undefined);
         }
-        await sleep(Math.max(250, SCAN_EVERY - (Date.now() - started)));
+        await sleep(Math.max(250, SCAN_EVERY - (Date.now() - t)));
       }
     })();
     return () => {
@@ -200,8 +214,9 @@ export function CardScanner({ onClose }: { onClose?: () => void }) {
           style={StyleSheet.absoluteFill}
           facing="back"
           animateShutter={false}
-          // 1080p is plenty to read a name and keeps each look quick.
-          pictureSize={Platform.OS === 'ios' ? '1920x1080' : undefined}
+          // 4K: names on some cards are printed small (a thin bar at the bottom), and only the card
+          // outline is read, so the extra pixels go where they help.
+          pictureSize={Platform.OS === 'ios' ? '3840x2160' : undefined}
           onCameraReady={() => setReady(true)}
           onMountError={() => setTyping(true)}
           accessibilityLabel="Camera view"
@@ -252,11 +267,22 @@ export function CardScanner({ onClose }: { onClose?: () => void }) {
 
       {/* The name box: after a card can't be matched, or any time from the "Type a name" pill. */}
       {!(player && sheet === 'open') && (
-        <View style={[styles.bottom, { paddingBottom: Math.max(insets.bottom, 12) + (player ? 78 : 0) }]} pointerEvents="box-none">
+        <View
+          style={[
+            styles.bottom,
+            {
+              // Above the keyboard when it's up (less whatever sits below this view, like the tab bar).
+              paddingBottom: keyboard > 0 ? Math.max(12, keyboard - (win.height - height) + 10) : Math.max(insets.bottom, 12) + (player ? 78 : 0),
+            },
+          ]}
+          pointerEvents="box-none"
+        >
           {typing ? (
             <ManualEntry
               hint={hint}
-              autoFocus={cardReader.available && (typingAsked || !!hint)}
+              // The keyboard only comes up when asked for; a box opened after misses waits for a tap,
+              // and the scanner keeps looking meanwhile.
+              autoFocus={cardReader.available && typingAsked}
               onFocusChange={setInputFocused}
               onPick={(p, all) => show(p, all)}
               onClose={cardReader.available ? () => (setTyping(false), setTypingAsked(false), setHint(undefined)) : undefined}
