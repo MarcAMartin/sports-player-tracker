@@ -356,13 +356,14 @@ function TeamSide({
   const lost = final && t.winner === false;
   return (
     <div className={`sb-team ${right ? "right" : ""} ${lost ? "lost" : ""}`}>
-      {/* Logo and name open the team's page (trending, schedule, roster). */}
+      {/* The team chip opens the team's page (trending, schedule, roster). */}
       <Link href={teamHref(league, t.team.id)} className="sb-team-link" title={`${t.team.name} team page`}>
         <TeamLogo src={t.team.logo} alt="" size={52} />
         <div className="sb-team-text">
           <strong>
             {t.team.rank ? <small className="dim">{t.team.rank} </small> : null}
             {t.team.abbreviation}
+            <span className="sb-chev" aria-hidden>›</span>
           </strong>
           <span className="muted small">{t.record ?? t.team.name}</span>
         </div>

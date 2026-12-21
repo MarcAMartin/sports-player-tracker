@@ -2,7 +2,7 @@
   "expo": {
     "name": "StatLine",
     "slug": "statline",
-    "version": "2.0.0",
+    "version": "3.0.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": "statline",
@@ -12,7 +12,7 @@
     "description": "Track your favorite athletes: live box scores, fantasy points, game logs, injuries and betting lines across the NBA, NFL, MLB, NHL, WNBA, college and soccer.",
     "ios": {
       "bundleIdentifier": "com.mystatline.app",
-      "buildNumber": "41",
+      "buildNumber": "42",
       "supportsTablet": false,
       "requireFullScreen": true,
       "config": {

@@ -1183,7 +1183,11 @@ body { -webkit-tap-highlight-color: transparent; }
 .trending .btn.ghost { width: 100%; margin-top: 8px; }
 
 /* ---------------------------------------------------------------- team links and team page */
-.sb-team-link, .preview-team-link { display: contents; color: inherit; }
+.preview-team-link { display: contents; color: inherit; }
+/* With no team logos, the scoreboard team is a chip so it reads as a link to the team page. */
+.sb-team-link { display: flex; align-items: center; min-width: 0; padding: 6px 12px; border-radius: 12px; border: 1px solid var(--border); color: inherit; transition: background 0.15s, border-color 0.15s; }
+.sb-team-link:hover { background: rgba(255, 255, 255, 0.05); border-color: var(--accent); }
+.sb-chev { color: var(--accent); font-weight: 700; margin-left: 4px; }
 .sb-team-link:hover strong, .preview-team-link:hover strong { color: var(--accent); }
 .team-page { display: flex; flex-direction: column; gap: 14px; }
 .team-head { border-top: 3px solid var(--border); display: flex; flex-direction: column; gap: 14px; }

@@ -348,12 +348,27 @@ function TeamSide({ t, league, final, right }: { t?: BoxScoreTeam; league: strin
   const lost = final && t.winner === false;
   return (
     <View style={{ flexDirection: right ? 'row-reverse' : 'row', alignItems: 'center', gap: 8, opacity: lost ? 0.55 : 1 }}>
-      {/* Logo opens the team's page (trending, schedule, roster). */}
-      <PressLink href={teamHref(league, t.team.id)} accessibilityLabel={`${t.team.name} team page`} style={({ pressed }) => ({ alignItems: 'center', gap: 2, opacity: pressed ? 0.6 : 1 })}>
+      {/* With no team logos, the team is a chip so it reads as a link to its page (trending, schedule, roster). */}
+      <PressLink
+        href={teamHref(league, t.team.id)}
+        accessibilityLabel={`${t.team.name} team page`}
+        hitSlop={8}
+        style={({ pressed }) => ({
+          alignItems: 'center',
+          gap: 2,
+          paddingVertical: 6,
+          paddingHorizontal: 10,
+          borderRadius: 12,
+          borderWidth: 1,
+          borderColor: pressed ? c.accent : c.hairline,
+          backgroundColor: pressed ? c.accentSoft : c.tint,
+        })}
+      >
         <TeamLogo src={t.team.logo} size={40} />
         <T bold size="sm">
           {t.team.rank ? <T size="xs" tone="dim">{t.team.rank} </T> : null}
           {t.team.abbreviation}
+          <T bold size="sm" style={{ color: c.accent }}> ›</T>
         </T>
         {t.record ? (
           <T size="xs" tone="dim">

@@ -113,11 +113,11 @@ Guests: the tracked list stays on the device and is only sent to the server to l
 
 These answers match `ios.privacyManifests` in `app.json` (email, name, other user content; no tracking).
 
-### 2.0.0 Card Scanner: submission checklist (after 1.0.1 is approved)
+### 3.0.0: first App Store submission (Card Scanner)
 
-1.0.1 (build 38) was still Waiting for Review on 2026-12-20. Build 40 (2.0.0) is on TestFlight only. Don't put the scanner in the 1.0.1 listing: that build doesn't have it (guideline 2.3). Once 1.0.1 is approved:
+StatLine has never been released. On 2026-12-20, 1.0.1 (build 38) was pulled from review, and the version became 2.0.0 (build 41), was submitted, then pulled again to ship as **3.0.0** with the team-chip fix on game pages. The listing below is already filled in App Store Connect; what is left:
 
-1. iOS App → **+** → version **2.0.0**.
+1. Change the version in App Store Connect from 2.0.0 to **3.0.0**.
 2. **What's New in This Version**:
    > New: Card Scanner. Point your camera at any sports card and StatLine reads the player's name right on your iPhone, then one tap tracks them. Keep scanning card after card. Can't scan one? Type the name instead. Find it on Tracker, or turn on Settings → Card Scanner in tab bar to give it its own tab. The card is read on your phone; pictures are never uploaded or saved.
 3. **Screenshots**: add `screenshots/07-card-scanner.png` (6.9", 1320×2868) and `screenshots/medium-6.3/07-card-scanner.png` (6.3") after the six existing ones.
@@ -126,11 +126,11 @@ These answers match `ios.privacyManifests` in `app.json` (email, name, other use
    > • Point your camera at a sports card to find the player
    > • The name is read on your iPhone; the picture is never uploaded or saved
    > • One tap tracks them, and the camera stays ready for the next card
-5. **Build**: 2.0.0 (40), or a newer one if the scanner needs fixes after testing on a phone.
+5. **Build**: 3.0.0 (42) or newer.
 6. **App Review notes**: keep the current notes and add the Card Scanner line below.
 7. **App Privacy**: no change (see the next section).
 
-### 2.0.0 Card Scanner: what to change in App Store Connect → App Privacy
+### Card Scanner: what to change in App Store Connect → App Privacy
 
 How the scanner handles images: the camera preview runs on the phone; about once a second the app takes a 1080p still into its temporary folder, Apple Vision (`VNRecognizeTextRequest`, on-device) reads the text inside the card outline, and the file is deleted straight after (`modules/card-text/ios/CardTextModule.swift`, `deleteAfter`). No image is uploaded, saved to Photos, cached or sent to any third party. Only the name text that was read goes to `GET /api/search?q=…`, the same request as typing a name.
 
