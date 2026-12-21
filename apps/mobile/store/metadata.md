@@ -6,10 +6,10 @@ The text below matches App Store Connect as of Dec 10, 2026 (resubmission after 
 
 | | iOS | Android |
 | --- | --- | --- |
-| App name (store) | StatLine: Track Sports Players | StatLine |
+| App name (store) | Statline: Your Sports Players (new App Store Connect app 6850375535, created 2026-12-21; the old "StatLine: Track Sports Players" record, 6843499858, is left unsubmitted) | StatLine |
 | Subtitle (iOS) | Live Sports Stats & Fantasy | |
 | Name on the home screen | StatLine | StatLine |
-| Bundle ID / package | `com.mystatline.app` (confirmed) | `com.mystatline.app` |
+| Bundle ID / package | `com.mystatline.statline` (widget `com.mystatline.statline.widgets`, App Group still `group.com.mystatline.app`) | `com.mystatline.app` |
 | Version | 1.0.0 (`expo.version`) | 1.0.0 |
 | Build number | managed by EAS (`appVersionSource: remote`, auto-increment on production builds) | same (`versionCode`) |
 | Devices | iPhone only (`supportsTablet: false`) | Phones (portrait) |

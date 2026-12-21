@@ -2,11 +2,11 @@
  * mystatline.com/app: the QR code / share link. Sends each visitor to the right place for their device:
  * iPhone/iPad → App Store, Android → Google Play, anything else → the brand page (sign-in landing).
  *
- * The store links are the apps' real addresses (App Store Connect Apple ID, the com.mystatline.app
- * package). They start working once each listing is live; until then the stores show a "not available"
+ * The store links are the apps' real addresses (the App Store Connect Apple ID of "Statline: Your Sports Players", the com.mystatline.app
+ * Android package). They start working once each listing is live; until then the stores show a "not available"
  * page. Swap in other URLs here if needed.
  */
-const APP_STORE = "https://apps.apple.com/app/id6843499858";
+const APP_STORE = "https://apps.apple.com/app/id6850375535";
 const PLAY_STORE = "https://play.google.com/store/apps/details?id=com.mystatline.app";
 const WEB = "/login";
 

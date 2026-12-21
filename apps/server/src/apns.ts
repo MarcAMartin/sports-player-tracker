@@ -55,7 +55,7 @@ const b64url = (b: Buffer | string) => Buffer.from(b).toString('base64url');
 export function createApns(env = process.env): PushSender {
   const keyId = env.APNS_KEY_ID;
   const teamId = env.APNS_TEAM_ID;
-  const topic = env.APNS_TOPIC || 'com.mystatline.app';
+  const topic = env.APNS_TOPIC || 'com.mystatline.statline';
   let key: KeyObject | undefined;
   try {
     const pem = env.APNS_KEY || (env.APNS_KEY_PATH ? readFileSync(env.APNS_KEY_PATH, 'utf8') : '');

@@ -99,7 +99,7 @@ group (automatic distribution) once Apple finishes processing it.
 Nothing here is account-bound yet. You run these yourself, once you have an Expo account and the
 Apple Developer Program / Google Play Console accounts. Run them from `apps/mobile`.
 
-1. The bundle ID / package is `com.mystatline.app` (confirmed; it can't change after the first store upload).
+1. The iOS bundle ID is `com.mystatline.statline` (the App Store app "Statline: Your Sports Players", since 2026-12-21); the Android package stays `com.mystatline.app`. Neither can change after the first store upload.
 2. Log in and link the project (adds `extra.eas.projectId` and `owner` to `app.json`; commit that):
 
    ```bash

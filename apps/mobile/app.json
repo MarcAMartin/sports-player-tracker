@@ -11,8 +11,8 @@
     "primaryColor": "#2BF5A6",
     "description": "Track your favorite athletes: live box scores, fantasy points, game logs, injuries and betting lines across the NBA, NFL, MLB, NHL, WNBA, college and soccer.",
     "ios": {
-      "bundleIdentifier": "com.mystatline.app",
-      "buildNumber": "42",
+      "bundleIdentifier": "com.mystatline.statline",
+      "buildNumber": "43",
       "supportsTablet": false,
       "requireFullScreen": true,
       "config": {
@@ -128,7 +128,7 @@
       [
         "expo-widgets",
         {
-          "bundleIdentifier": "com.mystatline.app.widgets",
+          "bundleIdentifier": "com.mystatline.statline.widgets",
           "groupIdentifier": "group.com.mystatline.app",
           "enablePushNotifications": true,
           "frequentUpdates": true,
