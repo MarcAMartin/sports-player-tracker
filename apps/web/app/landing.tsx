@@ -2,6 +2,7 @@ import Link from "next/link";
 import { LEAGUES, type ScoreboardGame } from "@player-radar/shared";
 import { gameHref, leagueHref, teamHref } from "@/lib/links";
 import { serverApi, soft } from "@/lib/server-api";
+import { PLAY_STORE_URL } from "@/lib/stores";
 
 /** Today in New York as the API's YYYYMMDD (US games are scheduled on Eastern time). */
 function today(): string {
@@ -14,7 +15,7 @@ const FEATURES: [string, string][] = [
   ["Live scores and box scores", "Every game across the NBA, WNBA, NFL, MLB, NHL, college sports and soccer, with full box scores that update while games are live."],
   ["Season vs career", "Radar charts and stat tables compare each player's current season with their career, so a hot streak or a slump stands out."],
   ["Standings and schedules", "League standings, division races, playoff brackets and month-by-month schedules for every league we cover."],
-  ["Card scanner to track players", "In the StatLine app for iPhone and Android, scan a sports card to add that player to your watch list."],
+  ["Card scanner to track players", "In the StatLine app, scan a sports card to add that player to your watch list."],
 ];
 
 /**
@@ -116,8 +117,13 @@ export async function Landing() {
       <section className="card">
         <h2>Get the app</h2>
         <p className="muted">
-          StatLine is also on iPhone and Android, with live scoring alerts, home screen widgets and the card scanner. Your account and tracked players sync
-          between the app and this website.
+          StatLine is also an app, with live scoring alerts, home screen widgets and the card scanner. Your account and tracked players sync between
+          the app and this website. The Android app is on Google Play now; the iPhone app is coming soon.
+        </p>
+        <p>
+          <a className="btn primary" href={PLAY_STORE_URL} target="_blank" rel="noopener noreferrer">
+            Get it on Google Play
+          </a>
         </p>
         <p className="muted">
           <Link href="/privacy">Privacy policy</Link> · <Link href="/support">Support</Link>
