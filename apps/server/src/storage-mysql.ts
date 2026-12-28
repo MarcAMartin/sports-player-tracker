@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import mysql, { type Pool, type ResultSetHeader, type RowDataPacket } from 'mysql2/promise';
 import type { WatchlistEntry } from '@player-radar/shared';
 import type { PushDevice, PushStore, SessionStore, Storage, StoredSession, StoredUser, UserStore, WatchlistStore } from './storage';
@@ -223,7 +224,29 @@ export function createMysqlStorage(databaseUrl: string): Storage & { check(): Pr
     },
   };
 
+  // Created on first use, so an older database needs no migration step.
+  let sentTable: Promise<unknown> | null = null;
+  const ensureSent = () =>
+    (sentTable ??= pool
+      .query('CREATE TABLE IF NOT EXISTS push_sent (id CHAR(64) NOT NULL, sent_at DATETIME(3) NOT NULL, PRIMARY KEY (id), KEY idx_push_sent_at (sent_at)) ENGINE=InnoDB')
+      .catch((err) => {
+        sentTable = null;
+        throw err;
+      }));
+
   const push: PushStore = {
+    async claim(id) {
+      await ensureSent();
+      const [res] = await pool.execute<ResultSetHeader>('INSERT IGNORE INTO push_sent (id, sent_at) VALUES (?, ?)', [
+        createHash('sha256').update(id).digest('hex'),
+        new Date(),
+      ]);
+      return res.affectedRows === 1;
+    },
+    async pruneClaims(ms) {
+      await ensureSent();
+      await pool.execute('DELETE FROM push_sent WHERE sent_at < ?', [new Date(Date.now() - ms)]);
+    },
     async upsert(d) {
       await pool.execute(
         `INSERT INTO push_devices (token, platform, env, user_id, prefs, players, teams, games, sub, created_at, updated_at)

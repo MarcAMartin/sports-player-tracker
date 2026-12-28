@@ -67,6 +67,13 @@ export interface PushStore {
   upsert(device: PushDevice): Promise<void>;
   remove(token: string): Promise<void>;
   list(): Promise<PushDevice[]>;
+  /**
+   * Records that the alert `id` went to a device; true only for the first caller. Shared by every
+   * server process on the same database, so a second copy of the server never sends it again.
+   */
+  claim?(id: string): Promise<boolean>;
+  /** Drops claims older than `ms`. */
+  pruneClaims?(ms: number): Promise<void>;
 }
 
 /** Where users, sessions and watchlists live: JSON files (default) or MySQL. */

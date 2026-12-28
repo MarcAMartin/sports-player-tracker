@@ -420,6 +420,8 @@ export function startAlertWorker({
     if (book[id]) return;
     book[id] = Date.now();
     await sent.write(book);
+    // Another server process on the same database (a dev copy, a restart overlap) may have sent it.
+    if (storage.push.claim && !(await storage.push.claim(id).catch(() => true))) return;
     const msg: PushMessage = {
       title: a.title,
       body: a.body,
@@ -597,6 +599,7 @@ export function startAlertWorker({
       const book = await sent.read();
       const fresh = Object.fromEntries(Object.entries(book).filter(([, t]) => now - t < 3 * 24 * 3600_000));
       if (Object.keys(fresh).length !== Object.keys(book).length) await sent.write(fresh);
+      await storage.push.pruneClaims?.(3 * 24 * 3600_000).catch(() => {});
     } catch (err) {
       log(`push: alert check failed: ${(err as Error).message}`);
     } finally {

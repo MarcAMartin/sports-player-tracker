@@ -77,3 +77,12 @@ CREATE TABLE IF NOT EXISTS push_devices (
   KEY idx_push_user (user_id),
   CONSTRAINT fk_push_user FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE SET NULL
 ) ENGINE=InnoDB;
+
+-- Alerts already sent to a device (sha256 of token|game|alert), so two server processes on this
+-- database never both send one. The server creates it on first use too.
+CREATE TABLE IF NOT EXISTS push_sent (
+  id       CHAR(64)     NOT NULL,
+  sent_at  DATETIME(3)  NOT NULL,
+  PRIMARY KEY (id),
+  KEY idx_push_sent_at (sent_at)
+) ENGINE=InnoDB;
